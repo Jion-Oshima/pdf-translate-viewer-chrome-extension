@@ -59,7 +59,8 @@ const titleCandidate = (value) => {
   const title = plain(value);
   return normalized(title).length >= MIN_TITLE &&
     title.length <= 500 &&
-    !/\.pdf$/i.test(title) &&
+    !/\.(pdf|docx?|tex|dvi|ps)$/i.test(title) &&
+    !/^(microsoft\s+(word|powerpoint)\s*-|untitled\b)/i.test(title) &&
     /\s/.test(title)
     ? title
     : null;
@@ -181,11 +182,12 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
 
 // Does a citation's title match one of the PDF's own titles?
 export function titlesAgree(title, pdfTitles = []) {
-  const a = normalized(title);
+  // Crossrefなどの題名は「&amp;」のような実体参照を含むことがある。
+  const a = normalized(decodeEntities(String(title || "")));
   return (
     !pdfTitles.length ||
     pdfTitles.some((t) => {
-      const b = normalized(t);
+      const b = normalized(decodeEntities(String(t || "")));
       const [short, long] = a.length < b.length ? [a, b] : [b, a];
       return short === long || (short.length >= 20 && long.includes(short));
     })
@@ -362,15 +364,30 @@ export function matchingArxivTitle(items, title, context = "") {
 
 // OpenAlex lists preprints and published versions as separate works. Prefer a
 // unique published one; several published ones are ambiguous.
+const NOT_PAPERS = [
+  "peer-review",
+  "paratext",
+  "erratum",
+  "retraction",
+  "editorial",
+  "letter",
+  "dataset",
+  "supplementary-materials",
+  "grant",
+  "libguides",
+  "reference-entry",
+];
 export function matchingOpenAlexTitle(works, title, context = "") {
-  const records = works.map((work) => ({
-    work,
-    title: work.display_name || work.title,
-    family: words(work.authorships?.[0]?.author?.display_name).at(-1) || "",
-    preprint:
-      work.type === "preprint" ||
-      /arxiv/i.test(work.primary_location?.source?.display_name || ""),
-  }));
+  const records = works
+    .filter((work) => !NOT_PAPERS.includes(work.type))
+    .map((work) => ({
+      work,
+      title: work.display_name || work.title,
+      family: words(work.authorships?.[0]?.author?.display_name).at(-1) || "",
+      preprint:
+        work.type === "preprint" ||
+        /arxiv/i.test(work.primary_location?.source?.display_name || ""),
+    }));
   const published = titleMatches(
     records.filter((r) => !r.preprint),
     title,
@@ -530,8 +547,17 @@ export function createCitationService({
   }
 
   // 会議の論文集が配る公式のBibTeX。取れなければ、URL・PDFから分かる識別子に戻る。
-  function resolveVenue(id) {
-    return cached(`venue:${id.value}:${id.fallback ? "f" : ""}`, async () => {
+  // 公式の取得だけをキャッシュする。一時的な失敗のあと、再試行で公式を取り直せるように。
+  async function resolveVenue(id) {
+    try {
+      return await officialVenue(id);
+    } catch (error) {
+      if (id.fallback) return resolve(id.fallback);
+      throw error;
+    }
+  }
+  function officialVenue(id) {
+    return cached(`venue:${id.value}`, async () => {
       let bibtex = null;
       for (const url of id.sources || [id.value]) {
         try {
@@ -554,7 +580,11 @@ export function createCitationService({
         }
       }
       const record = bibtex && bibtexRecord(bibtex);
-      if (record?.title) {
+      // 査読中・不採択の論文は著者がAnonymousになる。公式の引用として使わない。
+      const anonymous =
+        record?.authors.length &&
+        record.authors.every((a) => /^anonymous$/i.test(a.family || a.literal));
+      if (record?.title && !anonymous) {
         const doi = citationIdentifier(record.doi);
         return {
           title: record.title,
@@ -566,7 +596,6 @@ export function createCitationService({
           ...(doi?.type === "doi" && { doi: doi.value }),
         };
       }
-      if (id.fallback) return resolve(id.fallback);
       throw new Error(
         "論文集の公式の書誌情報を取得できませんでした。しばらくして再試行するか、DOI・arXiv ID・題名を入力してください"
       );

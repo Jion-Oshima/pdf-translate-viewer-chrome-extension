@@ -31,7 +31,7 @@ export function venueIdentifier(value) {
   if (/(^|\.)(neurips|nips)\.cc$/.test(host)) {
     // .../file/<hash>-Paper-Conference.pdf -> .../file/<hash>-Bibtex-Conference.bib
     const m =
-      /^(.*)\/(?:file|hash)\/([0-9a-f]{32})-(?:Paper|Abstract)((?:-[A-Za-z_]+)*)\.(?:pdf|html)$/.exec(
+      /^(.*)\/(?:file|hash)\/([0-9a-f]{32})-(?:Paper|Abstract)((?:-[A-Za-z0-9_]+)*)\.(?:pdf|html)$/.exec(
         path
       );
     if (m)
@@ -61,9 +61,13 @@ export function venueIdentifier(value) {
       return venue("cvf", [url.origin + path], url.origin + path);
   }
   if (host === "aclanthology.org") {
+    // N19-1423 and 2022.naacl-main.1, optionally with a version (v2). Attachments
+    // such as 2022.naacl-main.1.attachment.pdf are not the paper itself.
     const m =
-      /^\/([A-Za-z0-9][A-Za-z0-9.-]*?)(?:v\d+)?(?:\.pdf|\.bib|\/)?$/.exec(path);
-    if (m && /\d/.test(m[1]))
+      /^\/([A-Z]\d{2}-\d{4}|\d{4}\.[a-z0-9-]+\.\d+)(?:v\d+)?(?:\.pdf|\.bib|\/)?$/.exec(
+        path
+      );
+    if (m)
       return venue(
         "acl",
         [`${url.origin}/${m[1]}.bib`],
@@ -237,9 +241,66 @@ const LETTERS = {
   j: "j",
 };
 
+const SYMBOLS = {
+  alpha: "α",
+  beta: "β",
+  gamma: "γ",
+  delta: "δ",
+  epsilon: "ε",
+  varepsilon: "ε",
+  zeta: "ζ",
+  eta: "η",
+  theta: "θ",
+  iota: "ι",
+  kappa: "κ",
+  lambda: "λ",
+  mu: "μ",
+  nu: "ν",
+  xi: "ξ",
+  pi: "π",
+  rho: "ρ",
+  sigma: "σ",
+  tau: "τ",
+  upsilon: "υ",
+  phi: "φ",
+  varphi: "φ",
+  chi: "χ",
+  psi: "ψ",
+  omega: "ω",
+  Gamma: "Γ",
+  Delta: "Δ",
+  Theta: "Θ",
+  Lambda: "Λ",
+  Xi: "Ξ",
+  Pi: "Π",
+  Sigma: "Σ",
+  Phi: "Φ",
+  Psi: "Ψ",
+  Omega: "Ω",
+  ell: "ℓ",
+  infty: "∞",
+  times: "×",
+  cdot: "·",
+  pm: "±",
+  leq: "≤",
+  le: "≤",
+  geq: "≥",
+  ge: "≥",
+  to: "→",
+  rightarrow: "→",
+  sim: "∼",
+  approx: "≈",
+  star: "⋆",
+};
+
 // LaTeX in a BibTeX value -> plain Unicode text for people to read.
 export function latexText(value) {
   let s = String(value || "");
+  // 数式の記号は文字にし、$と上付き・下付きの記号を外す（$\beta$-VAE -> β-VAE）。
+  s = s.replace(/\\([A-Za-z]+)(?![A-Za-z])\s?/g, (all, name) =>
+    SYMBOLS[name] ? SYMBOLS[name] : all
+  );
+  s = s.replace(/\$([^$]*)\$/g, (_, math) => math.replace(/[\^_]/g, ""));
   s = s.replace(
     /\\(L|l|o|O|ss|ae|AE|oe|OE|aa|AA|i|j)(?![A-Za-z])\s?/g,
     (_, k) => LETTERS[k]
@@ -265,6 +326,13 @@ export function latexText(value) {
     .trim()
     .normalize("NFC");
 }
+
+// URLとDOIは文字をそのまま残す（~ を空白にしない）。エスケープと波括弧だけ戻す。
+const rawText = (value) =>
+  String(value || "")
+    .replace(/\\([&%$#_~])/g, "$1")
+    .replace(/[{}]/g, "")
+    .trim();
 
 function fieldValue(raw) {
   let v = raw.replace(/^[A-Za-z][\w:-]*\s*=\s*/, "").trim();
@@ -304,13 +372,33 @@ export function parseName(raw) {
   if (/^\{[^{}]*\}$/.test(name)) return { literal: latexText(name) };
   const text = latexText(name);
   if (name.includes(",")) {
+    // "von Last, First" or "von Last, Jr, First"
     const [family, ...rest] = text.split(",").map((s) => s.trim());
-    return { family, given: rest.reverse().join(" ").trim() };
+    return rest.length > 1
+      ? { family, given: rest.slice(1).join(" "), suffix: rest[0] }
+      : { family, given: rest[0] || "" };
   }
-  const parts = text.split(" ");
-  return parts.length === 1
-    ? { family: parts[0], given: "" }
-    : { family: parts.pop(), given: parts.join(" ") };
+  return splitPlainName(text);
+}
+
+const PARTICLES = new Set(
+  "van von der den de del della di da du dos das le la ter ten bin al".split(
+    " "
+  )
+);
+// "Ludwig van Beethoven" -> family "van Beethoven", given "Ludwig"
+export function splitPlainName(text) {
+  const parts = String(text || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length < 2) return { family: parts[0] || "", given: "" };
+  let start = parts.length - 1;
+  while (start > 1 && PARTICLES.has(parts[start - 1].toLowerCase())) start--;
+  return {
+    family: parts.slice(start).join(" "),
+    given: parts.slice(0, start).join(" "),
+  };
 }
 
 // BibTeX -> the fields the citation styles need.
@@ -330,9 +418,13 @@ export function bibtexRecord(value) {
       ? "article"
       : "other";
   const pages = latexText(f.pages || "").replace(/\s*-+\s*/g, "–");
+  const names = splitAuthors(f.author || "");
+  // "A and B and others" の others は人名ではなく「ほか」。
+  const etAl = names.length > 0 && /^others$/i.test(names.at(-1));
   return {
     kind,
-    authors: splitAuthors(f.author || "").map(parseName),
+    authors: (etAl ? names.slice(0, -1) : names).map(parseName),
+    etAl,
     title: latexText(f.title),
     container: latexText(f.booktitle || f.journal || f.howpublished || ""),
     year: latexText(f.year),
@@ -341,8 +433,8 @@ export function bibtexRecord(value) {
     number: latexText(f.number),
     pages,
     publisher: latexText(f.publisher),
-    doi: latexText(f.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//i, ""),
-    url: latexText(f.url),
+    doi: rawText(f.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//i, ""),
+    url: rawText(f.url),
   };
 }
 
@@ -358,9 +450,11 @@ const initials = (given) =>
     )
     .join(" ");
 const fullName = (a) =>
-  a.literal || [a.given, a.family].filter(Boolean).join(" ");
+  a.literal ||
+  [a.given, a.family].filter(Boolean).join(" ") +
+    (a.suffix ? `, ${a.suffix}` : "");
 const invertedName = (a) =>
-  a.literal || [a.family, a.given].filter(Boolean).join(", ");
+  a.literal || [a.family, a.given, a.suffix].filter(Boolean).join(", ");
 const end = (s) => (/[.?!]$/.test(s) ? s : s + ".");
 const link = (r) => (r.doi ? `https://doi.org/${r.doi}` : r.url);
 
@@ -369,9 +463,9 @@ function mla(r) {
   const names =
     a.length === 0
       ? ""
-      : a.length === 1
+      : a.length === 1 && !r.etAl
         ? invertedName(a[0])
-        : a.length === 2
+        : a.length === 2 && !r.etAl
           ? `${invertedName(a[0])}, and ${fullName(a[1])}`
           : `${invertedName(a[0])}, et al`;
   const title = /[.?!]$/.test(r.title) ? `“${r.title}”` : `“${r.title}.”`;
@@ -394,7 +488,8 @@ function mla(r) {
 
 function apa(r) {
   const apaName = (x) =>
-    x.literal || [x.family, initials(x.given)].filter(Boolean).join(", ");
+    x.literal ||
+    [x.family, initials(x.given), x.suffix].filter(Boolean).join(", ");
   const a = r.authors.map(apaName);
   const names =
     a.length === 0
@@ -404,7 +499,8 @@ function apa(r) {
         : a.length <= 20
           ? `${a.slice(0, -1).join(", ")}, & ${a.at(-1)}`
           : `${a.slice(0, 19).join(", ")}, . . . ${a.at(-1)}`;
-  const head = `${names ? names + " " : ""}(${r.year || "n.d."}). ${end(r.title)}`;
+  const listed = r.etAl && names ? `${a.join(", ")}, et al.` : names;
+  const head = `${listed ? listed + " " : ""}(${r.year || "n.d."}). ${end(r.title)}`;
   let body;
   if (r.kind === "article") {
     body = [
@@ -432,8 +528,11 @@ function iso(r) {
   const isoName = (x) =>
     x.literal || [x.family.toUpperCase(), x.given].filter(Boolean).join(", ");
   const a = r.authors.map(isoName);
-  const names =
-    a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a.at(-1)}` : a[0] || "";
+  const names = r.etAl
+    ? `${a.join(", ")} et al.`.replace(/^ et al\.$/, "")
+    : a.length > 1
+      ? `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`
+      : a[0] || "";
   const parts = [
     `${names}${names && r.year ? ", " : ""}${r.year}.`,
     end(r.title),
@@ -514,6 +613,7 @@ export function bibtexFromRecord(r) {
         .map((a) =>
           a.literal ? `{${bibEscape(a.literal)}}` : bibEscape(invertedName(a))
         )
+        .concat(r.etAl ? ["others"] : [])
         .join(" and "),
     ],
     [
@@ -550,15 +650,11 @@ export function openAlexRecord(work) {
     authors: (work.authorships || [])
       .map((x) => x.author?.display_name || x.raw_author_name || "")
       .filter(Boolean)
-      .map((n) => {
-        const parts = n.trim().split(/\s+/);
-        return parts.length > 1
-          ? { family: parts.pop(), given: parts.join(" ") }
-          : { family: parts[0], given: "" };
-      }),
+      .map(splitPlainName),
     title: String(work.display_name || work.title || "").trim(),
     container: String(source.display_name || "").trim(),
     year: work.publication_year ? String(work.publication_year) : "",
+    etAl: false,
     month: "",
     volume: b.volume || "",
     number: b.issue || "",

@@ -246,7 +246,7 @@ export function createCitationDialog({
         $("#citationLookup").hidden = false;
         $("#citationIdentifier").value = id.value;
         status(
-          "PDFの題名を読み取りました。「取得」を押すと、この題名だけをCrossref・DataCiteで検索します"
+          "PDFの題名を読み取りました。「取得」を押すと、この題名だけをCrossref・DataCite・OpenAlexで検索します"
         );
         return;
       }

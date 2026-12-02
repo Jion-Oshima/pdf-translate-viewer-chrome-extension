@@ -374,3 +374,19 @@ test("a short logo larger than the title does not hide the title", () => {
     "Self-Supervised Learning from Images with a"
   );
 });
+
+test("word-processor metadata titles are not used as paper titles", async () => {
+  const pdf = (Title) => ({
+    getMetadata: async () => ({ info: { Title } }),
+    getPage: async () => ({
+      view: [0, 0, 612, 792],
+      getTextContent: async () => ({ items: [] }),
+    }),
+  });
+  for (const t of [
+    "Microsoft Word - final paper version 3",
+    "Untitled document number one",
+    "camera ready version.docx",
+  ])
+    assert.equal(await detectCitationIdentifier("", pdf(t)), null, t);
+});

@@ -418,3 +418,107 @@ test("citations whose title differs from the PDF are flagged", () => {
   assert.equal(titlesAgree(t + " (Extended)", [t]), true);
   assert.equal(titlesAgree("Attention Is All You Need", [t]), false);
 });
+
+test("review fixes: math, URLs, et al., particles, suffixes, attachments, anonymous", async () => {
+  assert.equal(
+    latexText("$\\beta$-VAE and R{\\'e}nyi $\\alpha$-Divergence"),
+    "β-VAE and Rényi α-Divergence"
+  );
+  assert.equal(latexText("$\\ell_1$ Regularization"), "ℓ1 Regularization");
+  const r = bibtexRecord(
+    "@article{k, author={Smith, Jr., John and Ludwig van Beethoven and others}, title={T}, journal={J}, year={2020}, url={http://www.cs.toronto.edu/~hinton/x\\_y}}"
+  );
+  assert.deepEqual(r.authors[0], {
+    family: "Smith",
+    given: "John",
+    suffix: "Jr.",
+  });
+  assert.deepEqual(r.authors[1], { family: "van Beethoven", given: "Ludwig" });
+  assert.equal(r.authors.length, 2);
+  assert.equal(r.etAl, true);
+  assert.equal(r.url, "http://www.cs.toronto.edu/~hinton/x_y");
+  assert.match(formatRecord(r, "mla"), /^Smith, John, Jr\., et al\. “T\.”/);
+  assert.match(
+    formatRecord(r, "apa"),
+    /^Smith, J\., Jr\., van Beethoven, L\., et al\. \(2020\)/
+  );
+  assert.match(
+    formatRecord(r, "iso"),
+    /^SMITH, John, VAN BEETHOVEN, Ludwig et al\., 2020\./
+  );
+  assert.match(bibtexFromRecord(r), /and others\}/);
+  assert.equal(
+    venueIdentifier(
+      "https://aclanthology.org/2022.naacl-main.1.attachment.pdf"
+    ),
+    null
+  );
+  assert.equal(
+    venueIdentifier("https://aclanthology.org/2022.naacl-main.1.pdf").value,
+    "https://aclanthology.org/2022.naacl-main.1.bib"
+  );
+  assert.equal(
+    venueIdentifier(
+      "https://datasets-benchmarks-proceedings.neurips.cc/paper/2021/file/0123456789abcdef0123456789abcdef-Paper-round1.pdf"
+    ).value,
+    "https://datasets-benchmarks-proceedings.neurips.cc/paper/2021/file/0123456789abcdef0123456789abcdef-Bibtex-round1.bib"
+  );
+  assert.equal(
+    titlesAgree("Q&amp;A Systems for Very Long Scientific Documents", [
+      "Q&A Systems for Very Long Scientific Documents",
+    ]),
+    true
+  );
+
+  // An anonymous OpenReview submission is not used as the official citation.
+  const id = {
+    ...venueIdentifier("https://openreview.net/pdf?id=AbCdEf123"),
+    fallback: { type: "arxiv", value: "1706.03762" },
+  };
+  const anon = JSON.stringify({
+    notes: [
+      {
+        content: {
+          _bibtex: {
+            value:
+              "@inproceedings{anonymous2024x,\ntitle={Some Paper Under Review Here},\nauthor={Anonymous},\nbooktitle={Submitted to ICLR},\nyear={2024}\n}",
+          },
+        },
+      },
+    ],
+  });
+  const { service: s } = service([
+    ["https://api2.openreview.net/", anon],
+    ["https://arxiv.org/abs/", new Response("offline", { status: 503 })],
+    [
+      "https://doi.org/",
+      JSON.stringify({
+        DOI: "10.48550/arxiv.1706.03762",
+        title: "Attention Is All You Need",
+      }),
+    ],
+  ]);
+  assert.equal((await s.resolve(id)).version, "arXiv版");
+});
+
+test("a temporary venue failure is not cached; a retry gets the official BibTeX", async () => {
+  let down = true;
+  const id = {
+    ...venueIdentifier("https://aclanthology.org/N19-1423.pdf"),
+    fallback: { type: "doi", value: "10.18653/v1/N19-1423" },
+  };
+  const s = createCitationService({
+    fetch: async (url) => {
+      if (url.startsWith("https://aclanthology.org/"))
+        return down
+          ? new Response("busy", { status: 503 })
+          : new Response(fixtures.acl);
+      return new Response(
+        JSON.stringify({ DOI: "10.18653/v1/n19-1423", title: "BERT" })
+      );
+    },
+  });
+  assert.equal((await s.resolve(id)).version, "DOI登録情報");
+  down = false;
+  assert.equal((await s.resolve(id)).version, "ACL Anthology公式");
+});
