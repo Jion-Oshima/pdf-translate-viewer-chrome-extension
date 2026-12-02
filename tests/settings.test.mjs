@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { dismissOnOutsideClick } from "../dialog.js";
+import { showVersion } from "../app-version.js";
 
 const source = (
   await readFile(new URL("../settings.js", import.meta.url), "utf8")
@@ -61,6 +62,7 @@ function fixture(save = async () => {}, saved = {}, extra = {}) {
       },
       document: { querySelector: $ },
       dismissOnOutsideClick,
+      showVersion,
       DEFAULT_MODEL: "mock-model",
       AbortController,
       setTimeout,
@@ -194,4 +196,13 @@ test("connection test times out, aborts the request and ignores late results", a
   await pending;
   assert.match(f.$("#testResult").textContent, /30秒/);
   assert.equal(f.$("#testKey").textContent, "接続テスト");
+});
+
+test("the settings dialog shows the loaded version and links to its release", async () => {
+  const link = { hidden: false, textContent: "", href: "" };
+  showVersion(link, { getManifest: () => ({ version: "0.8.6" }) });
+  assert.equal(link.textContent, "v0.8.6");
+  assert.match(link.href, /\/releases\/tag\/v0\.8\.6$/);
+  showVersion(link, undefined);
+  assert.equal(link.hidden, true);
 });

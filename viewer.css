@@ -532,6 +532,20 @@ button:disabled {
   margin: 0 0 12px;
   font-size: 17px;
 }
+.settings-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.app-version {
+  font-size: 12px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.app-version:hover {
+  text-decoration: underline;
+}
 #settings h3 {
   margin: 18px 0 12px;
   padding-top: 14px;
@@ -684,6 +698,14 @@ button:disabled {
 #citationPaperTitle {
   font-weight: 600;
   margin: 12px 0 5px;
+}
+.citation-warning {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #d84a3a;
+}
+.citation-warning[hidden] {
+  display: none;
 }
 .citation-source {
   display: flex;

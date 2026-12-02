@@ -38,6 +38,12 @@ test("identifiers handle PDF URLs, versions, old arXiv IDs and DOI punctuation",
     citationIdentifier("https://publisher.example/doi/pdf/10.1234/paper.pdf"),
     { type: "doi", value: doi }
   );
+  assert.deepEqual(
+    citationIdentifier(
+      "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1003285&type=printable"
+    ),
+    { type: "doi", value: "10.1371/journal.pcbi.1003285" }
+  );
   assert.equal(citationIdentifier("unidentified.pdf"), null);
 });
 

@@ -309,3 +309,59 @@ test("local PDF titles are shown for confirmation before any lookup", async () =
   assert.equal(calls[0].type, "title");
   assert.match(calls[0].context, /Jane Smith/);
 });
+
+test("a venue citation links to its page and warns when the PDF title differs", async () => {
+  const f = fixture("file:///unknown.pdf", {
+    resolve: async (id) => {
+      f.calls.push(id);
+      return {
+        title: "Attention is All you Need",
+        version: "NeurIPS公式",
+        sourceUrl: "https://proceedings.neurips.cc/x-Abstract.html",
+        record: {},
+      };
+    },
+  });
+  await f.controller.open();
+  f.$("#citationIdentifier").value =
+    "https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf";
+  await f.$("#citationLookup").onsubmit({ preventDefault() {} });
+  assert.equal(f.calls[0].type, "venue");
+  assert.equal(f.$("#citationSource").textContent, "NeurIPS公式");
+  assert.equal(
+    f.$("#citationSource").href,
+    "https://proceedings.neurips.cc/x-Abstract.html"
+  );
+  // A typed identifier has no PDF title to compare against.
+  assert.equal(f.$("#citationWarning").hidden, true);
+});
+
+test("opening a venue PDF whose own title differs shows the warning", async () => {
+  const f = fixture();
+  const controller = createCitationDialog({
+    document: { querySelector: f.$ },
+    fileUrl: "https://aclanthology.org/N19-1423.pdf",
+    getPdf: () => ({
+      getMetadata: async () => ({
+        info: { Title: "A Completely Different Paper Title" },
+      }),
+      getPage: async () => ({
+        view: [0, 0, 612, 792],
+        getTextContent: async () => ({ items: [] }),
+      }),
+    }),
+    service: {
+      resolve: async () => ({
+        title: "BERT: Pre-training of Deep Bidirectional Transformers",
+        version: "ACL Anthology公式",
+        doi: "10.18653/v1/N19-1423",
+      }),
+      formatted: async () => "",
+      exported: async () => "",
+    },
+    download() {},
+  });
+  await controller.open();
+  assert.equal(f.$("#citationWarning").hidden, false);
+  assert.match(f.$("#citationWarning").textContent, /一致しません/);
+});
