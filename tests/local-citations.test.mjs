@@ -6,6 +6,8 @@ import {
   bibtexRecord,
   extractVenueBibtex,
   formatRecord,
+  jmlrIndexEntries,
+  jmlrVolume,
   latexText,
   layoutBibtex,
   openAlexRecord,
@@ -628,4 +630,88 @@ test("OpenAlex records use the journal location, not a repository copy", () => {
   });
   assert.equal(r.container, "Journal of Machine Learning Research");
   assert.equal(r.kind, "article");
+});
+
+const jmlrIndex = `<dl><dt>Semi-Analytic Resampling in Lasso</dt>
+<dd><b><i>Tomoyuki Obuchi, Yoshiyuki Kabashima</i></b>; (70):1&minus;33, 2019.
+<br>[<a href='/papers/v20/18-109.html'>abs</a>][<a target=_blank href='/papers/volume20/18-109/18-109.pdf'>pdf</a>][<a href="/papers/v20/18-109.bib">bib</a>]
+</dl><dl><dt>Another Paper &amp; Title</dt><dd>[<a href="/papers/v20/18-110.bib">bib</a>]</dl>`;
+const jmlrBib =
+  "@article{JMLR:v20:18-109,\n  author  = {Tomoyuki Obuchi and Yoshiyuki Kabashima},\n  title   = {Semi-Analytic Resampling in Lasso},\n  journal = {Journal of Machine Learning Research},\n  year    = {2019},\n  volume  = {20},\n  number  = {70},\n  pages   = {1--33}\n}";
+
+test("JMLR volumes are read from first pages and journal references", () => {
+  assert.equal(
+    jmlrVolume(
+      "Journal of Machine Learning Research 20 (2019) 1-33 Submitted 2/18"
+    ),
+    20
+  );
+  assert.equal(
+    jmlrVolume("Journal of Machine Learning Research 15:283-287, 2014"),
+    15
+  );
+  assert.equal(
+    jmlrVolume("We follow the Journal of Machine Learning Research style"),
+    null
+  );
+  assert.deepEqual(jmlrIndexEntries(jmlrIndex), [
+    { title: "Semi-Analytic Resampling in Lasso", volume: "20", key: "18-109" },
+    { title: "Another Paper & Title", volume: "20", key: "18-110" },
+  ]);
+});
+
+test("a JMLR PDF without a JMLR URL finds its official BibTeX by volume and title", async () => {
+  const pdf = {
+    getMetadata: async () => ({ info: {} }),
+    getPage: async () => ({
+      view: [0, 0, 612, 792],
+      getTextContent: async () => ({
+        items: [
+          {
+            str: "Journal of Machine Learning Research 20 (2019) 1-33",
+            transform: [9, 0, 0, 9, 90, 740],
+          },
+          {
+            str: "Semi-Analytic Resampling in Lasso",
+            transform: [17, 0, 0, 17, 150, 690],
+          },
+          { str: "Tomoyuki Obuchi", transform: [10, 0, 0, 10, 90, 650] },
+        ],
+      }),
+    }),
+  };
+  const id = await detectCitationIdentifier("file:///lasso.pdf", pdf);
+  assert.equal(id.type, "jmlr");
+  assert.equal(id.fallback.type, "title");
+  const { service: s } = service([
+    ["https://jmlr.org/papers/v20/18-109.bib", jmlrBib],
+    ["https://jmlr.org/papers/v20/", jmlrIndex],
+  ]);
+  const result = await s.resolve(id);
+  assert.equal(result.version, "JMLR公式");
+  assert.match(
+    await s.exported(result, "bibtex"),
+    /^@article\{JMLR:v20:18-109,/
+  );
+});
+
+test("an arXiv paper with a JMLR journal reference cites JMLR", async () => {
+  const abs =
+    '<meta name="citation_title" content="Semi-Analytic Resampling in Lasso"><meta name="citation_author" content="Obuchi, Tomoyuki"><td class="tablecell jref">Journal of Machine Learning Research 20(70):1-33, 2019</td>';
+  const { service: s } = service([
+    [
+      "https://api.openalex.org/",
+      JSON.stringify({
+        display_name: "Semi-Analytic Resampling in Lasso",
+        locations: [],
+      }),
+    ],
+    ["https://arxiv.org/abs/", abs],
+    ["https://jmlr.org/papers/v20/18-109.bib", jmlrBib],
+    ["https://jmlr.org/papers/v20/", jmlrIndex],
+  ]);
+  assert.equal(
+    (await s.resolve("arXiv:1802.10254")).version,
+    "JMLR公式（arXiv版から照合）"
+  );
 });

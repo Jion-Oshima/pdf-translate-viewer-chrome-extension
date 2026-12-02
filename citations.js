@@ -9,6 +9,8 @@ import {
   risFromRecord,
   splitBibtex,
   venueIdentifier,
+  jmlrIndexEntries,
+  jmlrVolume,
   venueFromLocations,
   venueLabel,
 } from "./local-citations.js";
@@ -167,7 +169,11 @@ async function pdfIdentifier(pdf) {
   // 識別子がなければ、題名で公開の書誌データベースを照合する。
   // 1ページ目の文字は著者の確認にだけ使い、外部へは送らない。
   const byTitle = titleIdentifier(titles, context);
-  return { id: id || byTitle, titles: byTitle?.titles || [] };
+  return {
+    id: id || byTitle,
+    titles: byTitle?.titles || [],
+    jmlrVolume: jmlrVolume(context.slice(0, 3000)),
+  };
 }
 
 export async function detectCitationIdentifier(fileUrl, pdf) {
@@ -175,9 +181,20 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
   const venue = venueIdentifier(fileUrl);
   const fromUrl = citationIdentifier(fileUrl);
   const local = pdf ? await pdfIdentifier(pdf) : { id: null, titles: [] };
+  // JMLRのPDFは1ページ目に巻数がある。巻の一覧から題名で公式BibTeXを探す。
+  const jmlr =
+    !venue && local.jmlrVolume && local.titles.length
+      ? {
+          type: "jmlr",
+          value: String(local.jmlrVolume),
+          volume: local.jmlrVolume,
+          titles: local.titles,
+          fallback: fromUrl || local.id || null,
+        }
+      : null;
   const id = venue
     ? { ...venue, fallback: fromUrl || local.id || null }
-    : fromUrl || local.id;
+    : jmlr || fromUrl || local.id;
   return id ? { ...id, pdfTitles: local.titles } : null;
 }
 
@@ -259,6 +276,10 @@ export function parseArxivMetadata(html) {
     authors: meta.get("citation_author") || [],
     doi: meta.get("citation_doi")?.[0],
     year: Number((meta.get("citation_date")?.[0] || "").slice(0, 4)),
+    // 著者が書く掲載誌の欄（Journal reference）。
+    journalRef: decodeEntities(
+      plain(/class="tablecell jref"[^>]*>([\s\S]*?)<\/td>/i.exec(html)?.[1])
+    ),
   };
 }
 
@@ -634,6 +655,36 @@ export function createCitationService({
     }
   }
 
+  // JMLRの巻の一覧から、題名が完全に一致する論文の公式BibTeXを探す。
+  async function jmlrVenue(volume, titles) {
+    try {
+      const html = await cached(`jmlr-index:${volume}`, () =>
+        request(`https://jmlr.org/papers/v${volume}/`, "text/html")
+      );
+      const wanted = titles.map(normalized);
+      const hits = jmlrIndexEntries(html).filter((e) =>
+        wanted.includes(normalized(e.title))
+      );
+      if (hits.length !== 1) return null;
+      return officialVenue({
+        ...venueIdentifier(
+          `https://jmlr.org/papers/v${hits[0].volume}/${hits[0].key}.html`
+        ),
+        expectTitle: hits[0].title,
+      });
+    } catch {
+      return null;
+    }
+  }
+  async function resolveJmlr(id) {
+    const official = await jmlrVenue(id.volume, id.titles || [id.value]);
+    if (official) return official;
+    if (id.fallback) return resolve(id.fallback);
+    throw new Error(
+      "JMLRの公式の書誌情報を取得できませんでした。DOI・arXiv ID・題名を入力してください"
+    );
+  }
+
   function localResult(record) {
     return {
       title: record.title,
@@ -667,6 +718,7 @@ export function createCitationService({
   async function resolve(identifier) {
     if (identifier?.type === "title") return resolveTitle(identifier);
     if (identifier?.type === "venue") return resolveVenue(identifier);
+    if (identifier?.type === "jmlr") return resolveJmlr(identifier);
     if (identifier?.type === "local" && identifier.record?.title)
       return localResult(identifier.record);
     const parsed = citationIdentifier(
@@ -695,6 +747,10 @@ export function createCitationService({
               "text/html"
             )
           );
+          const volume = jmlrVolume(arxiv.journalRef);
+          const jmlr = volume && (await jmlrVenue(volume, [arxiv.title]));
+          if (jmlr)
+            return { ...jmlr, version: `${jmlr.version}（arXiv版から照合）` };
           const explicit = citationIdentifier(arxiv.doi);
           if (explicit?.type === "doi") {
             doi = explicit.value;

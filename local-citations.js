@@ -648,6 +648,31 @@ export function bibtexFromRecord(r) {
 }
 
 // An OpenAlex work -> a record for citing a paper with no DOI.
+// "Journal of Machine Learning Research 15 (2014)" on a first page, or
+// "Journal of Machine Learning Research 15:283-287, 2014" in an arXiv journal reference.
+export function jmlrVolume(text) {
+  const m =
+    /journal of machine learning research,?\s+(?:vol(?:ume)?\.?\s*)?(\d{1,3})\s*[:(,]/i.exec(
+      String(text || "")
+    );
+  return m ? Number(m[1]) : null;
+}
+
+// A JMLR volume page lists each paper's title (<dt>) before its BibTeX link.
+export function jmlrIndexEntries(html) {
+  return [
+    ...String(html || "").matchAll(
+      /<dt>([\s\S]*?)<\/dt>[\s\S]*?href=['"]?\/papers\/v(\d+)\/([^'"\s>]+?)\.bib/g
+    ),
+  ].map((m) => ({
+    title: decodeHtml(m[1].replace(/<[^>]*>/g, ""))
+      .replace(/\s+/g, " ")
+      .trim(),
+    volume: m[2],
+    key: m[3],
+  }));
+}
+
 // Where OpenAlex says a work is published, as official-BibTeX sources. Its
 // locations merge the arXiv preprint with the proceedings or journal page.
 export function venueFromLocations(work) {
