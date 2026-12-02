@@ -2,6 +2,10 @@
 import {
   bibtexFromRecord,
   bibtexRecord,
+  cvfConference,
+  cvfIndexDays,
+  cvfIndexEntries,
+  cvfPaperPage,
   extractVenueBibtex,
   formatRecord,
   layoutBibtex,
@@ -11,6 +15,7 @@ import {
   venueIdentifier,
   jmlrIndexEntries,
   jmlrVolume,
+  neuripsIndexEntries,
   venueFromLocations,
   venueLabel,
 } from "./local-citations.js";
@@ -703,6 +708,72 @@ export function createCitationService({
     );
   }
 
+  // CVPR・ICCV・WACVはIEEE Xploreにも別のページ番号・DOIの版があり、NeurIPSの
+  // DOIの登録は巻の書き方が公式と違う。DOIから会議と年を読み、会議の論文一覧で
+  // 題名が完全に一致する論文の公式BibTeXに置き換える。見つからなければnull。
+  async function proceedingsVenue(metadata) {
+    const title = plain(metadata?.title);
+    if (!title) return null;
+    try {
+      const cvf = cvfConference(metadata.DOI);
+      if (cvf) {
+        // 論文のページは著者と題名から決まることが多い。外れたら一覧を引く。
+        const guess = cvfPaperPage(cvf, metadata.author?.[0]?.family, title);
+        if (guess)
+          try {
+            return await officialVenue({
+              ...venueIdentifier(guess),
+              expectTitle: title,
+            });
+          } catch {
+            /* 一覧から探す */
+          }
+        return await indexVenue(await cvfIndex(cvf), title);
+      }
+      const container = [].concat(metadata["container-title"] || []).join(" ");
+      const year = metadata.issued?.["date-parts"]?.[0]?.[0];
+      if (/neural information processing systems/i.test(container) && year)
+        for (const y of [year, year - 1]) {
+          const html = await cached(`neurips-index:${y}`, () =>
+            request(
+              `https://proceedings.neurips.cc/paper_files/paper/${y}`,
+              "text/html"
+            )
+          );
+          const found = await indexVenue(neuripsIndexEntries(html), title);
+          if (found) return found;
+        }
+    } catch {
+      /* 公式が取れなければDOIの登録情報を使う */
+    }
+    return null;
+  }
+  async function indexVenue(entries, title) {
+    const hits = entries.filter(
+      (e) => normalized(e.title) === normalized(title)
+    );
+    if (hits.length !== 1) return null;
+    return officialVenue({
+      ...venueIdentifier(hits[0].page),
+      expectTitle: title,
+    });
+  }
+  function cvfIndex({ conf, year }) {
+    return cached(`cvf-index:${conf}${year}`, async () => {
+      const base = `https://openaccess.thecvf.com/${conf}${year}`;
+      const all = cvfIndexEntries(
+        await request(`${base}?day=all`, "text/html")
+      );
+      if (all.length) return all;
+      // 古い年は日ごとのページに分かれている。
+      const days = cvfIndexDays(await request(base, "text/html"));
+      const lists = await Promise.all(
+        days.map((day) => request(day, "text/html"))
+      );
+      return lists.flatMap(cvfIndexEntries);
+    });
+  }
+
   function localResult(record) {
     return {
       title: record.title,
@@ -815,6 +886,9 @@ export function createCitationService({
       )
         throw new Error("対象論文の書誌情報を確認できませんでした");
       records.set(doi.toLowerCase(), metadata);
+      const official = await proceedingsVenue(metadata);
+      if (official)
+        return { ...official, version: `${official.version}（DOIから照合）` };
       return { doi, title: plain(metadata.title), version, metadata };
     });
   }

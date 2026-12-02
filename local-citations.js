@@ -673,6 +673,76 @@ export function jmlrIndexEntries(html) {
   }));
 }
 
+// CVPR, ICCV and WACV papers also have an IEEE Xplore version with its own
+// DOI and page numbers. The DOI names the conference and year.
+export function cvfConference(doi) {
+  const m = /^10\.1109\/(cvpr|iccv|wacv)[a-z0-9]*\.(\d{4})\./i.exec(
+    String(doi || "")
+  );
+  return m ? { conf: m[1].toUpperCase(), year: Number(m[2]) } : null;
+}
+
+// The CVF page of a paper, as CVF names it: first author's surname and the
+// first ten words of the title, with punctuation other than "." and "-"
+// dropped. A guess; the paper list is the fallback.
+export function cvfPaperPage({ conf, year }, family, title) {
+  const ascii = (s) =>
+    String(s || "")
+      .replace(/[łŁ]/g, (c) => (c === "ł" ? "l" : "L"))
+      .normalize("NFKD")
+      .replace(/\p{M}/gu, "");
+  const word = (w) => w.replace(/[^A-Za-z0-9.-]/g, "");
+  const name = ascii(family).trim().split(/\s+/).map(word).join("_");
+  const words = ascii(title).trim().split(/\s+/).slice(0, 10).map(word);
+  if (!name || !words.join("")) return null;
+  const dir =
+    year >= 2021
+      ? `content/${conf}${year}`
+      : `content_${conf === "CVPR" && year <= 2018 ? "cvpr" : conf}_${year}`;
+  return `https://openaccess.thecvf.com/${dir}/html/${name}_${words.join("_")}_${conf}_${year}_paper.html`;
+}
+
+// A CVF paper list: each paper's title and its page.
+export function cvfIndexEntries(html) {
+  return [
+    ...String(html || "").matchAll(
+      /<dt class="ptitle">\s*(?:<br>)?\s*<a href="([^"]+_paper\.html)">([\s\S]*?)<\/a>/g
+    ),
+  ].map((m) => ({
+    title: decodeHtml(m[2].replace(/<[^>]*>/g, ""))
+      .replace(/\s+/g, " ")
+      .trim(),
+    page: new URL(m[1], "https://openaccess.thecvf.com/").href,
+  }));
+}
+
+// Older CVF lists are split by day; the conference page links each day.
+export function cvfIndexDays(html) {
+  return [
+    ...new Set(
+      [
+        ...String(html || "").matchAll(
+          /href="\/?([A-Z]+\d{4})(?:\.py)?\?day=(\d{4}-\d{2}-\d{2})"/g
+        ),
+      ].map((m) => `https://openaccess.thecvf.com/${m[1]}?day=${m[2]}`)
+    ),
+  ];
+}
+
+// A NeurIPS proceedings year: each paper's title and its abstract page.
+export function neuripsIndexEntries(html) {
+  return [
+    ...String(html || "").matchAll(
+      /href="(\/paper_files\/paper\/\d{4}\/hash\/[0-9a-f]{32}-Abstract[^"]*\.html)"[^>]*>([\s\S]*?)<\/a>/g
+    ),
+  ].map((m) => ({
+    title: decodeHtml(m[2].replace(/<[^>]*>/g, ""))
+      .replace(/\s+/g, " ")
+      .trim(),
+    page: `https://proceedings.neurips.cc${m[1]}`,
+  }));
+}
+
 // Where OpenAlex says a work is published, as official-BibTeX sources. Its
 // locations merge the arXiv preprint with the proceedings or journal page.
 export function venueFromLocations(work) {

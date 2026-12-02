@@ -15,6 +15,11 @@ import {
   splitBibtex,
   venueFromLocations,
   venueIdentifier,
+  cvfConference,
+  cvfIndexDays,
+  cvfIndexEntries,
+  cvfPaperPage,
+  neuripsIndexEntries,
 } from "../local-citations.js";
 import {
   createCitationService,
@@ -756,4 +761,89 @@ test("an arXiv paper with a JMLR journal reference cites JMLR", async () => {
     (await s.resolve("arXiv:1802.10254")).version,
     "JMLR公式（arXiv版から照合）"
   );
+});
+
+test("IEEE CVPR/ICCV DOIs and NeurIPS DOIs are replaced by the official BibTeX", async () => {
+  assert.deepEqual(cvfConference("10.1109/cvpr46437.2021.01617"), {
+    conf: "CVPR",
+    year: 2021,
+  });
+  assert.deepEqual(cvfConference("10.1109/ICCV.2019.00123"), {
+    conf: "ICCV",
+    year: 2019,
+  });
+  assert.equal(cvfConference("10.1109/TPAMI.2021.1234"), null);
+  // CVF names a page by surname and the first ten title words.
+  assert.equal(
+    cvfPaperPage(
+      { conf: "CVPR", year: 2021 },
+      "Di Biase",
+      "Removing Diffraction Image Artifacts in Under-Display Camera via Dynamic Skip Connection Network"
+    ),
+    "https://openaccess.thecvf.com/content/CVPR2021/html/Di_Biase_Removing_Diffraction_Image_Artifacts_in_Under-Display_Camera_via_Dynamic_Skip_CVPR_2021_paper.html"
+  );
+  assert.match(
+    cvfPaperPage({ conf: "CVPR", year: 2018 }, "Lee", "A B"),
+    /\/content_cvpr_2018\/html\/Lee_A_B_CVPR_2018_paper\.html$/
+  );
+  assert.deepEqual(
+    cvfIndexEntries(
+      '<dt class="ptitle"><br><a href="content_cvpr_2018/html/Lee_A_CVPR_2018_paper.html">Bird&#x27;s A</a></dt>'
+    ),
+    [
+      {
+        title: "Bird's A",
+        page: "https://openaccess.thecvf.com/content_cvpr_2018/html/Lee_A_CVPR_2018_paper.html",
+      },
+    ]
+  );
+  assert.deepEqual(
+    cvfIndexDays('<a href="CVPR2018.py?day=2018-06-19">Tue</a>'),
+    ["https://openaccess.thecvf.com/CVPR2018?day=2018-06-19"]
+  );
+  const hash = "0001ca33ba34ce0351e4612b744b3936";
+  assert.deepEqual(
+    neuripsIndexEntries(
+      `<a title="paper title" href="/paper_files/paper/2023/hash/${hash}-Abstract-Conference.html">Cross-Episodic Curriculum</a>`
+    ),
+    [
+      {
+        title: "Cross-Episodic Curriculum",
+        page: `https://proceedings.neurips.cc/paper_files/paper/2023/hash/${hash}-Abstract-Conference.html`,
+      },
+    ]
+  );
+
+  // A DOI found by title: the guessed CVF page misses, the paper list finds it.
+  const title = "Learning Something Useful";
+  const page =
+    "https://openaccess.thecvf.com/content/CVPR2021/html/Lee_Learning_Something_Useful_CVPR_2021_paper.html";
+  const calls = [];
+  const service = createCitationService({
+    fetch: async (url) => {
+      calls.push(url);
+      if (url.startsWith("https://doi.org/"))
+        return new Response(
+          JSON.stringify({
+            DOI: "10.1109/cvpr46437.2021.00001",
+            title,
+            author: [{ family: "Li" }],
+          })
+        );
+      if (url.endsWith("CVPR2021?day=all"))
+        return new Response(
+          `<dt class="ptitle"><br><a href="/content/CVPR2021/html/Lee_Learning_Something_Useful_CVPR_2021_paper.html">${title}</a></dt>`
+        );
+      if (url === page)
+        return new Response(
+          `<div class="bibref pre-white-space">@InProceedings{Lee_2021_CVPR,<br>author = {Lee, Ann},<br>title = {${title}},<br>booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},<br>year = {2021},<br>pages = {10-20}<br>}</div>`
+        );
+      return new Response("", { status: 404 });
+    },
+  });
+  const result = await service.resolve("10.1109/cvpr46437.2021.00001");
+  assert.equal(result.version, "CVF公式（DOIから照合）");
+  assert.match(result.bibtex, /pages = \{10-20\}/);
+  assert.equal(result.doi, undefined);
+  assert.ok(calls.some((u) => u.includes("/Li_Learning_Something_Useful_")));
 });
