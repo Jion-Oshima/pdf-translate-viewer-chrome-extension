@@ -7,6 +7,7 @@ const VENUES = {
   cvf: "CVF公式",
   acl: "ACL Anthology公式",
   openreview: "OpenReview公式",
+  jmlr: "JMLR公式",
 };
 export const venueLabel = (site) => VENUES[site];
 
@@ -31,7 +32,7 @@ export function venueIdentifier(value) {
   if (/(^|\.)(neurips|nips)\.cc$/.test(host)) {
     // .../file/<hash>-Paper-Conference.pdf -> .../file/<hash>-Bibtex-Conference.bib
     const m =
-      /^(.*)\/(?:file|hash)\/([0-9a-f]{32})-(?:Paper|Abstract)((?:-[A-Za-z0-9_]+)*)\.(?:pdf|html)$/.exec(
+      /^(.*)\/(?:file|hash)\/([0-9a-f]{32})-(?:Paper|Abstract)((?:-[A-Za-z0-9_]+)*)(?:\.pdf|\.html)?$/.exec(
         path
       );
     if (m)
@@ -73,6 +74,21 @@ export function venueIdentifier(value) {
         [`${url.origin}/${m[1]}.bib`],
         `${url.origin}/${m[1]}/`
       );
+  }
+  if (host === "jmlr.org") {
+    // /papers/volume20/17-123/17-123.pdf or /papers/v20/17-123.html
+    const m =
+      /^\/papers\/(?:volume(\d+)\/([^/]+)\/\2\.pdf|v(\d+)\/([^/]+?)\.(?:html|bib))$/.exec(
+        path
+      );
+    if (m) {
+      const [volume, key] = m[1] ? [m[1], m[2]] : [m[3], m[4]];
+      return venue(
+        "jmlr",
+        [`https://jmlr.org/papers/v${volume}/${key}.bib`],
+        `https://jmlr.org/papers/v${volume}/${key}.html`
+      );
+    }
   }
   if (host === "openreview.net" && /^\/(pdf|forum)\/?$/.test(path)) {
     const id = url.searchParams.get("id");
@@ -632,8 +648,39 @@ export function bibtexFromRecord(r) {
 }
 
 // An OpenAlex work -> a record for citing a paper with no DOI.
+// Where OpenAlex says a work is published, as official-BibTeX sources. Its
+// locations merge the arXiv preprint with the proceedings or journal page.
+export function venueFromLocations(work) {
+  const found = [];
+  for (const loc of [work?.primary_location, ...(work?.locations || [])])
+    for (const url of [loc?.landing_page_url, loc?.pdf_url]) {
+      const id = url && venueIdentifier(url);
+      if (id && !found.some((f) => f.value === id.value)) found.push(id);
+    }
+  // papers.nips.cc is an older mirror of proceedings.neurips.cc.
+  return (
+    found.sort(
+      (a, b) =>
+        /papers\.nips\.cc/.test(a.value) - /papers\.nips\.cc/.test(b.value)
+    )[0] || null
+  );
+}
+
+// A journal or conference location rather than a repository copy.
+function publishedLocation(work) {
+  const all = [work.primary_location, ...(work.locations || [])].filter(
+    Boolean
+  );
+  return (
+    all.find((l) => ["journal", "conference"].includes(l.source?.type)) ||
+    work.primary_location ||
+    {}
+  );
+}
+
 export function openAlexRecord(work) {
-  const source = work.primary_location?.source || {};
+  const location = publishedLocation(work);
+  const source = location.source || {};
   const kind =
     ["conference-paper", "proceedings-article"].includes(work.type) ||
     source.type === "conference"
@@ -661,6 +708,6 @@ export function openAlexRecord(work) {
     pages,
     publisher: "",
     doi: "",
-    url: work.primary_location?.landing_page_url || work.id || "",
+    url: location.landing_page_url || work.id || "",
   };
 }

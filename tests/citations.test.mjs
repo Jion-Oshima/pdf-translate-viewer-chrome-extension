@@ -140,7 +140,12 @@ test("arXiv resolves unique published match, caches formats and sends only publi
     "Smith, Jane. Paper, Publisher."
   );
   assert.equal(await service.exported(doi, "ris"), "TY  - CONF\nER  -");
-  assert.equal(calls.length, 4);
+  // OpenAlex (no proceedings location here), arXiv, Crossref, then two formats.
+  assert.equal(calls.length, 5);
+  assert.match(
+    calls[0].url,
+    /^https:\/\/api\.openalex\.org\/works\/doi:10\.48550\/arxiv\.2301\.08243/
+  );
   assert.equal(
     calls.filter(({ options }) => options.headers.Accept.includes("csl+json"))
       .length,

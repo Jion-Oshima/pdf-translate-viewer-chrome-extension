@@ -11,6 +11,7 @@ import {
   openAlexRecord,
   risFromRecord,
   splitBibtex,
+  venueFromLocations,
   venueIdentifier,
 } from "../local-citations.js";
 import {
@@ -521,4 +522,110 @@ test("a temporary venue failure is not cached; a retry gets the official BibTeX"
   assert.equal((await s.resolve(id)).version, "DOI登録情報");
   down = false;
   assert.equal((await s.resolve(id)).version, "ACL Anthology公式");
+});
+
+test("JMLR PDFs and pages map to the official JMLR BibTeX", () => {
+  for (const url of [
+    "https://jmlr.org/papers/volume15/srivastava14a/srivastava14a.pdf",
+    "https://www.jmlr.org/papers/v15/srivastava14a.html",
+  ]) {
+    const id = venueIdentifier(url);
+    assert.equal(id.site, "jmlr", url);
+    assert.equal(id.value, "https://jmlr.org/papers/v15/srivastava14a.bib");
+  }
+  assert.equal(
+    venueIdentifier(
+      "https://proceedings.neurips.cc/paper_files/paper/2019/hash/8fb21ee7a2207526da55a679f0332de2-Abstract"
+    ).value,
+    "https://proceedings.neurips.cc/paper_files/paper/2019/file/8fb21ee7a2207526da55a679f0332de2-Bibtex.bib"
+  );
+});
+
+const conformal = {
+  display_name: "Conformal Prediction Under Covariate Shift",
+  primary_location: {
+    landing_page_url: "http://arxiv.org/abs/1904.06019",
+    source: { type: "repository" },
+  },
+  locations: [
+    {
+      landing_page_url:
+        "https://papers.nips.cc/paper/2019/file/8fb21ee7a2207526da55a679f0332de2-Paper.pdf",
+      source: { type: "conference" },
+    },
+    {
+      landing_page_url:
+        "https://proceedings.neurips.cc/paper_files/paper/2019/hash/8fb21ee7a2207526da55a679f0332de2-Abstract",
+      source: { type: "conference" },
+    },
+  ],
+};
+const conformalBib =
+  "@inproceedings{NEURIPS2019_8fb21ee7,\n author = {Tibshirani, Ryan J and Foygel Barber, Rina and Candes, Emmanuel and Ramdas, Aaditya},\n booktitle = {Advances in Neural Information Processing Systems},\n title = {Conformal Prediction Under Covariate Shift},\n volume = {32},\n year = {2019}\n}";
+
+test("an arXiv paper published at a venue cites the venue's official BibTeX", async () => {
+  assert.match(
+    venueFromLocations(conformal).value,
+    /^https:\/\/proceedings\.neurips\.cc\//
+  );
+  const { service: s, calls } = service([
+    [
+      "https://api.openalex.org/works/doi:10.48550/arxiv.1904.06019",
+      JSON.stringify(conformal),
+    ],
+    ["https://proceedings.neurips.cc/", conformalBib],
+  ]);
+  const result = await s.resolve("arXiv:1904.06019");
+  assert.equal(result.version, "NeurIPS公式（arXiv版から照合）");
+  assert.match(await s.exported(result, "bibtex"), /Foygel Barber, Rina/);
+  assert.ok(calls.every((c) => !c.url.startsWith("https://arxiv.org/")));
+});
+
+test("a venue whose official title differs from the arXiv work is not used", async () => {
+  const { service: s } = service([
+    [
+      "https://api.openalex.org/works/doi:10.48550/arxiv.1904.06019",
+      JSON.stringify(conformal),
+    ],
+    [
+      "https://proceedings.neurips.cc/",
+      conformalBib.replace(
+        "Conformal Prediction Under Covariate Shift",
+        "A Different Paper Entirely About Something"
+      ),
+    ],
+    ["https://arxiv.org/abs/", new Response("offline", { status: 503 })],
+    [
+      "https://doi.org/",
+      JSON.stringify({
+        DOI: "10.48550/arxiv.1904.06019",
+        title: "Conformal Prediction Under Covariate Shift",
+      }),
+    ],
+  ]);
+  assert.equal((await s.resolve("arXiv:1904.06019")).version, "arXiv版");
+});
+
+test("OpenAlex records use the journal location, not a repository copy", () => {
+  const r = openAlexRecord({
+    ...openAlexWork,
+    primary_location: {
+      landing_page_url: "https://repo.example/x",
+      source: {
+        display_name: "VUBIR (Vrije Universiteit Brussel)",
+        type: "repository",
+      },
+    },
+    locations: [
+      {
+        landing_page_url: "https://example.org/jmlr",
+        source: {
+          display_name: "Journal of Machine Learning Research",
+          type: "journal",
+        },
+      },
+    ],
+  });
+  assert.equal(r.container, "Journal of Machine Learning Research");
+  assert.equal(r.kind, "article");
 });

@@ -9,6 +9,7 @@ import {
   risFromRecord,
   splitBibtex,
   venueIdentifier,
+  venueFromLocations,
   venueLabel,
 } from "./local-citations.js";
 export { venueIdentifier };
@@ -519,7 +520,7 @@ export function createCitationService({
     openalex.searchParams.set("per-page", "10");
     openalex.searchParams.set(
       "select",
-      "id,doi,display_name,publication_year,type,authorships,primary_location,biblio"
+      "id,doi,display_name,publication_year,type,authorships,primary_location,locations,biblio"
     );
     try {
       const result = JSON.parse(
@@ -529,9 +530,16 @@ export function createCitationService({
       if (work) {
         const doi = citationIdentifier(work.doi);
         const arxiv = ARXIV_DOI.exec(doi?.value || "")?.[1];
-        if (arxiv) return { type: "arxiv", value: arxiv };
-        if (doi?.type === "doi") return doi;
-        return { type: "local", record: openAlexRecord(work) };
+        const found = arxiv
+          ? { type: "arxiv", value: arxiv }
+          : doi?.type === "doi"
+            ? doi
+            : { type: "local", record: openAlexRecord(work) };
+        // 会議の論文集・雑誌のページがあれば、その公式BibTeXを優先する。
+        const venue = venueFromLocations(work);
+        return venue
+          ? { ...venue, expectTitle: title, fallback: found }
+          : found;
       }
     } catch {
       failed++;
@@ -584,7 +592,10 @@ export function createCitationService({
       const anonymous =
         record?.authors.length &&
         record.authors.every((a) => /^anonymous$/i.test(a.family || a.literal));
-      if (record?.title && !anonymous) {
+      // 別の論文の公式BibTeXを使わないよう、分かっている題名と比べる。
+      const sameTitle =
+        !id.expectTitle || titlesAgree(record?.title, [id.expectTitle]);
+      if (record?.title && !anonymous && sameTitle) {
         const doi = citationIdentifier(record.doi);
         return {
           title: record.title,
@@ -600,6 +611,27 @@ export function createCitationService({
         "論文集の公式の書誌情報を取得できませんでした。しばらくして再試行するか、DOI・arXiv ID・題名を入力してください"
       );
     });
+  }
+
+  // OpenAlexはarXiv版と会議版・雑誌版を1つの論文にまとめ、掲載先の一覧を持つ。
+  // arXiv IDで引き、論文集・雑誌のページから公式BibTeXを取る。題名が一致するときだけ使う。
+  async function venueOfArxiv(arxivId) {
+    try {
+      const url = new URL(
+        `https://api.openalex.org/works/doi:10.48550/arxiv.${arxivId}`
+      );
+      url.searchParams.set("select", "display_name,primary_location,locations");
+      const work = JSON.parse(await request(url.href, "application/json"));
+      const venue = venueFromLocations(work);
+      if (!venue || !work.display_name) return null;
+      const result = await officialVenue({
+        ...venue,
+        expectTitle: work.display_name,
+      });
+      return { ...result, version: `${result.version}（arXiv版から照合）` };
+    } catch {
+      return null; // 見つからなければ、arXiv版・DOIの出版版を探す従来の方法に戻る。
+    }
   }
 
   function localResult(record) {
@@ -651,6 +683,9 @@ export function createCitationService({
         version = "DOI登録情報",
         metadata;
       if (id.type === "arxiv") {
+        // 会議・雑誌に載った論文は、その公式BibTeXを優先する。
+        const official = await venueOfArxiv(baseArxiv(id.value));
+        if (official) return official;
         doi = `10.48550/arXiv.${baseArxiv(id.value)}`;
         version = "arXiv版";
         try {
