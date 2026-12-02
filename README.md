@@ -212,10 +212,10 @@ URLからarXiv／DOIや論文集を特定できる公開PDFは、読み込み後
 引用の正しさは、オフラインのテスト（各会議の公式BibTeXの実物を使う）と、実際のサービスに問い合わせて正解と比べる [scripts/evaluation/bibliography-accuracy.mjs](scripts/evaluation/bibliography-accuracy.mjs) で確認しています。また、無作為に選んだ100本の論文（NeurIPS・ICML・CVPR・ICCV・ACL系・JMLR・PLOS）を、別の乱数の種で2組用意し、BibTeXを公式のものと項目ごとに比べました（[報告](reports/bibliography-accuracy.md)）。題名・著者全員・年・会議名がすべて一致した割合は、次のとおりです（最初の組／新しい組）。
 
 - 会議のPDFのURLから開いた場合: 100%／100%
-- arXivのPDFのURLから開いた場合: 91%／84%（外れたものの多くはJMLR。arXiv版の引用になる）
-- URLのない手元のPDFの場合: 97%／95%
+- arXivのPDFのURLから開いた場合: 93%／87%（外れたものの多くはJMLR。arXiv版の引用になる）
+- URLのない手元のPDFの場合: 99%／97%
 
-どの場合も、別の論文を引用した例はありませんでした。
+どの場合も、別の論文を引用した例はありませんでした。また、この4つが一致したものは、ページ・巻・DOIも公式のBibTeXと一致しました。
 
 ## 既知の制約
 
