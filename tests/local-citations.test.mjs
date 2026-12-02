@@ -910,3 +910,24 @@ test("an arXiv paper with no venue is found in the JMLR volumes after it", async
   });
   assert.equal(fallback.version, "arXiv版");
 });
+
+test("PMLR PDFs kept on GitHub map to the PMLR paper page", () => {
+  const id = venueIdentifier(
+    "https://raw.githubusercontent.com/mlresearch/v235/main/assets/abe24a/abe24a.pdf"
+  );
+  assert.equal(id.site, "pmlr");
+  assert.equal(id.value, "https://proceedings.mlr.press/v235/abe24a.html");
+  // Supplementary files and other GitHub files are not papers.
+  assert.equal(
+    venueIdentifier(
+      "https://raw.githubusercontent.com/mlresearch/v235/main/assets/abe24a/abe24a-supp.pdf"
+    ),
+    null
+  );
+  assert.equal(
+    venueIdentifier(
+      "https://raw.githubusercontent.com/someone/repo/main/paper.pdf"
+    ),
+    null
+  );
+});

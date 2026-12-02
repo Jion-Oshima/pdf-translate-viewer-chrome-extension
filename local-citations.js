@@ -52,6 +52,17 @@ export function venueIdentifier(value) {
       return venue("pmlr", [page], page);
     }
   }
+  if (host === "raw.githubusercontent.com") {
+    // Newer PMLR volumes keep their PDFs on GitHub:
+    // /mlresearch/v235/main/assets/abe24a/abe24a.pdf
+    const m = /^\/mlresearch\/(v\d+)\/[^/]+\/assets\/([^/]+)\/\2\.pdf$/.exec(
+      path
+    );
+    if (m) {
+      const page = `https://proceedings.mlr.press/${m[1]}/${m[2]}.html`;
+      return venue("pmlr", [page], page);
+    }
+  }
   if (host === "openaccess.thecvf.com") {
     if (/\/papers\/[^/]+_paper\.pdf$/.test(path)) {
       const page =
