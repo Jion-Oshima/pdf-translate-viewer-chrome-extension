@@ -236,7 +236,10 @@ test("title lookup resolves Crossref DOIs and sends only the title", async () =>
   assert.equal(result.doi, doi);
   assert.equal(result.version, "題名から照合・DOI登録情報");
   assert.equal(await service.resolve(id), result);
-  assert.equal(calls.length, 2);
+  // An IEEE CVPR DOI is looked up on the CVF paper list; without a match the
+  // DOI record is used.
+  assert.equal(calls.length, 3);
+  assert.match(calls[2].url, /^https:\/\/openaccess\.thecvf\.com\/CVPR2023/);
   for (const { url, options } of calls) {
     assert.doesNotMatch(url, /secret/);
     assert.equal(options.credentials, "omit");

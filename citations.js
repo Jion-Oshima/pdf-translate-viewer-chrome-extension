@@ -2,6 +2,10 @@
 import {
   bibtexFromRecord,
   bibtexRecord,
+  cvfConference,
+  cvfIndexDays,
+  cvfIndexEntries,
+  cvfPaperPage,
   extractVenueBibtex,
   formatRecord,
   layoutBibtex,
@@ -9,6 +13,10 @@ import {
   risFromRecord,
   splitBibtex,
   venueIdentifier,
+  jmlrIndexEntries,
+  jmlrVolume,
+  neuripsIndexEntries,
+  venueFromLocations,
   venueLabel,
 } from "./local-citations.js";
 export { venueIdentifier };
@@ -124,7 +132,8 @@ export function firstPageTitle(items, pageHeight, pageBottom = 0) {
 async function pdfIdentifier(pdf) {
   const titles = [];
   let id = null,
-    context = "";
+    context = "",
+    pageDois = [];
   try {
     const { info = {}, metadata } = await pdf.getMetadata();
     for (const value of [
@@ -147,11 +156,22 @@ async function pdfIdentifier(pdf) {
     context = content.items.map((item) => item.str).join(" ");
     // 本文中の任意の数字をDOIとみなさず、明示された識別子だけを見る。
     id ||= citationIdentifier(
-      new RegExp(`arxiv:\\s*(${ARXIV_ID})`, "i").exec(context)?.[0] ||
-        /(?:https?:\/\/(?:dx\.)?doi\.org\/|\bdoi:\s*)10\.\d{4,9}\/[^\s<>]+/i.exec(
-          context
-        )?.[0]
+      new RegExp(`arxiv:\\s*(${ARXIV_ID})`, "i").exec(context)?.[0]
     );
+    // 返信や訂正の記事は、元の論文のDOIも1ページ目に載せる。違うDOIが
+    // 複数あれば、どれがこのPDFのものか決められないので題名で照合する。
+    pageDois = [
+      ...new Set(
+        [
+          ...context.matchAll(
+            /(?:https?:\/\/(?:dx\.)?doi\.org\/|\bdoi:\s*)10\.\d{4,9}\/[^\s<>]+/gi
+          ),
+        ]
+          .map((m) => citationIdentifier(m[0]))
+          .filter((d) => d?.type === "doi")
+          .map((d) => d.value.toLowerCase())
+      ),
+    ];
     const height = page.view?.[3] - page.view?.[1];
     titles.push(
       firstPageTitle(
@@ -166,7 +186,15 @@ async function pdfIdentifier(pdf) {
   // 識別子がなければ、題名で公開の書誌データベースを照合する。
   // 1ページ目の文字は著者の確認にだけ使い、外部へは送らない。
   const byTitle = titleIdentifier(titles, context);
-  return { id: id || byTitle, titles: byTitle?.titles || [] };
+  const pageDoi =
+    pageDois.length === 1 || (pageDois.length && !byTitle)
+      ? { type: "doi", value: pageDois[0] }
+      : null;
+  return {
+    id: id || pageDoi || byTitle,
+    titles: byTitle?.titles || [],
+    jmlrVolume: jmlrVolume(context.slice(0, 3000)),
+  };
 }
 
 export async function detectCitationIdentifier(fileUrl, pdf) {
@@ -174,9 +202,20 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
   const venue = venueIdentifier(fileUrl);
   const fromUrl = citationIdentifier(fileUrl);
   const local = pdf ? await pdfIdentifier(pdf) : { id: null, titles: [] };
+  // JMLRのPDFは1ページ目に巻数がある。巻の一覧から題名で公式BibTeXを探す。
+  const jmlr =
+    !venue && local.jmlrVolume && local.titles.length
+      ? {
+          type: "jmlr",
+          value: String(local.jmlrVolume),
+          volume: local.jmlrVolume,
+          titles: local.titles,
+          fallback: fromUrl || local.id || null,
+        }
+      : null;
   const id = venue
     ? { ...venue, fallback: fromUrl || local.id || null }
-    : fromUrl || local.id;
+    : jmlr || fromUrl || local.id;
   return id ? { ...id, pdfTitles: local.titles } : null;
 }
 
@@ -189,7 +228,9 @@ export function titlesAgree(title, pdfTitles = []) {
     pdfTitles.some((t) => {
       const b = normalized(decodeEntities(String(t || "")));
       const [short, long] = a.length < b.length ? [a, b] : [b, a];
-      return short === long || (short.length >= 20 && long.includes(short));
+      // 後ろに副題が付いただけなら同じ論文。「Reply to」「Correction:」のように
+      // 前に語が付くものは、その論文についての別の記事なので一致としない。
+      return short === long || (short.length >= 20 && long.startsWith(short));
     })
   );
 }
@@ -258,6 +299,10 @@ export function parseArxivMetadata(html) {
     authors: meta.get("citation_author") || [],
     doi: meta.get("citation_doi")?.[0],
     year: Number((meta.get("citation_date")?.[0] || "").slice(0, 4)),
+    // 著者が書く掲載誌の欄（Journal reference）。
+    journalRef: decodeEntities(
+      plain(/class="tablecell jref"[^>]*>([\s\S]*?)<\/td>/i.exec(html)?.[1])
+    ),
   };
 }
 
@@ -519,7 +564,7 @@ export function createCitationService({
     openalex.searchParams.set("per-page", "10");
     openalex.searchParams.set(
       "select",
-      "id,doi,display_name,publication_year,type,authorships,primary_location,biblio"
+      "id,doi,display_name,publication_year,type,authorships,primary_location,locations,biblio"
     );
     try {
       const result = JSON.parse(
@@ -529,9 +574,16 @@ export function createCitationService({
       if (work) {
         const doi = citationIdentifier(work.doi);
         const arxiv = ARXIV_DOI.exec(doi?.value || "")?.[1];
-        if (arxiv) return { type: "arxiv", value: arxiv };
-        if (doi?.type === "doi") return doi;
-        return { type: "local", record: openAlexRecord(work) };
+        const found = arxiv
+          ? { type: "arxiv", value: arxiv }
+          : doi?.type === "doi"
+            ? doi
+            : { type: "local", record: openAlexRecord(work) };
+        // 会議の論文集・雑誌のページがあれば、その公式BibTeXを優先する。
+        const venue = venueFromLocations(work);
+        return venue
+          ? { ...venue, expectTitle: title, fallback: found }
+          : found;
       }
     } catch {
       failed++;
@@ -584,7 +636,10 @@ export function createCitationService({
       const anonymous =
         record?.authors.length &&
         record.authors.every((a) => /^anonymous$/i.test(a.family || a.literal));
-      if (record?.title && !anonymous) {
+      // 別の論文の公式BibTeXを使わないよう、分かっている題名と比べる。
+      const sameTitle =
+        !id.expectTitle || titlesAgree(record?.title, [id.expectTitle]);
+      if (record?.title && !anonymous && sameTitle) {
         const doi = citationIdentifier(record.doi);
         return {
           title: record.title,
@@ -599,6 +654,123 @@ export function createCitationService({
       throw new Error(
         "論文集の公式の書誌情報を取得できませんでした。しばらくして再試行するか、DOI・arXiv ID・題名を入力してください"
       );
+    });
+  }
+
+  // OpenAlexはarXiv版と会議版・雑誌版を1つの論文にまとめ、掲載先の一覧を持つ。
+  // arXiv IDで引き、論文集・雑誌のページから公式BibTeXを取る。題名が一致するときだけ使う。
+  async function venueOfArxiv(arxivId) {
+    try {
+      const url = new URL(
+        `https://api.openalex.org/works/doi:10.48550/arxiv.${arxivId}`
+      );
+      url.searchParams.set("select", "display_name,primary_location,locations");
+      const work = JSON.parse(await request(url.href, "application/json"));
+      const venue = venueFromLocations(work);
+      if (!venue || !work.display_name) return null;
+      const result = await officialVenue({
+        ...venue,
+        expectTitle: work.display_name,
+      });
+      return { ...result, version: `${result.version}（arXiv版から照合）` };
+    } catch {
+      return null; // 見つからなければ、arXiv版・DOIの出版版を探す従来の方法に戻る。
+    }
+  }
+
+  // JMLRの巻の一覧から、題名が完全に一致する論文の公式BibTeXを探す。
+  async function jmlrVenue(volume, titles) {
+    try {
+      const html = await cached(`jmlr-index:${volume}`, () =>
+        request(`https://jmlr.org/papers/v${volume}/`, "text/html")
+      );
+      const wanted = titles.map(normalized);
+      const hits = jmlrIndexEntries(html).filter((e) =>
+        wanted.includes(normalized(e.title))
+      );
+      if (hits.length !== 1) return null;
+      return officialVenue({
+        ...venueIdentifier(
+          `https://jmlr.org/papers/v${hits[0].volume}/${hits[0].key}.html`
+        ),
+        expectTitle: hits[0].title,
+      });
+    } catch {
+      return null;
+    }
+  }
+  async function resolveJmlr(id) {
+    const official = await jmlrVenue(id.volume, id.titles || [id.value]);
+    if (official) return official;
+    if (id.fallback) return resolve(id.fallback);
+    throw new Error(
+      "JMLRの公式の書誌情報を取得できませんでした。DOI・arXiv ID・題名を入力してください"
+    );
+  }
+
+  // CVPR・ICCV・WACVはIEEE Xploreにも別のページ番号・DOIの版があり、NeurIPSの
+  // DOIの登録は巻の書き方が公式と違う。DOIから会議と年を読み、会議の論文一覧で
+  // 題名が完全に一致する論文の公式BibTeXに置き換える。見つからなければnull。
+  async function proceedingsVenue(metadata) {
+    const title = plain(metadata?.title);
+    if (!title) return null;
+    try {
+      const cvf = cvfConference(metadata.DOI);
+      if (cvf) {
+        // 論文のページは著者と題名から決まることが多い。外れたら一覧を引く。
+        const guess = cvfPaperPage(cvf, metadata.author?.[0]?.family, title);
+        if (guess)
+          try {
+            return await officialVenue({
+              ...venueIdentifier(guess),
+              expectTitle: title,
+            });
+          } catch {
+            /* 一覧から探す */
+          }
+        return await indexVenue(await cvfIndex(cvf), title);
+      }
+      const container = [].concat(metadata["container-title"] || []).join(" ");
+      const year = metadata.issued?.["date-parts"]?.[0]?.[0];
+      if (/neural information processing systems/i.test(container) && year)
+        for (const y of [year, year - 1]) {
+          const html = await cached(`neurips-index:${y}`, () =>
+            request(
+              `https://proceedings.neurips.cc/paper_files/paper/${y}`,
+              "text/html"
+            )
+          );
+          const found = await indexVenue(neuripsIndexEntries(html), title);
+          if (found) return found;
+        }
+    } catch {
+      /* 公式が取れなければDOIの登録情報を使う */
+    }
+    return null;
+  }
+  async function indexVenue(entries, title) {
+    const hits = entries.filter(
+      (e) => normalized(e.title) === normalized(title)
+    );
+    if (hits.length !== 1) return null;
+    return officialVenue({
+      ...venueIdentifier(hits[0].page),
+      expectTitle: title,
+    });
+  }
+  function cvfIndex({ conf, year }) {
+    return cached(`cvf-index:${conf}${year}`, async () => {
+      const base = `https://openaccess.thecvf.com/${conf}${year}`;
+      const all = cvfIndexEntries(
+        await request(`${base}?day=all`, "text/html")
+      );
+      if (all.length) return all;
+      // 古い年は日ごとのページに分かれている。
+      const days = cvfIndexDays(await request(base, "text/html"));
+      const lists = await Promise.all(
+        days.map((day) => request(day, "text/html"))
+      );
+      return lists.flatMap(cvfIndexEntries);
     });
   }
 
@@ -635,6 +807,7 @@ export function createCitationService({
   async function resolve(identifier) {
     if (identifier?.type === "title") return resolveTitle(identifier);
     if (identifier?.type === "venue") return resolveVenue(identifier);
+    if (identifier?.type === "jmlr") return resolveJmlr(identifier);
     if (identifier?.type === "local" && identifier.record?.title)
       return localResult(identifier.record);
     const parsed = citationIdentifier(
@@ -651,6 +824,9 @@ export function createCitationService({
         version = "DOI登録情報",
         metadata;
       if (id.type === "arxiv") {
+        // 会議・雑誌に載った論文は、その公式BibTeXを優先する。
+        const official = await venueOfArxiv(baseArxiv(id.value));
+        if (official) return official;
         doi = `10.48550/arXiv.${baseArxiv(id.value)}`;
         version = "arXiv版";
         try {
@@ -660,6 +836,10 @@ export function createCitationService({
               "text/html"
             )
           );
+          const volume = jmlrVolume(arxiv.journalRef);
+          const jmlr = volume && (await jmlrVenue(volume, [arxiv.title]));
+          if (jmlr)
+            return { ...jmlr, version: `${jmlr.version}（arXiv版から照合）` };
           const explicit = citationIdentifier(arxiv.doi);
           if (explicit?.type === "doi") {
             doi = explicit.value;
@@ -706,6 +886,9 @@ export function createCitationService({
       )
         throw new Error("対象論文の書誌情報を確認できませんでした");
       records.set(doi.toLowerCase(), metadata);
+      const official = await proceedingsVenue(metadata);
+      if (official)
+        return { ...official, version: `${official.version}（DOIから照合）` };
       return { doi, title: plain(metadata.title), version, metadata };
     });
   }

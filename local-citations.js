@@ -7,6 +7,7 @@ const VENUES = {
   cvf: "CVF公式",
   acl: "ACL Anthology公式",
   openreview: "OpenReview公式",
+  jmlr: "JMLR公式",
 };
 export const venueLabel = (site) => VENUES[site];
 
@@ -31,7 +32,7 @@ export function venueIdentifier(value) {
   if (/(^|\.)(neurips|nips)\.cc$/.test(host)) {
     // .../file/<hash>-Paper-Conference.pdf -> .../file/<hash>-Bibtex-Conference.bib
     const m =
-      /^(.*)\/(?:file|hash)\/([0-9a-f]{32})-(?:Paper|Abstract)((?:-[A-Za-z0-9_]+)*)\.(?:pdf|html)$/.exec(
+      /^(.*)\/(?:file|hash)\/([0-9a-f]{32})-(?:Paper|Abstract)((?:-[A-Za-z0-9_]+)*)(?:\.pdf|\.html)?$/.exec(
         path
       );
     if (m)
@@ -73,6 +74,21 @@ export function venueIdentifier(value) {
         [`${url.origin}/${m[1]}.bib`],
         `${url.origin}/${m[1]}/`
       );
+  }
+  if (host === "jmlr.org") {
+    // /papers/volume20/17-123/17-123.pdf or /papers/v20/17-123.html
+    const m =
+      /^\/papers\/(?:volume(\d+)\/([^/]+)\/\2\.pdf|v(\d+)\/([^/]+?)\.(?:html|bib))$/.exec(
+        path
+      );
+    if (m) {
+      const [volume, key] = m[1] ? [m[1], m[2]] : [m[3], m[4]];
+      return venue(
+        "jmlr",
+        [`https://jmlr.org/papers/v${volume}/${key}.bib`],
+        `https://jmlr.org/papers/v${volume}/${key}.html`
+      );
+    }
   }
   if (host === "openreview.net" && /^\/(pdf|forum)\/?$/.test(path)) {
     const id = url.searchParams.get("id");
@@ -632,8 +648,134 @@ export function bibtexFromRecord(r) {
 }
 
 // An OpenAlex work -> a record for citing a paper with no DOI.
+// "Journal of Machine Learning Research 15 (2014)" on a first page, or
+// "Journal of Machine Learning Research 15:283-287, 2014" in an arXiv journal reference.
+export function jmlrVolume(text) {
+  const m =
+    /journal of machine learning research,?\s+(?:vol(?:ume)?\.?\s*)?(\d{1,3})\s*[:(,]/i.exec(
+      String(text || "")
+    );
+  return m ? Number(m[1]) : null;
+}
+
+// A JMLR volume page lists each paper's title (<dt>) before its BibTeX link.
+export function jmlrIndexEntries(html) {
+  return [
+    ...String(html || "").matchAll(
+      /<dt>([\s\S]*?)<\/dt>[\s\S]*?href=['"]?\/papers\/v(\d+)\/([^'"\s>]+?)\.bib/g
+    ),
+  ].map((m) => ({
+    title: decodeHtml(m[1].replace(/<[^>]*>/g, ""))
+      .replace(/\s+/g, " ")
+      .trim(),
+    volume: m[2],
+    key: m[3],
+  }));
+}
+
+// CVPR, ICCV and WACV papers also have an IEEE Xplore version with its own
+// DOI and page numbers. The DOI names the conference and year.
+export function cvfConference(doi) {
+  const m = /^10\.1109\/(cvpr|iccv|wacv)[a-z0-9]*\.(\d{4})\./i.exec(
+    String(doi || "")
+  );
+  return m ? { conf: m[1].toUpperCase(), year: Number(m[2]) } : null;
+}
+
+// The CVF page of a paper, as CVF names it: first author's surname and the
+// first ten words of the title, with punctuation other than "." and "-"
+// dropped. A guess; the paper list is the fallback.
+export function cvfPaperPage({ conf, year }, family, title) {
+  const ascii = (s) =>
+    String(s || "")
+      .replace(/[łŁ]/g, (c) => (c === "ł" ? "l" : "L"))
+      .normalize("NFKD")
+      .replace(/\p{M}/gu, "");
+  const word = (w) => w.replace(/[^A-Za-z0-9.-]/g, "");
+  const name = ascii(family).trim().split(/\s+/).map(word).join("_");
+  const words = ascii(title).trim().split(/\s+/).slice(0, 10).map(word);
+  if (!name || !words.join("")) return null;
+  const dir =
+    year >= 2021
+      ? `content/${conf}${year}`
+      : `content_${conf === "CVPR" && year <= 2018 ? "cvpr" : conf}_${year}`;
+  return `https://openaccess.thecvf.com/${dir}/html/${name}_${words.join("_")}_${conf}_${year}_paper.html`;
+}
+
+// A CVF paper list: each paper's title and its page.
+export function cvfIndexEntries(html) {
+  return [
+    ...String(html || "").matchAll(
+      /<dt class="ptitle">\s*(?:<br>)?\s*<a href="([^"]+_paper\.html)">([\s\S]*?)<\/a>/g
+    ),
+  ].map((m) => ({
+    title: decodeHtml(m[2].replace(/<[^>]*>/g, ""))
+      .replace(/\s+/g, " ")
+      .trim(),
+    page: new URL(m[1], "https://openaccess.thecvf.com/").href,
+  }));
+}
+
+// Older CVF lists are split by day; the conference page links each day.
+export function cvfIndexDays(html) {
+  return [
+    ...new Set(
+      [
+        ...String(html || "").matchAll(
+          /href="\/?([A-Z]+\d{4})(?:\.py)?\?day=(\d{4}-\d{2}-\d{2})"/g
+        ),
+      ].map((m) => `https://openaccess.thecvf.com/${m[1]}?day=${m[2]}`)
+    ),
+  ];
+}
+
+// A NeurIPS proceedings year: each paper's title and its abstract page.
+export function neuripsIndexEntries(html) {
+  return [
+    ...String(html || "").matchAll(
+      /href="(\/paper_files\/paper\/\d{4}\/hash\/[0-9a-f]{32}-Abstract[^"]*\.html)"[^>]*>([\s\S]*?)<\/a>/g
+    ),
+  ].map((m) => ({
+    title: decodeHtml(m[2].replace(/<[^>]*>/g, ""))
+      .replace(/\s+/g, " ")
+      .trim(),
+    page: `https://proceedings.neurips.cc${m[1]}`,
+  }));
+}
+
+// Where OpenAlex says a work is published, as official-BibTeX sources. Its
+// locations merge the arXiv preprint with the proceedings or journal page.
+export function venueFromLocations(work) {
+  const found = [];
+  for (const loc of [work?.primary_location, ...(work?.locations || [])])
+    for (const url of [loc?.landing_page_url, loc?.pdf_url]) {
+      const id = url && venueIdentifier(url);
+      if (id && !found.some((f) => f.value === id.value)) found.push(id);
+    }
+  // papers.nips.cc is an older mirror of proceedings.neurips.cc.
+  return (
+    found.sort(
+      (a, b) =>
+        /papers\.nips\.cc/.test(a.value) - /papers\.nips\.cc/.test(b.value)
+    )[0] || null
+  );
+}
+
+// A journal or conference location rather than a repository copy.
+function publishedLocation(work) {
+  const all = [work.primary_location, ...(work.locations || [])].filter(
+    Boolean
+  );
+  return (
+    all.find((l) => ["journal", "conference"].includes(l.source?.type)) ||
+    work.primary_location ||
+    {}
+  );
+}
+
 export function openAlexRecord(work) {
-  const source = work.primary_location?.source || {};
+  const location = publishedLocation(work);
+  const source = location.source || {};
   const kind =
     ["conference-paper", "proceedings-article"].includes(work.type) ||
     source.type === "conference"
@@ -661,6 +803,6 @@ export function openAlexRecord(work) {
     pages,
     publisher: "",
     doi: "",
-    url: work.primary_location?.landing_page_url || work.id || "",
+    url: location.landing_page_url || work.id || "",
   };
 }

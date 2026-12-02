@@ -6,12 +6,20 @@ import {
   bibtexRecord,
   extractVenueBibtex,
   formatRecord,
+  jmlrIndexEntries,
+  jmlrVolume,
   latexText,
   layoutBibtex,
   openAlexRecord,
   risFromRecord,
   splitBibtex,
+  venueFromLocations,
   venueIdentifier,
+  cvfConference,
+  cvfIndexDays,
+  cvfIndexEntries,
+  cvfPaperPage,
+  neuripsIndexEntries,
 } from "../local-citations.js";
 import {
   createCitationService,
@@ -417,6 +425,48 @@ test("citations whose title differs from the PDF are flagged", () => {
   assert.equal(titlesAgree(t, [t.toUpperCase()]), true);
   assert.equal(titlesAgree(t + " (Extended)", [t]), true);
   assert.equal(titlesAgree("Attention Is All You Need", [t]), false);
+  // A reply or correction names the original paper after a prefix.
+  const original = "Ten Simple Rules for Getting Published";
+  assert.equal(titlesAgree(original, [`Reply to “${original}”`]), false);
+  assert.equal(titlesAgree(`Correction: ${original}`, [original]), false);
+});
+
+test("a first page citing another paper's DOI is matched by its title instead", async () => {
+  const page = (text) => ({
+    getMetadata: async () => ({ info: {} }),
+    getPage: async () => ({
+      view: [0, 0, 612, 792],
+      getTextContent: async () => ({
+        items: [
+          {
+            str: "Reply to “Ten Simple Rules for Getting Published”",
+            transform: [18, 0, 0, 18, 72, 700],
+            width: 400,
+            height: 18,
+          },
+          { str: "Eric Grosch", transform: [10, 0, 0, 10, 72, 660] },
+          { str: text, transform: [9, 0, 0, 9, 72, 400] },
+        ],
+      }),
+    }),
+  });
+  const reply = await detectCitationIdentifier(
+    "",
+    page(
+      "In “Ten simple rules” (doi:10.1371/journal.pcbi.0010057) ... Citation: doi:10.1371/journal.pcbi.0030190"
+    )
+  );
+  assert.equal(reply.type, "title");
+  const single = await detectCitationIdentifier(
+    "",
+    page(
+      "Citation: doi:10.1371/journal.pcbi.0030190 and again doi:10.1371/JOURNAL.PCBI.0030190"
+    )
+  );
+  assert.deepEqual(
+    [single.type, single.value],
+    ["doi", "10.1371/journal.pcbi.0030190"]
+  );
 });
 
 test("review fixes: math, URLs, et al., particles, suffixes, attachments, anonymous", async () => {
@@ -521,4 +571,279 @@ test("a temporary venue failure is not cached; a retry gets the official BibTeX"
   assert.equal((await s.resolve(id)).version, "DOI登録情報");
   down = false;
   assert.equal((await s.resolve(id)).version, "ACL Anthology公式");
+});
+
+test("JMLR PDFs and pages map to the official JMLR BibTeX", () => {
+  for (const url of [
+    "https://jmlr.org/papers/volume15/srivastava14a/srivastava14a.pdf",
+    "https://www.jmlr.org/papers/v15/srivastava14a.html",
+  ]) {
+    const id = venueIdentifier(url);
+    assert.equal(id.site, "jmlr", url);
+    assert.equal(id.value, "https://jmlr.org/papers/v15/srivastava14a.bib");
+  }
+  assert.equal(
+    venueIdentifier(
+      "https://proceedings.neurips.cc/paper_files/paper/2019/hash/8fb21ee7a2207526da55a679f0332de2-Abstract"
+    ).value,
+    "https://proceedings.neurips.cc/paper_files/paper/2019/file/8fb21ee7a2207526da55a679f0332de2-Bibtex.bib"
+  );
+});
+
+const conformal = {
+  display_name: "Conformal Prediction Under Covariate Shift",
+  primary_location: {
+    landing_page_url: "http://arxiv.org/abs/1904.06019",
+    source: { type: "repository" },
+  },
+  locations: [
+    {
+      landing_page_url:
+        "https://papers.nips.cc/paper/2019/file/8fb21ee7a2207526da55a679f0332de2-Paper.pdf",
+      source: { type: "conference" },
+    },
+    {
+      landing_page_url:
+        "https://proceedings.neurips.cc/paper_files/paper/2019/hash/8fb21ee7a2207526da55a679f0332de2-Abstract",
+      source: { type: "conference" },
+    },
+  ],
+};
+const conformalBib =
+  "@inproceedings{NEURIPS2019_8fb21ee7,\n author = {Tibshirani, Ryan J and Foygel Barber, Rina and Candes, Emmanuel and Ramdas, Aaditya},\n booktitle = {Advances in Neural Information Processing Systems},\n title = {Conformal Prediction Under Covariate Shift},\n volume = {32},\n year = {2019}\n}";
+
+test("an arXiv paper published at a venue cites the venue's official BibTeX", async () => {
+  assert.match(
+    venueFromLocations(conformal).value,
+    /^https:\/\/proceedings\.neurips\.cc\//
+  );
+  const { service: s, calls } = service([
+    [
+      "https://api.openalex.org/works/doi:10.48550/arxiv.1904.06019",
+      JSON.stringify(conformal),
+    ],
+    ["https://proceedings.neurips.cc/", conformalBib],
+  ]);
+  const result = await s.resolve("arXiv:1904.06019");
+  assert.equal(result.version, "NeurIPS公式（arXiv版から照合）");
+  assert.match(await s.exported(result, "bibtex"), /Foygel Barber, Rina/);
+  assert.ok(calls.every((c) => !c.url.startsWith("https://arxiv.org/")));
+});
+
+test("a venue whose official title differs from the arXiv work is not used", async () => {
+  const { service: s } = service([
+    [
+      "https://api.openalex.org/works/doi:10.48550/arxiv.1904.06019",
+      JSON.stringify(conformal),
+    ],
+    [
+      "https://proceedings.neurips.cc/",
+      conformalBib.replace(
+        "Conformal Prediction Under Covariate Shift",
+        "A Different Paper Entirely About Something"
+      ),
+    ],
+    ["https://arxiv.org/abs/", new Response("offline", { status: 503 })],
+    [
+      "https://doi.org/",
+      JSON.stringify({
+        DOI: "10.48550/arxiv.1904.06019",
+        title: "Conformal Prediction Under Covariate Shift",
+      }),
+    ],
+  ]);
+  assert.equal((await s.resolve("arXiv:1904.06019")).version, "arXiv版");
+});
+
+test("OpenAlex records use the journal location, not a repository copy", () => {
+  const r = openAlexRecord({
+    ...openAlexWork,
+    primary_location: {
+      landing_page_url: "https://repo.example/x",
+      source: {
+        display_name: "VUBIR (Vrije Universiteit Brussel)",
+        type: "repository",
+      },
+    },
+    locations: [
+      {
+        landing_page_url: "https://example.org/jmlr",
+        source: {
+          display_name: "Journal of Machine Learning Research",
+          type: "journal",
+        },
+      },
+    ],
+  });
+  assert.equal(r.container, "Journal of Machine Learning Research");
+  assert.equal(r.kind, "article");
+});
+
+const jmlrIndex = `<dl><dt>Semi-Analytic Resampling in Lasso</dt>
+<dd><b><i>Tomoyuki Obuchi, Yoshiyuki Kabashima</i></b>; (70):1&minus;33, 2019.
+<br>[<a href='/papers/v20/18-109.html'>abs</a>][<a target=_blank href='/papers/volume20/18-109/18-109.pdf'>pdf</a>][<a href="/papers/v20/18-109.bib">bib</a>]
+</dl><dl><dt>Another Paper &amp; Title</dt><dd>[<a href="/papers/v20/18-110.bib">bib</a>]</dl>`;
+const jmlrBib =
+  "@article{JMLR:v20:18-109,\n  author  = {Tomoyuki Obuchi and Yoshiyuki Kabashima},\n  title   = {Semi-Analytic Resampling in Lasso},\n  journal = {Journal of Machine Learning Research},\n  year    = {2019},\n  volume  = {20},\n  number  = {70},\n  pages   = {1--33}\n}";
+
+test("JMLR volumes are read from first pages and journal references", () => {
+  assert.equal(
+    jmlrVolume(
+      "Journal of Machine Learning Research 20 (2019) 1-33 Submitted 2/18"
+    ),
+    20
+  );
+  assert.equal(
+    jmlrVolume("Journal of Machine Learning Research 15:283-287, 2014"),
+    15
+  );
+  assert.equal(
+    jmlrVolume("We follow the Journal of Machine Learning Research style"),
+    null
+  );
+  assert.deepEqual(jmlrIndexEntries(jmlrIndex), [
+    { title: "Semi-Analytic Resampling in Lasso", volume: "20", key: "18-109" },
+    { title: "Another Paper & Title", volume: "20", key: "18-110" },
+  ]);
+});
+
+test("a JMLR PDF without a JMLR URL finds its official BibTeX by volume and title", async () => {
+  const pdf = {
+    getMetadata: async () => ({ info: {} }),
+    getPage: async () => ({
+      view: [0, 0, 612, 792],
+      getTextContent: async () => ({
+        items: [
+          {
+            str: "Journal of Machine Learning Research 20 (2019) 1-33",
+            transform: [9, 0, 0, 9, 90, 740],
+          },
+          {
+            str: "Semi-Analytic Resampling in Lasso",
+            transform: [17, 0, 0, 17, 150, 690],
+          },
+          { str: "Tomoyuki Obuchi", transform: [10, 0, 0, 10, 90, 650] },
+        ],
+      }),
+    }),
+  };
+  const id = await detectCitationIdentifier("file:///lasso.pdf", pdf);
+  assert.equal(id.type, "jmlr");
+  assert.equal(id.fallback.type, "title");
+  const { service: s } = service([
+    ["https://jmlr.org/papers/v20/18-109.bib", jmlrBib],
+    ["https://jmlr.org/papers/v20/", jmlrIndex],
+  ]);
+  const result = await s.resolve(id);
+  assert.equal(result.version, "JMLR公式");
+  assert.match(
+    await s.exported(result, "bibtex"),
+    /^@article\{JMLR:v20:18-109,/
+  );
+});
+
+test("an arXiv paper with a JMLR journal reference cites JMLR", async () => {
+  const abs =
+    '<meta name="citation_title" content="Semi-Analytic Resampling in Lasso"><meta name="citation_author" content="Obuchi, Tomoyuki"><td class="tablecell jref">Journal of Machine Learning Research 20(70):1-33, 2019</td>';
+  const { service: s } = service([
+    [
+      "https://api.openalex.org/",
+      JSON.stringify({
+        display_name: "Semi-Analytic Resampling in Lasso",
+        locations: [],
+      }),
+    ],
+    ["https://arxiv.org/abs/", abs],
+    ["https://jmlr.org/papers/v20/18-109.bib", jmlrBib],
+    ["https://jmlr.org/papers/v20/", jmlrIndex],
+  ]);
+  assert.equal(
+    (await s.resolve("arXiv:1802.10254")).version,
+    "JMLR公式（arXiv版から照合）"
+  );
+});
+
+test("IEEE CVPR/ICCV DOIs and NeurIPS DOIs are replaced by the official BibTeX", async () => {
+  assert.deepEqual(cvfConference("10.1109/cvpr46437.2021.01617"), {
+    conf: "CVPR",
+    year: 2021,
+  });
+  assert.deepEqual(cvfConference("10.1109/ICCV.2019.00123"), {
+    conf: "ICCV",
+    year: 2019,
+  });
+  assert.equal(cvfConference("10.1109/TPAMI.2021.1234"), null);
+  // CVF names a page by surname and the first ten title words.
+  assert.equal(
+    cvfPaperPage(
+      { conf: "CVPR", year: 2021 },
+      "Di Biase",
+      "Removing Diffraction Image Artifacts in Under-Display Camera via Dynamic Skip Connection Network"
+    ),
+    "https://openaccess.thecvf.com/content/CVPR2021/html/Di_Biase_Removing_Diffraction_Image_Artifacts_in_Under-Display_Camera_via_Dynamic_Skip_CVPR_2021_paper.html"
+  );
+  assert.match(
+    cvfPaperPage({ conf: "CVPR", year: 2018 }, "Lee", "A B"),
+    /\/content_cvpr_2018\/html\/Lee_A_B_CVPR_2018_paper\.html$/
+  );
+  assert.deepEqual(
+    cvfIndexEntries(
+      '<dt class="ptitle"><br><a href="content_cvpr_2018/html/Lee_A_CVPR_2018_paper.html">Bird&#x27;s A</a></dt>'
+    ),
+    [
+      {
+        title: "Bird's A",
+        page: "https://openaccess.thecvf.com/content_cvpr_2018/html/Lee_A_CVPR_2018_paper.html",
+      },
+    ]
+  );
+  assert.deepEqual(
+    cvfIndexDays('<a href="CVPR2018.py?day=2018-06-19">Tue</a>'),
+    ["https://openaccess.thecvf.com/CVPR2018?day=2018-06-19"]
+  );
+  const hash = "0001ca33ba34ce0351e4612b744b3936";
+  assert.deepEqual(
+    neuripsIndexEntries(
+      `<a title="paper title" href="/paper_files/paper/2023/hash/${hash}-Abstract-Conference.html">Cross-Episodic Curriculum</a>`
+    ),
+    [
+      {
+        title: "Cross-Episodic Curriculum",
+        page: `https://proceedings.neurips.cc/paper_files/paper/2023/hash/${hash}-Abstract-Conference.html`,
+      },
+    ]
+  );
+
+  // A DOI found by title: the guessed CVF page misses, the paper list finds it.
+  const title = "Learning Something Useful";
+  const page =
+    "https://openaccess.thecvf.com/content/CVPR2021/html/Lee_Learning_Something_Useful_CVPR_2021_paper.html";
+  const calls = [];
+  const service = createCitationService({
+    fetch: async (url) => {
+      calls.push(url);
+      if (url.startsWith("https://doi.org/"))
+        return new Response(
+          JSON.stringify({
+            DOI: "10.1109/cvpr46437.2021.00001",
+            title,
+            author: [{ family: "Li" }],
+          })
+        );
+      if (url.endsWith("CVPR2021?day=all"))
+        return new Response(
+          `<dt class="ptitle"><br><a href="/content/CVPR2021/html/Lee_Learning_Something_Useful_CVPR_2021_paper.html">${title}</a></dt>`
+        );
+      if (url === page)
+        return new Response(
+          `<div class="bibref pre-white-space">@InProceedings{Lee_2021_CVPR,<br>author = {Lee, Ann},<br>title = {${title}},<br>booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},<br>year = {2021},<br>pages = {10-20}<br>}</div>`
+        );
+      return new Response("", { status: 404 });
+    },
+  });
+  const result = await service.resolve("10.1109/cvpr46437.2021.00001");
+  assert.equal(result.version, "CVF公式（DOIから照合）");
+  assert.match(result.bibtex, /pages = \{10-20\}/);
+  assert.equal(result.doi, undefined);
+  assert.ok(calls.some((u) => u.includes("/Li_Learning_Something_Useful_")));
 });
