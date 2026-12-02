@@ -1,0 +1,1206 @@
+{
+ "seed": 20261202,
+ "createdAt": "2026-12-02T07:43:52.895Z",
+ "papers": [
+  {
+   "id": "NeurIPS 2019 #1",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2019",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2019/file/3eb65004054f5d21fca4087f5658c727-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2019/file/3eb65004054f5d21fca4087f5658c727-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2019_3eb65004,\n author = {Zhang, Zehua and Yu, Chen and Crandall, David},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {H. Wallach and H. Larochelle and A. Beygelzimer and F. d\\textquotesingle Alch\\'{e}-Buc and E. Fox and R. Garnett},\n pages = {},\n publisher = {Curran Associates, Inc.},\n title = {A Self Validation Network for Object-Level Human Attention Estimation},\n url = {https://proceedings.neurips.cc/paper_files/paper/2019/file/3eb65004054f5d21fca4087f5658c727-Paper.pdf},\n volume = {32},\n year = {2019}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "1910.14260"
+  },
+  {
+   "id": "NeurIPS 2019 #2",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2019",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2019/file/8fb21ee7a2207526da55a679f0332de2-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2019/file/8fb21ee7a2207526da55a679f0332de2-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2019_8fb21ee7,\n author = {Tibshirani, Ryan J and Foygel Barber, Rina and Candes, Emmanuel and Ramdas, Aaditya},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {H. Wallach and H. Larochelle and A. Beygelzimer and F. d\\textquotesingle Alch\\'{e}-Buc and E. Fox and R. Garnett},\n pages = {},\n publisher = {Curran Associates, Inc.},\n title = {Conformal Prediction Under Covariate Shift},\n url = {https://proceedings.neurips.cc/paper_files/paper/2019/file/8fb21ee7a2207526da55a679f0332de2-Paper.pdf},\n volume = {32},\n year = {2019}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "1904.06019"
+  },
+  {
+   "id": "NeurIPS 2019 #3",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2019",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2019/file/b030afbb3a8af8fb0759241c97466ee4-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2019/file/b030afbb3a8af8fb0759241c97466ee4-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2019_b030afbb,\n author = {Farina, Gabriele and Kroer, Christian and Sandholm, Tuomas},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {H. Wallach and H. Larochelle and A. Beygelzimer and F. d\\textquotesingle Alch\\'{e}-Buc and E. Fox and R. Garnett},\n pages = {},\n publisher = {Curran Associates, Inc.},\n title = {Optimistic Regret Minimization for Extensive-Form Games via Dilated Distance-Generating Functions},\n url = {https://proceedings.neurips.cc/paper_files/paper/2019/file/b030afbb3a8af8fb0759241c97466ee4-Paper.pdf},\n volume = {32},\n year = {2019}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "1910.10906"
+  },
+  {
+   "id": "NeurIPS 2019 #4",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2019",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2019/file/0118a063b4aae95277f0bc1752c75abf-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2019/file/0118a063b4aae95277f0bc1752c75abf-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2019_0118a063,\n author = {Hamelijnck, Oliver and Damoulas, Theodoros and Wang, Kangrui and Girolami, Mark},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {H. Wallach and H. Larochelle and A. Beygelzimer and F. d\\textquotesingle Alch\\'{e}-Buc and E. Fox and R. Garnett},\n pages = {},\n publisher = {Curran Associates, Inc.},\n title = {Multi-resolution Multi-task Gaussian Processes},\n url = {https://proceedings.neurips.cc/paper_files/paper/2019/file/0118a063b4aae95277f0bc1752c75abf-Paper.pdf},\n volume = {32},\n year = {2019}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "1906.08344"
+  },
+  {
+   "id": "NeurIPS 2019 #5",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2019",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2019/file/228499b55310264a8ea0e27b6e7c6ab6-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2019/file/228499b55310264a8ea0e27b6e7c6ab6-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2019_228499b5,\n author = {Jiang, Yihan and Kim, Hyeji and Asnani, Himanshu and Kannan, Sreeram and Oh, Sewoong and Viswanath, Pramod},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {H. Wallach and H. Larochelle and A. Beygelzimer and F. d\\textquotesingle Alch\\'{e}-Buc and E. Fox and R. Garnett},\n pages = {},\n publisher = {Curran Associates, Inc.},\n title = {Turbo Autoencoder: Deep learning based channel codes for point-to-point communication channels},\n url = {https://proceedings.neurips.cc/paper_files/paper/2019/file/228499b55310264a8ea0e27b6e7c6ab6-Paper.pdf},\n volume = {32},\n year = {2019}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "1911.03038"
+  },
+  {
+   "id": "NeurIPS 2019 #6",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2019",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2019/file/48237d9f2dea8c74c2a72126cf63d933-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2019/file/48237d9f2dea8c74c2a72126cf63d933-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2019_48237d9f,\n author = {Mania, Horia and Miller, John and Schmidt, Ludwig and Hardt, Moritz and Recht, Benjamin},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {H. Wallach and H. Larochelle and A. Beygelzimer and F. d\\textquotesingle Alch\\'{e}-Buc and E. Fox and R. Garnett},\n pages = {},\n publisher = {Curran Associates, Inc.},\n title = {Model Similarity Mitigates Test Set Overuse},\n url = {https://proceedings.neurips.cc/paper_files/paper/2019/file/48237d9f2dea8c74c2a72126cf63d933-Paper.pdf},\n volume = {32},\n year = {2019}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "1905.12580"
+  },
+  {
+   "id": "NeurIPS 2021 #1",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2021",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2021/file/ae1eaa32d10b6c886981755d579fb4d8-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2021/file/ae1eaa32d10b6c886981755d579fb4d8-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2021_ae1eaa32,\n author = {Quan, Yuhui and Wu, Zicong and Ji, Hui},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {M. Ranzato and A. Beygelzimer and Y. Dauphin and P.S. Liang and J. Wortman Vaughan},\n pages = {20812--20824},\n publisher = {Curran Associates, Inc.},\n title = {Gaussian Kernel Mixture Network for Single Image Defocus Deblurring},\n url = {https://proceedings.neurips.cc/paper_files/paper/2021/file/ae1eaa32d10b6c886981755d579fb4d8-Paper.pdf},\n volume = {34},\n year = {2021}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2111.00454"
+  },
+  {
+   "id": "NeurIPS 2021 #2",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2021",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2021/file/ef82567365bc6a0efb05d21837257424-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2021/file/ef82567365bc6a0efb05d21837257424-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2021_ef825673,\n author = {Hirt, Marcel and Titsias, Michalis and Dellaportas, Petros},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {M. Ranzato and A. Beygelzimer and Y. Dauphin and P.S. Liang and J. Wortman Vaughan},\n pages = {28482--28495},\n publisher = {Curran Associates, Inc.},\n title = {Entropy-based adaptive Hamiltonian Monte Carlo},\n url = {https://proceedings.neurips.cc/paper_files/paper/2021/file/ef82567365bc6a0efb05d21837257424-Paper.pdf},\n volume = {34},\n year = {2021}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2110.14625"
+  },
+  {
+   "id": "NeurIPS 2021 #3",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2021",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2021/file/234b941e88b755b7a72a1c1dd5022f30-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2021/file/234b941e88b755b7a72a1c1dd5022f30-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2021_234b941e,\n author = {Kerrigan, Gavin and Smyth, Padhraic and Steyvers, Mark},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {M. Ranzato and A. Beygelzimer and Y. Dauphin and P.S. Liang and J. Wortman Vaughan},\n pages = {4421--4434},\n publisher = {Curran Associates, Inc.},\n title = {Combining Human Predictions with Model Probabilities via Confusion Matrices and Calibration},\n url = {https://proceedings.neurips.cc/paper_files/paper/2021/file/234b941e88b755b7a72a1c1dd5022f30-Paper.pdf},\n volume = {34},\n year = {2021}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2109.14591"
+  },
+  {
+   "id": "NeurIPS 2021 #4",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2021",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2021/file/c203e4a1bdef9372cb9864bfc9b511cc-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2021/file/c203e4a1bdef9372cb9864bfc9b511cc-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2021_c203e4a1,\n author = {Wei, Fuchao and Bao, Chenglong and Liu, Yang},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {M. Ranzato and A. Beygelzimer and Y. Dauphin and P.S. Liang and J. Wortman Vaughan},\n pages = {22995--23008},\n publisher = {Curran Associates, Inc.},\n title = {Stochastic Anderson Mixing for Nonconvex Stochastic Optimization},\n url = {https://proceedings.neurips.cc/paper_files/paper/2021/file/c203e4a1bdef9372cb9864bfc9b511cc-Paper.pdf},\n volume = {34},\n year = {2021}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2110.01543"
+  },
+  {
+   "id": "NeurIPS 2021 #5",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2021",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2021/file/82c2559140b95ccda9c6ca4a8b981f1e-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2021/file/82c2559140b95ccda9c6ca4a8b981f1e-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2021_82c25591,\n author = {Zhang, Qinglong and Yang, Yu-Bin},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {M. Ranzato and A. Beygelzimer and Y. Dauphin and P.S. Liang and J. Wortman Vaughan},\n pages = {15475--15485},\n publisher = {Curran Associates, Inc.},\n title = {ResT: An Efficient Transformer for Visual Recognition},\n url = {https://proceedings.neurips.cc/paper_files/paper/2021/file/82c2559140b95ccda9c6ca4a8b981f1e-Paper.pdf},\n volume = {34},\n year = {2021}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2105.13677"
+  },
+  {
+   "id": "NeurIPS 2021 #6",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2021",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2021/file/e0126439e08ddfbdf4faa952dc910590-Paper.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2021/file/e0126439e08ddfbdf4faa952dc910590-Bibtex.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2021_e0126439,\n author = {Dawkins, Quinlan and Han, Minbiao and Xu, Haifeng},\n booktitle = {Advances in Neural Information Processing Systems},\n editor = {M. Ranzato and A. Beygelzimer and Y. Dauphin and P.S. Liang and J. Wortman Vaughan},\n pages = {26649--26660},\n publisher = {Curran Associates, Inc.},\n title = {The Limits of Optimal Pricing in the Dark},\n url = {https://proceedings.neurips.cc/paper_files/paper/2021/file/e0126439e08ddfbdf4faa952dc910590-Paper.pdf},\n volume = {34},\n year = {2021}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2110.01707"
+  },
+  {
+   "id": "NeurIPS 2023 #1",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2023",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2023/file/154926e0b66e2b2a8c1120852f31a12d-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2023/file/154926e0b66e2b2a8c1120852f31a12d-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2023_154926e0,\n author = {Qin, Aoyang and Gao, Feng and Li, Qing and Zhu, Song-Chun and Xie, Sirui},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/075280-0289},\n editor = {A. Oh and T. Naumann and A. Globerson and K. Saenko and M. Hardt and S. Levine},\n pages = {6596--6618},\n publisher = {Curran Associates, Inc.},\n title = {Learning non-Markovian Decision-Making from State-only Sequences},\n url = {https://proceedings.neurips.cc/paper_files/paper/2023/file/154926e0b66e2b2a8c1120852f31a12d-Paper-Conference.pdf},\n volume = {36},\n year = {2023}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2306.15156"
+  },
+  {
+   "id": "NeurIPS 2023 #2",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2023",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2023/file/d5753be6f71fbfefaf47aa27ec41279c-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2023/file/d5753be6f71fbfefaf47aa27ec41279c-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2023_d5753be6,\n author = {Zhang, Yifei and Zhu, Hao and Chen, yankai and Song, Zixing and Koniusz, Piotr and King, Irwin},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/075280-2952},\n editor = {A. Oh and T. Naumann and A. Globerson and K. Saenko and M. Hardt and S. Levine},\n pages = {67533--67550},\n publisher = {Curran Associates, Inc.},\n title = {Mitigating the Popularity Bias of  Graph Collaborative Filtering: A Dimensional Collapse Perspective},\n url = {https://proceedings.neurips.cc/paper_files/paper/2023/file/d5753be6f71fbfefaf47aa27ec41279c-Paper-Conference.pdf},\n volume = {36},\n year = {2023}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "NeurIPS 2023 #3",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2023",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2023/file/612a7948f3294a02a63d970566ca8536-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2023/file/612a7948f3294a02a63d970566ca8536-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2023_612a7948,\n author = {Cheng, Tianyi and Shan, Dandan and Hassen, Ayda and Higgins, Richard and Fouhey, David},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/075280-1327},\n editor = {A. Oh and T. Naumann and A. Globerson and K. Saenko and M. Hardt and S. Levine},\n pages = {30453--30465},\n publisher = {Curran Associates, Inc.},\n title = {Towards A Richer 2D Understanding of Hands at Scale},\n url = {https://proceedings.neurips.cc/paper_files/paper/2023/file/612a7948f3294a02a63d970566ca8536-Paper-Conference.pdf},\n volume = {36},\n year = {2023}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "NeurIPS 2023 #4",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2023",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2023/file/be38c74290c251820e396680a82ce12d-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2023/file/be38c74290c251820e396680a82ce12d-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2023_be38c742,\n author = {Gadetsky, Artyom and Brbic, Maria},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/075280-2643},\n editor = {A. Oh and T. Naumann and A. Globerson and K. Saenko and M. Hardt and S. Levine},\n pages = {60527--60546},\n publisher = {Curran Associates, Inc.},\n title = {The Pursuit of Human Labeling: A New Perspective on Unsupervised Learning},\n url = {https://proceedings.neurips.cc/paper_files/paper/2023/file/be38c74290c251820e396680a82ce12d-Paper-Conference.pdf},\n volume = {36},\n year = {2023}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2311.02940"
+  },
+  {
+   "id": "NeurIPS 2023 #5",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2023",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2023/file/59fe467d5e71ba6b8d41bb3928da6f4c-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2023/file/59fe467d5e71ba6b8d41bb3928da6f4c-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2023_59fe467d,\n author = {Choe, Yo Joong and Gangrade, Aditya and Ramdas, Aaditya},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/075280-1229},\n editor = {A. Oh and T. Naumann and A. Globerson and K. Saenko and M. Hardt and S. Levine},\n pages = {28281--28293},\n publisher = {Curran Associates, Inc.},\n title = {Counterfactually Comparing Abstaining Classifiers},\n url = {https://proceedings.neurips.cc/paper_files/paper/2023/file/59fe467d5e71ba6b8d41bb3928da6f4c-Paper-Conference.pdf},\n volume = {36},\n year = {2023}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2305.10564"
+  },
+  {
+   "id": "NeurIPS 2023 #6",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2023",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2023/file/da5498f88193ff61f0daea1940b819da-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2023/file/da5498f88193ff61f0daea1940b819da-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2023_da5498f8,\n author = {Do Carmo Alves, Matheus Aparecido and Varma, Amokh and Elkhatib, Yehia and Soriano Marcolino, Leandro},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/075280-3027},\n editor = {A. Oh and T. Naumann and A. Globerson and K. Saenko and M. Hardt and S. Levine},\n pages = {69157--69177},\n publisher = {Curran Associates, Inc.},\n title = {Information-guided Planning: An Online Approach for Partially Observable Problems},\n url = {https://proceedings.neurips.cc/paper_files/paper/2023/file/da5498f88193ff61f0daea1940b819da-Paper-Conference.pdf},\n volume = {36},\n year = {2023}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ICML 2019 (PMLR v97) #1",
+   "venue": "ICML",
+   "label": "ICML 2019 (PMLR v97)",
+   "pdf": "https://proceedings.mlr.press/v97/brutzkus19a/brutzkus19a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v97/brutzkus19a.html",
+   "truthBibtex": "@InProceedings{pmlr-v97-brutzkus19a,\n  title = \t {Low Latency Privacy Preserving Inference},\n  author =       {Brutzkus, Alon and Gilad-Bachrach, Ran and Elisha, Oren},\n  booktitle = \t {Proceedings of the 36th International Conference on Machine Learning},\n  pages = \t {812--821},\n  year = \t {2019},\n  editor = \t {Chaudhuri, Kamalika and Salakhutdinov, Ruslan},\n  volume = \t {97},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {09--15 Jun},\n  publisher =    {PMLR},\n  pdf = \t {http://proceedings.mlr.press/v97/brutzkus19a/brutzkus19a.pdf},\n  url = \t {https://proceedings.mlr.press/v97/brutzkus19a.html},\n  abstract = \t {When applying machine learning to sensitive data, one has to find a balance between accuracy, information security, and computational-complexity. Recent studies combined Homomorphic Encryption with neural networks to make inferences while protecting against information leakage. However, these methods are limited by the width and depth of neural networks that can be used (and hence the accuracy) and exhibit high latency even for relatively simple networks. In this study we provide two solutions that address these limitations. In the first solution, we present more than 10\\times improvement in latency and enable inference on wider networks compared to prior attempts with the same level of security. The improved performance is achieved by novel methods to represent the data during the computation. In the second solution, we apply the method of transfer learning to provide private inference services using deep networks with latency of \\sim0.16 seconds. We demonstrate the efficacy of our methods on several computer vision tasks.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "1812.10659"
+  },
+  {
+   "id": "ICML 2019 (PMLR v97) #2",
+   "venue": "ICML",
+   "label": "ICML 2019 (PMLR v97)",
+   "pdf": "https://proceedings.mlr.press/v97/dziedzic19a/dziedzic19a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v97/dziedzic19a.html",
+   "truthBibtex": "@InProceedings{pmlr-v97-dziedzic19a,\n  title = \t {Band-limited Training and Inference for Convolutional Neural Networks},\n  author =       {Dziedzic, Adam and Paparrizos, John and Krishnan, Sanjay and Elmore, Aaron and Franklin, Michael},\n  booktitle = \t {Proceedings of the 36th International Conference on Machine Learning},\n  pages = \t {1745--1754},\n  year = \t {2019},\n  editor = \t {Chaudhuri, Kamalika and Salakhutdinov, Ruslan},\n  volume = \t {97},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {09--15 Jun},\n  publisher =    {PMLR},\n  pdf = \t {http://proceedings.mlr.press/v97/dziedzic19a/dziedzic19a.pdf},\n  url = \t {https://proceedings.mlr.press/v97/dziedzic19a.html},\n  abstract = \t {The convolutional layers are core building blocks of neural network architectures. In general, a convolutional filter applies to the entire frequency spectrum of the input data. We explore artificially constraining the frequency spectra of these filters and data, called band-limiting, during training. The frequency domain constraints apply to both the feed-forward and back-propagation steps. Experimentally, we observe that Convolutional Neural Networks (CNNs) are resilient to this compression scheme and results suggest that CNNs learn to leverage lower-frequency components. In particular, we found: (1) band-limited training can effectively control the resource usage (GPU and memory); (2) models trained with band-limited layers retain high prediction accuracy; and (3) requires no modification to existing training algorithms or neural network architectures to use unlike other compression schemes.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "1911.09287"
+  },
+  {
+   "id": "ICML 2019 (PMLR v97) #3",
+   "venue": "ICML",
+   "label": "ICML 2019 (PMLR v97)",
+   "pdf": "https://proceedings.mlr.press/v97/qiao19a/qiao19a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v97/qiao19a.html",
+   "truthBibtex": "@InProceedings{pmlr-v97-qiao19a,\n  title = \t {Fault Tolerance in Iterative-Convergent Machine Learning},\n  author =       {Qiao, Aurick and Aragam, Bryon and Zhang, Bingjing and Xing, Eric},\n  booktitle = \t {Proceedings of the 36th International Conference on Machine Learning},\n  pages = \t {5220--5230},\n  year = \t {2019},\n  editor = \t {Chaudhuri, Kamalika and Salakhutdinov, Ruslan},\n  volume = \t {97},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {09--15 Jun},\n  publisher =    {PMLR},\n  pdf = \t {http://proceedings.mlr.press/v97/qiao19a/qiao19a.pdf},\n  url = \t {https://proceedings.mlr.press/v97/qiao19a.html},\n  abstract = \t {Machine learning (ML) training algorithms often possess an inherent self-correcting behavior due to their iterative- convergent nature. Recent systems exploit this property to achieve adaptability and efficiency in unreliable computing environments by relaxing the consistency of execution and allowing calculation errors to be self-corrected during training. However, the behavior of such systems are only well understood for specific types of calculation errors, such as those caused by staleness, reduced precision, or asynchronicity, and for specific algorithms, such as stochastic gradient descent. In this paper, we develop a general framework to quantify the effects of calculation errors on iterative-convergent algorithms. We then use this framework to derive a worst-case upper bound on the cost of arbitrary perturbations to model parameters during training and to design new strategies for checkpoint-based fault tolerance. Our system, SCAR, can reduce the cost of partial failures by 78%{–}95% when compared with traditional checkpoint-based fault tolerance across a variety of ML models and training algorithms, providing near-optimal performance in recovering from failures.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "1810.07354"
+  },
+  {
+   "id": "ICML 2019 (PMLR v97) #4",
+   "venue": "ICML",
+   "label": "ICML 2019 (PMLR v97)",
+   "pdf": "https://proceedings.mlr.press/v97/schroeter19a/schroeter19a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v97/schroeter19a.html",
+   "truthBibtex": "@InProceedings{pmlr-v97-schroeter19a,\n  title = \t {Weakly-Supervised Temporal Localization via Occurrence Count Learning},\n  author =       {Schroeter, Julien and Sidorov, Kirill and Marshall, David},\n  booktitle = \t {Proceedings of the 36th International Conference on Machine Learning},\n  pages = \t {5649--5659},\n  year = \t {2019},\n  editor = \t {Chaudhuri, Kamalika and Salakhutdinov, Ruslan},\n  volume = \t {97},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {09--15 Jun},\n  publisher =    {PMLR},\n  pdf = \t {http://proceedings.mlr.press/v97/schroeter19a/schroeter19a.pdf},\n  url = \t {https://proceedings.mlr.press/v97/schroeter19a.html},\n  abstract = \t {We propose a novel model for temporal detection and localization which allows the training of deep neural networks using only counts of event occurrences as training labels. This powerful weakly-supervised framework alleviates the burden of the imprecise and time consuming process of annotating event locations in temporal data. Unlike existing methods, in which localization is explicitly achieved by design, our model learns localization implicitly as a byproduct of learning to count instances. This unique feature is a direct consequence of the model’s theoretical properties. We validate the effectiveness of our approach in a number of experiments (drum hit and piano onset detection in audio, digit detection in images) and demonstrate performance comparable to that of fully-supervised state-of-the-art methods, despite much weaker training requirements.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "1905.07293"
+  },
+  {
+   "id": "ICML 2019 (PMLR v97) #5",
+   "venue": "ICML",
+   "label": "ICML 2019 (PMLR v97)",
+   "pdf": "https://proceedings.mlr.press/v97/reeve19a/reeve19a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v97/reeve19a.html",
+   "truthBibtex": "@InProceedings{pmlr-v97-reeve19a,\n  title = \t {Fast Rates for a k{NN} Classifier Robust to Unknown Asymmetric Label Noise},\n  author =       {Reeve, Henry and Kaban, Ata},\n  booktitle = \t {Proceedings of the 36th International Conference on Machine Learning},\n  pages = \t {5401--5409},\n  year = \t {2019},\n  editor = \t {Chaudhuri, Kamalika and Salakhutdinov, Ruslan},\n  volume = \t {97},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {09--15 Jun},\n  publisher =    {PMLR},\n  pdf = \t {http://proceedings.mlr.press/v97/reeve19a/reeve19a.pdf},\n  url = \t {https://proceedings.mlr.press/v97/reeve19a.html},\n  abstract = \t {We consider classification in the presence of class-dependent asymmetric label noise with unknown noise probabilities. In this setting, identifiability conditions are known, but additional assumptions were shown to be required for finite sample rates, and so far only the parametric rate has been obtained. Assuming these identifiability conditions, together with a measure-smoothness condition on the regression function and Tsybakov’s margin condition, we show that the Robust kNN classifier of Gao et al. attains, the mini-max optimal rates of the noise-free setting, up to a log factor, even when trained on data with unknown asymmetric label noise. Hence, our results provide a solid theoretical backing for this empirically successful algorithm. By contrast the standard kNN is not even consistent in the setting of asymmetric label noise. A key idea in our analysis is a simple kNN based method for estimating the maximum of a function that requires far less assumptions than existing mode estimators do, and which may be of independent interest for noise proportion estimation and randomised optimisation problems.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "1906.04542"
+  },
+  {
+   "id": "ICML 2021 (PMLR v139) #1",
+   "venue": "ICML",
+   "label": "ICML 2021 (PMLR v139)",
+   "pdf": "https://proceedings.mlr.press/v139/frohlich21a/frohlich21a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v139/frohlich21a.html",
+   "truthBibtex": "@InProceedings{pmlr-v139-frohlich21a,\n  title = \t {Bayesian Quadrature on Riemannian Data Manifolds},\n  author =       {Fr{\\\"o}hlich, Christian and Gessner, Alexandra and Hennig, Philipp and Sch{\\\"o}lkopf, Bernhard and Arvanitidis, Georgios},\n  booktitle = \t {Proceedings of the 38th International Conference on Machine Learning},\n  pages = \t {3459--3468},\n  year = \t {2021},\n  editor = \t {Meila, Marina and Zhang, Tong},\n  volume = \t {139},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {18--24 Jul},\n  publisher =    {PMLR},\n  pdf = \t {http://proceedings.mlr.press/v139/frohlich21a/frohlich21a.pdf},\n  url = \t {https://proceedings.mlr.press/v139/frohlich21a.html},\n  abstract = \t {Riemannian manifolds provide a principled way to model nonlinear geometric structure inherent in data. A Riemannian metric on said manifolds determines geometry-aware shortest paths and provides the means to define statistical models accordingly. However, these operations are typically computationally demanding. To ease this computational burden, we advocate probabilistic numerical methods for Riemannian statistics. In particular, we focus on Bayesian quadrature (BQ) to numerically compute integrals over normal laws on Riemannian manifolds learned from data. In this task, each function evaluation relies on the solution of an expensive initial value problem. We show that by leveraging both prior knowledge and an active exploration scheme, BQ significantly reduces the number of required evaluations and thus outperforms Monte Carlo methods on a wide range of integration problems. As a concrete application, we highlight the merits of adopting Riemannian geometry with our proposed framework on a nonlinear dataset from molecular dynamics.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2102.06645"
+  },
+  {
+   "id": "ICML 2021 (PMLR v139) #2",
+   "venue": "ICML",
+   "label": "ICML 2021 (PMLR v139)",
+   "pdf": "https://proceedings.mlr.press/v139/xiao21b/xiao21b.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v139/xiao21b.html",
+   "truthBibtex": "@InProceedings{pmlr-v139-xiao21b,\n  title = \t {On the Optimality of Batch Policy Optimization Algorithms},\n  author =       {Xiao, Chenjun and Wu, Yifan and Mei, Jincheng and Dai, Bo and Lattimore, Tor and Li, Lihong and Szepesvari, Csaba and Schuurmans, Dale},\n  booktitle = \t {Proceedings of the 38th International Conference on Machine Learning},\n  pages = \t {11362--11371},\n  year = \t {2021},\n  editor = \t {Meila, Marina and Zhang, Tong},\n  volume = \t {139},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {18--24 Jul},\n  publisher =    {PMLR},\n  pdf = \t {http://proceedings.mlr.press/v139/xiao21b/xiao21b.pdf},\n  url = \t {https://proceedings.mlr.press/v139/xiao21b.html},\n  abstract = \t {Batch policy optimization considers leveraging existing data for policy construction before interacting with an environment. Although interest in this problem has grown significantly in recent years, its theoretical foundations remain under-developed. To advance the understanding of this problem, we provide three results that characterize the limits and possibilities of batch policy optimization in the finite-armed stochastic bandit setting. First, we introduce a class of confidence-adjusted index algorithms that unifies optimistic and pessimistic principles in a common framework, which enables a general analysis. For this family, we show that any confidence-adjusted index algorithm is minimax optimal, whether it be optimistic, pessimistic or neutral. Our analysis reveals that instance-dependent optimality, commonly used to establish optimality of on-line stochastic bandit algorithms, cannot be achieved by any algorithm in the batch setting. In particular, for any algorithm that performs optimally in some environment, there exists another environment where the same algorithm suffers arbitrarily larger regret. Therefore, to establish a framework for distinguishing algorithms, we introduce a new weighted-minimax criterion that considers the inherent difficulty of optimal value prediction. We demonstrate how this criterion can be used to justify commonly used pessimistic principles for batch policy optimization.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2104.02293"
+  },
+  {
+   "id": "ICML 2021 (PMLR v139) #3",
+   "venue": "ICML",
+   "label": "ICML 2021 (PMLR v139)",
+   "pdf": "https://proceedings.mlr.press/v139/eimer21a/eimer21a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v139/eimer21a.html",
+   "truthBibtex": "@InProceedings{pmlr-v139-eimer21a,\n  title = \t {Self-Paced Context Evaluation for Contextual Reinforcement Learning},\n  author =       {Eimer, Theresa and Biedenkapp, Andr{\\'e} and Hutter, Frank and Lindauer, Marius},\n  booktitle = \t {Proceedings of the 38th International Conference on Machine Learning},\n  pages = \t {2948--2958},\n  year = \t {2021},\n  editor = \t {Meila, Marina and Zhang, Tong},\n  volume = \t {139},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {18--24 Jul},\n  publisher =    {PMLR},\n  pdf = \t {http://proceedings.mlr.press/v139/eimer21a/eimer21a.pdf},\n  url = \t {https://proceedings.mlr.press/v139/eimer21a.html},\n  abstract = \t {Reinforcement learning (RL) has made a lot of advances for solving a single problem in a given environment; but learning policies that generalize to unseen variations of a problem remains challenging. To improve sample efficiency for learning on such instances of a problem domain, we present Self-Paced Context Evaluation (SPaCE). Based on self-paced learning, SPaCE automatically generates instance curricula online with little computational overhead. To this end, SPaCE leverages information contained in state values during training to accelerate and improve training performance as well as generalization capabilities to new \\tasks from the same problem domain. Nevertheless, SPaCE is independent of the problem domain at hand and can be applied on top of any RL agent with state-value function approximation. We demonstrate SPaCE’s ability to speed up learning of different value-based RL agents on two environments, showing better generalization capabilities and up to 10x faster learning compared to naive approaches such as round robin or SPDRL, as the closest state-of-the-art approach.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2106.05110"
+  },
+  {
+   "id": "ICML 2021 (PMLR v139) #4",
+   "venue": "ICML",
+   "label": "ICML 2021 (PMLR v139)",
+   "pdf": "https://proceedings.mlr.press/v139/emami21b/emami21b.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v139/emami21b.html",
+   "truthBibtex": "@InProceedings{pmlr-v139-emami21b,\n  title = \t {Implicit Bias of Linear RNNs},\n  author =       {Emami, Melikasadat and Sahraee-Ardakan, Mojtaba and Pandit, Parthe and Rangan, Sundeep and Fletcher, Alyson K},\n  booktitle = \t {Proceedings of the 38th International Conference on Machine Learning},\n  pages = \t {2982--2992},\n  year = \t {2021},\n  editor = \t {Meila, Marina and Zhang, Tong},\n  volume = \t {139},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {18--24 Jul},\n  publisher =    {PMLR},\n  pdf = \t {http://proceedings.mlr.press/v139/emami21b/emami21b.pdf},\n  url = \t {https://proceedings.mlr.press/v139/emami21b.html},\n  abstract = \t {Contemporary wisdom based on empirical studies suggests that standard recurrent neural networks (RNNs) do not perform well on tasks requiring long-term memory. However, RNNs’ poor ability to capture long-term dependencies has not been fully understood. This paper provides a rigorous explanation of this property in the special case of linear RNNs. Although this work is limited to linear RNNs, even these systems have traditionally been difficult to analyze due to their non-linear parameterization. Using recently-developed kernel regime analysis, our main result shows that as the number of hidden units goes to infinity, linear RNNs learned from random initializations are functionally equivalent to a certain weighted 1D-convolutional network. Importantly, the weightings in the equivalent model cause an implicit bias to elements with smaller time lags in the convolution, and hence shorter memory. The degree of this bias depends on the variance of the transition matrix at initialization and is related to the classic exploding and vanishing gradients problem. The theory is validated with both synthetic and real data experiments.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2101.07833"
+  },
+  {
+   "id": "ICML 2021 (PMLR v139) #5",
+   "venue": "ICML",
+   "label": "ICML 2021 (PMLR v139)",
+   "pdf": "https://proceedings.mlr.press/v139/mellor21a/mellor21a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v139/mellor21a.html",
+   "truthBibtex": "@InProceedings{pmlr-v139-mellor21a,\n  title = \t {Neural Architecture Search without Training},\n  author =       {Mellor, Joe and Turner, Jack and Storkey, Amos and Crowley, Elliot J},\n  booktitle = \t {Proceedings of the 38th International Conference on Machine Learning},\n  pages = \t {7588--7598},\n  year = \t {2021},\n  editor = \t {Meila, Marina and Zhang, Tong},\n  volume = \t {139},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {18--24 Jul},\n  publisher =    {PMLR},\n  pdf = \t {http://proceedings.mlr.press/v139/mellor21a/mellor21a.pdf},\n  url = \t {https://proceedings.mlr.press/v139/mellor21a.html},\n  abstract = \t {The time and effort involved in hand-designing deep neural networks is immense. This has prompted the development of Neural Architecture Search (NAS) techniques to automate this design. However, NAS algorithms tend to be slow and expensive; they need to train vast numbers of candidate networks to inform the search process. This could be alleviated if we could partially predict a network’s trained accuracy from its initial state. In this work, we examine the overlap of activations between datapoints in untrained networks and motivate how this can give a measure which is usefully indicative of a network’s trained performance. We incorporate this measure into a simple algorithm that allows us to search for powerful networks without any training in a matter of seconds on a single GPU, and verify its effectiveness on NAS-Bench-101, NAS-Bench-201, NATS-Bench, and Network Design Spaces. Our approach can be readily combined with more expensive search methods; we examine a simple adaptation of regularised evolutionary search. Code for reproducing our experiments is available at https://github.com/BayesWatch/nas-without-training.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2006.04647"
+  },
+  {
+   "id": "ICML 2023 (PMLR v202) #1",
+   "venue": "ICML",
+   "label": "ICML 2023 (PMLR v202)",
+   "pdf": "https://proceedings.mlr.press/v202/huang23p/huang23p.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v202/huang23p.html",
+   "truthBibtex": "@InProceedings{pmlr-v202-huang23p,\n  title = \t {Achieving Linear Speedup in Non-{IID} Federated Bilevel Learning},\n  author =       {Huang, Minhui and Zhang, Dewei and Ji, Kaiyi},\n  booktitle = \t {Proceedings of the 40th International Conference on Machine Learning},\n  pages = \t {14039--14059},\n  year = \t {2023},\n  editor = \t {Krause, Andreas and Brunskill, Emma and Cho, Kyunghyun and Engelhardt, Barbara and Sabato, Sivan and Scarlett, Jonathan},\n  volume = \t {202},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {23--29 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://proceedings.mlr.press/v202/huang23p/huang23p.pdf},\n  url = \t {https://proceedings.mlr.press/v202/huang23p.html},\n  abstract = \t {Federated bilevel learning has received increasing attention in various emerging machine learning and communication applications. Recently, several Hessian-vector-based algorithms have been proposed to solve the federated bilevel optimization problem. However, several important properties in federated learning such as the partial client participation and the linear speedup for convergence (i.e., the convergence rate and complexity are improved linearly with respect to the number of sampled clients) in the presence of non-i.i.d. datasets, still remain open. In this paper, we fill these gaps by proposing a new federated bilevel algorithm named FedMBO with a novel client sampling scheme in the federated hypergradient estimation. We show that FedMBO achieves a convergence rate of $\\mathcal{O}\\big(\\frac{1}{\\sqrt{nK}}+\\frac{1}{K}+\\frac{\\sqrt{n}}{K^{3/2}}\\big)$ on non-i.i.d. datasets, where $n$ is the number of participating clients in each round, and $K$ is the total number of iteration. This is the first theoretical linear speedup result for non-i.i.d. federated bilevel optimization. Extensive experiments validate our theoretical results and demonstrate the effectiveness of our proposed method.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2302.05412"
+  },
+  {
+   "id": "ICML 2023 (PMLR v202) #2",
+   "venue": "ICML",
+   "label": "ICML 2023 (PMLR v202)",
+   "pdf": "https://proceedings.mlr.press/v202/wang23l/wang23l.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v202/wang23l.html",
+   "truthBibtex": "@InProceedings{pmlr-v202-wang23l,\n  title = \t {Generalized Polyak Step Size for First Order Optimization with Momentum},\n  author =       {Wang, Xiaoyu and Johansson, Mikael and Zhang, Tong},\n  booktitle = \t {Proceedings of the 40th International Conference on Machine Learning},\n  pages = \t {35836--35863},\n  year = \t {2023},\n  editor = \t {Krause, Andreas and Brunskill, Emma and Cho, Kyunghyun and Engelhardt, Barbara and Sabato, Sivan and Scarlett, Jonathan},\n  volume = \t {202},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {23--29 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://proceedings.mlr.press/v202/wang23l/wang23l.pdf},\n  url = \t {https://proceedings.mlr.press/v202/wang23l.html},\n  abstract = \t {In machine learning applications, it is well known that carefully designed learning rate (step size) schedules can significantly improve the convergence of commonly used first-order optimization algorithms. Therefore how to set step size adaptively becomes an important research question. A popular and effective method is the Polyak step size, which sets step size adaptively for gradient descent or stochastic gradient descent without the need to estimate the smoothness parameter of the objective function. However, there has not been a principled way to generalize the Polyak step size for algorithms with momentum accelerations. This paper presents a general framework to set the learning rate adaptively for first-order optimization methods with momentum, motivated by the derivation of Polyak step size. It is shown that the resulting techniques are much less sensitive to the choice of momentum parameter and may avoid the oscillation of the heavy-ball method on ill-conditioned problems. These adaptive step sizes are further extended to the stochastic settings, which are attractive choices for stochastic gradient descent with momentum. Our methods are demonstrated to be more effective for stochastic gradient methods than prior adaptive step size algorithms in large-scale machine learning tasks.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2305.12939"
+  },
+  {
+   "id": "ICML 2023 (PMLR v202) #3",
+   "venue": "ICML",
+   "label": "ICML 2023 (PMLR v202)",
+   "pdf": "https://proceedings.mlr.press/v202/jones23a/jones23a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v202/jones23a.html",
+   "truthBibtex": "@InProceedings{pmlr-v202-jones23a,\n  title = \t {Automatically Auditing Large Language Models via Discrete Optimization},\n  author =       {Jones, Erik and Dragan, Anca and Raghunathan, Aditi and Steinhardt, Jacob},\n  booktitle = \t {Proceedings of the 40th International Conference on Machine Learning},\n  pages = \t {15307--15329},\n  year = \t {2023},\n  editor = \t {Krause, Andreas and Brunskill, Emma and Cho, Kyunghyun and Engelhardt, Barbara and Sabato, Sivan and Scarlett, Jonathan},\n  volume = \t {202},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {23--29 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://proceedings.mlr.press/v202/jones23a/jones23a.pdf},\n  url = \t {https://proceedings.mlr.press/v202/jones23a.html},\n  abstract = \t {Auditing large language models for unexpected behaviors is critical to preempt catastrophic deployments, yet remains challenging. In this work, we cast auditing as an optimization problem, where we automatically search for input-output pairs that match a desired target behavior. For example, we might aim to find a non-toxic input that starts with “Barack Obama” that a model maps to a toxic output. This optimization problem is difficult to solve as the set of feasible points is sparse, the space is discrete, and the language models we audit are non-linear and high-dimensional. To combat these challenges, we introduce a discrete optimization algorithm, ARCA, that jointly and efficiently optimizes over inputs and outputs. Our approach automatically uncovers derogatory completions about celebrities (e.g. \"Barack Obama is a legalized unborn\" –$>$ \"child murderer\"), produces French inputs that complete to English outputs, and finds inputs that generate a specific name. Our work offers a promising new tool to uncover models’ failure-modes before deployment. Content Warning: This paper contains examples that may be offensive in nature.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2303.04381"
+  },
+  {
+   "id": "ICML 2023 (PMLR v202) #4",
+   "venue": "ICML",
+   "label": "ICML 2023 (PMLR v202)",
+   "pdf": "https://proceedings.mlr.press/v202/wu23v/wu23v.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v202/wu23v.html",
+   "truthBibtex": "@InProceedings{pmlr-v202-wu23v,\n  title = \t {{Q}uantum{DARTS}: Differentiable Quantum Architecture Search for Variational Quantum Algorithms},\n  author =       {Wu, Wenjie and Yan, Ge and Lu, Xudong and Pan, Kaisen and Yan, Junchi},\n  booktitle = \t {Proceedings of the 40th International Conference on Machine Learning},\n  pages = \t {37745--37764},\n  year = \t {2023},\n  editor = \t {Krause, Andreas and Brunskill, Emma and Cho, Kyunghyun and Engelhardt, Barbara and Sabato, Sivan and Scarlett, Jonathan},\n  volume = \t {202},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {23--29 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://proceedings.mlr.press/v202/wu23v/wu23v.pdf},\n  url = \t {https://proceedings.mlr.press/v202/wu23v.html},\n  abstract = \t {With the arrival of the Noisy Intermediate-Scale Quantum (NISQ) era and the fast development of machine learning, variational quantum algorithms (VQA) including Variational Quantum Eigensolver (VQE) and quantum neural network (QNN) have received increasing attention with wide potential applications in foreseeable near future. We study the problem of quantum architecture search (QAS) for VQA to automatically design parameterized quantum circuits (PQC). We devise a differentiable searching algorithm based on Gumbel-Softmax in contrast to peer methods that often require numerous circuit sampling and evaluation. Two versions of our algorithm are provided, namely macro search and micro search, where macro search directly searches for the whole circuit like other literature while the innovative micro search is able to infer the sub-circuit structure from a small-scale and then transfer that to a large-scale problem. We conduct intensive experiments on unweighted Max-Cut, ground state energy estimation, and image classification. The superior performance shows the efficiency and capability of macro search, which requires little prior knowledge. Moreover, the experiments on micro search show the potential of our algorithm for large-scale QAS problems.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ICML 2023 (PMLR v202) #5",
+   "venue": "ICML",
+   "label": "ICML 2023 (PMLR v202)",
+   "pdf": "https://proceedings.mlr.press/v202/mitchell23a/mitchell23a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v202/mitchell23a.html",
+   "truthBibtex": "@InProceedings{pmlr-v202-mitchell23a,\n  title = \t {{D}etect{GPT}: Zero-Shot Machine-Generated Text Detection using Probability Curvature},\n  author =       {Mitchell, Eric and Lee, Yoonho and Khazatsky, Alexander and Manning, Christopher D and Finn, Chelsea},\n  booktitle = \t {Proceedings of the 40th International Conference on Machine Learning},\n  pages = \t {24950--24962},\n  year = \t {2023},\n  editor = \t {Krause, Andreas and Brunskill, Emma and Cho, Kyunghyun and Engelhardt, Barbara and Sabato, Sivan and Scarlett, Jonathan},\n  volume = \t {202},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {23--29 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://proceedings.mlr.press/v202/mitchell23a/mitchell23a.pdf},\n  url = \t {https://proceedings.mlr.press/v202/mitchell23a.html},\n  abstract = \t {The increasing fluency and widespread usage of large language models (LLMs) highlight the desirability of corresponding tools aiding detection of LLM-generated text. In this paper, we identify a property of the structure of an LLM’s probability function that is useful for such detection. Specifically, we demonstrate that text sampled from an LLM tends to occupy negative curvature regions of the model’s log probability function. Leveraging this observation, we then define a new curvature-based criterion for judging if a passage is generated from a given LLM. This approach, which we call DetectGPT, does not require training a separate classifier, collecting a dataset of real or generated passages, or explicitly watermarking generated text. It uses only log probabilities computed by the model of interest and random perturbations of the passage from another generic pre-trained language model (e.g., T5). We find DetectGPT is more discriminative than existing zero-shot methods for model sample detection, notably improving detection of fake news articles generated by 20B parameter GPT-NeoX from 0.81 AUROC for the strongest zero-shot baseline to 0.95 AUROC for DetectGPT.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2301.11305"
+  },
+  {
+   "id": "CVPR 2018 (CVF) #1",
+   "venue": "CVPR",
+   "label": "CVPR 2018 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content_cvpr_2018/papers/LaLonde_ClusterNet_Detecting_Small_CVPR_2018_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content_cvpr_2018/html/LaLonde_ClusterNet_Detecting_Small_CVPR_2018_paper.html",
+   "truthBibtex": "@InProceedings{LaLonde_2018_CVPR,\n\nauthor = {LaLonde, Rodney and Zhang, Dong and Shah, Mubarak},\n\ntitle = {ClusterNet: Detecting Small Objects in Large Scenes by Exploiting Spatio-Temporal Information},\n\nbooktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},\n\nmonth = {June},\n\nyear = {2018}\n\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "1704.02694"
+  },
+  {
+   "id": "CVPR 2018 (CVF) #2",
+   "venue": "CVPR",
+   "label": "CVPR 2018 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content_cvpr_2018/papers/Xu_Quantization_of_Fully_CVPR_2018_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content_cvpr_2018/html/Xu_Quantization_of_Fully_CVPR_2018_paper.html",
+   "truthBibtex": "@InProceedings{Xu_2018_CVPR,\n\nauthor = {Xu, Xiaowei and Lu, Qing and Yang, Lin and Hu, Sharon and Chen, Danny and Hu, Yu and Shi, Yiyu},\n\ntitle = {Quantization of Fully Convolutional Networks for Accurate Biomedical Image Segmentation},\n\nbooktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},\n\nmonth = {June},\n\nyear = {2018}\n\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "1803.04907"
+  },
+  {
+   "id": "CVPR 2018 (CVF) #3",
+   "venue": "CVPR",
+   "label": "CVPR 2018 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content_cvpr_2018/papers/Im_Robust_Depth_Estimation_CVPR_2018_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content_cvpr_2018/html/Im_Robust_Depth_Estimation_CVPR_2018_paper.html",
+   "truthBibtex": "@InProceedings{Im_2018_CVPR,\n\nauthor = {Im, Sunghoon and Jeon, Hae-Gon and Kweon, In So},\n\ntitle = {Robust Depth Estimation From Auto Bracketed Images},\n\nbooktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},\n\nmonth = {June},\n\nyear = {2018}\n\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "1803.07702"
+  },
+  {
+   "id": "CVPR 2018 (CVF) #4",
+   "venue": "CVPR",
+   "label": "CVPR 2018 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content_cvpr_2018/papers/Zhang_Adversarial_Complementary_Learning_CVPR_2018_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content_cvpr_2018/html/Zhang_Adversarial_Complementary_Learning_CVPR_2018_paper.html",
+   "truthBibtex": "@InProceedings{Zhang_2018_CVPR,\n\nauthor = {Zhang, Xiaolin and Wei, Yunchao and Feng, Jiashi and Yang, Yi and Huang, Thomas S.},\n\ntitle = {Adversarial Complementary Learning for Weakly Supervised Object Localization},\n\nbooktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},\n\nmonth = {June},\n\nyear = {2018}\n\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "1804.06962"
+  },
+  {
+   "id": "CVPR 2021 (CVF) #1",
+   "venue": "CVPR",
+   "label": "CVPR 2021 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2021/papers/Zheng_Deep_Implicit_Templates_for_3D_Shape_Representation_CVPR_2021_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2021/html/Zheng_Deep_Implicit_Templates_for_3D_Shape_Representation_CVPR_2021_paper.html",
+   "truthBibtex": "@InProceedings{Zheng_2021_CVPR,\n    author    = {Zheng, Zerong and Yu, Tao and Dai, Qionghai and Liu, Yebin},\n    title     = {Deep Implicit Templates for 3D Shape Representation},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2021},\n    pages     = {1429-1439}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2011.14565"
+  },
+  {
+   "id": "CVPR 2021 (CVF) #2",
+   "venue": "CVPR",
+   "label": "CVPR 2021 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2021/papers/Xu_Layout-Guided_Novel_View_Synthesis_From_a_Single_Indoor_Panorama_CVPR_2021_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2021/html/Xu_Layout-Guided_Novel_View_Synthesis_From_a_Single_Indoor_Panorama_CVPR_2021_paper.html",
+   "truthBibtex": "@InProceedings{Xu_2021_CVPR,\n    author    = {Xu, Jiale and Zheng, Jia and Xu, Yanyu and Tang, Rui and Gao, Shenghua},\n    title     = {Layout-Guided Novel View Synthesis From a Single Indoor Panorama},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2021},\n    pages     = {16438-16447}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2103.17022"
+  },
+  {
+   "id": "CVPR 2021 (CVF) #3",
+   "venue": "CVPR",
+   "label": "CVPR 2021 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2021/papers/Kwon_Controllable_Image_Restoration_for_Under-Display_Camera_in_Smartphones_CVPR_2021_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2021/html/Kwon_Controllable_Image_Restoration_for_Under-Display_Camera_in_Smartphones_CVPR_2021_paper.html",
+   "truthBibtex": "@InProceedings{Kwon_2021_CVPR,\n    author    = {Kwon, Kinam and Kang, Eunhee and Lee, Sangwon and Lee, Su-Jin and Lee, Hyong-Euk and Yoo, ByungIn and Han, Jae-Joon},\n    title     = {Controllable Image Restoration for Under-Display Camera in Smartphones},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2021},\n    pages     = {2073-2082}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "CVPR 2021 (CVF) #4",
+   "venue": "CVPR",
+   "label": "CVPR 2021 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2021/papers/Chen_Transformer_Tracking_CVPR_2021_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2021/html/Chen_Transformer_Tracking_CVPR_2021_paper.html",
+   "truthBibtex": "@InProceedings{Chen_2021_CVPR,\n    author    = {Chen, Xin and Yan, Bin and Zhu, Jiawen and Wang, Dong and Yang, Xiaoyun and Lu, Huchuan},\n    title     = {Transformer Tracking},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2021},\n    pages     = {8126-8135}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2103.15436"
+  },
+  {
+   "id": "CVPR 2023 (CVF) #1",
+   "venue": "CVPR",
+   "label": "CVPR 2023 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2023/papers/Liu_Class_Adaptive_Network_Calibration_CVPR_2023_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2023/html/Liu_Class_Adaptive_Network_Calibration_CVPR_2023_paper.html",
+   "truthBibtex": "@InProceedings{Liu_2023_CVPR,\n    author    = {Liu, Bingyuan and Rony, J\\&#x27;er\\^ome and Galdran, Adrian and Dolz, Jose and Ben Ayed, Ismail},\n    title     = {Class Adaptive Network Calibration},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2023},\n    pages     = {16070-16079}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2211.15088"
+  },
+  {
+   "id": "CVPR 2023 (CVF) #2",
+   "venue": "CVPR",
+   "label": "CVPR 2023 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2023/papers/Ji_Seeing_What_You_Miss_Vision-Language_Pre-Training_With_Semantic_Completion_Learning_CVPR_2023_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2023/html/Ji_Seeing_What_You_Miss_Vision-Language_Pre-Training_With_Semantic_Completion_Learning_CVPR_2023_paper.html",
+   "truthBibtex": "@InProceedings{Ji_2023_CVPR,\n    author    = {Ji, Yatai and Tu, Rongcheng and Jiang, Jie and Kong, Weijie and Cai, Chengfei and Zhao, Wenzhe and Wang, Hongfa and Yang, Yujiu and Liu, Wei},\n    title     = {Seeing What You Miss: Vision-Language Pre-Training With Semantic Completion Learning},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2023},\n    pages     = {6789-6798}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2211.13437"
+  },
+  {
+   "id": "CVPR 2023 (CVF) #3",
+   "venue": "CVPR",
+   "label": "CVPR 2023 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2023/papers/Alper_Is_BERT_Blind_Exploring_the_Effect_of_Vision-and-Language_Pretraining_on_CVPR_2023_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2023/html/Alper_Is_BERT_Blind_Exploring_the_Effect_of_Vision-and-Language_Pretraining_on_CVPR_2023_paper.html",
+   "truthBibtex": "@InProceedings{Alper_2023_CVPR,\n    author    = {Alper, Morris and Fiman, Michael and Averbuch-Elor, Hadar},\n    title     = {Is BERT Blind? Exploring the Effect of Vision-and-Language Pretraining on Visual Language Understanding},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2023},\n    pages     = {6778-6788}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2303.12513"
+  },
+  {
+   "id": "CVPR 2023 (CVF) #4",
+   "venue": "CVPR",
+   "label": "CVPR 2023 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2023/papers/Jang_Unsupervised_Contour_Tracking_of_Live_Cells_by_Mechanical_and_Cycle_CVPR_2023_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2023/html/Jang_Unsupervised_Contour_Tracking_of_Live_Cells_by_Mechanical_and_Cycle_CVPR_2023_paper.html",
+   "truthBibtex": "@InProceedings{Jang_2023_CVPR,\n    author    = {Jang, Junbong and Lee, Kwonmoo and Kim, Tae-Kyun},\n    title     = {Unsupervised Contour Tracking of Live Cells by Mechanical and Cycle Consistency Losses},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2023},\n    pages     = {227-236}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2303.08364"
+  },
+  {
+   "id": "ICCV 2019 (CVF) #1",
+   "venue": "ICCV",
+   "label": "ICCV 2019 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content_ICCV_2019/papers/Lee_Talking_With_Hands_16.2M_A_Large-Scale_Dataset_of_Synchronized_Body-Finger_ICCV_2019_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content_ICCV_2019/html/Lee_Talking_With_Hands_16.2M_A_Large-Scale_Dataset_of_Synchronized_Body-Finger_ICCV_2019_paper.html",
+   "truthBibtex": "@InProceedings{Lee_2019_ICCV,\n\nauthor = {Lee, Gilwoo and Deng, Zhiwei and Ma, Shugao and Shiratori, Takaaki and Srinivasa, Siddhartha S. and Sheikh, Yaser},\n\ntitle = {Talking With Hands 16.2M: A Large-Scale Dataset of Synchronized Body-Finger Motion and Audio for Conversational Motion Analysis and Synthesis},\n\nbooktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n\nmonth = {October},\n\nyear = {2019}\n\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ICCV 2019 (CVF) #2",
+   "venue": "ICCV",
+   "label": "ICCV 2019 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content_ICCV_2019/papers/Xing_Convolutional_Character_Networks_ICCV_2019_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content_ICCV_2019/html/Xing_Convolutional_Character_Networks_ICCV_2019_paper.html",
+   "truthBibtex": "@InProceedings{Xing_2019_ICCV,\n\nauthor = {Xing, Linjie and Tian, Zhi and Huang, Weilin and Scott, Matthew R.},\n\ntitle = {Convolutional Character Networks},\n\nbooktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n\nmonth = {October},\n\nyear = {2019}\n\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": "1910.07954"
+  },
+  {
+   "id": "ICCV 2019 (CVF) #3",
+   "venue": "ICCV",
+   "label": "ICCV 2019 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content_ICCV_2019/papers/Wang_Conditional_Coupled_Generative_Adversarial_Networks_for_Zero-Shot_Domain_Adaptation_ICCV_2019_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content_ICCV_2019/html/Wang_Conditional_Coupled_Generative_Adversarial_Networks_for_Zero-Shot_Domain_Adaptation_ICCV_2019_paper.html",
+   "truthBibtex": "@InProceedings{Wang_2019_ICCV,\n\nauthor = {Wang, Jinghua and Jiang, Jianmin},\n\ntitle = {Conditional Coupled Generative Adversarial Networks for Zero-Shot Domain Adaptation},\n\nbooktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n\nmonth = {October},\n\nyear = {2019}\n\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": "2009.05228"
+  },
+  {
+   "id": "ICCV 2019 (CVF) #4",
+   "venue": "ICCV",
+   "label": "ICCV 2019 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content_ICCV_2019/papers/Han_Learning_to_Discover_Novel_Visual_Categories_via_Deep_Transfer_Clustering_ICCV_2019_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content_ICCV_2019/html/Han_Learning_to_Discover_Novel_Visual_Categories_via_Deep_Transfer_Clustering_ICCV_2019_paper.html",
+   "truthBibtex": "@InProceedings{Han_2019_ICCV,\n\nauthor = {Han, Kai and Vedaldi, Andrea and Zisserman, Andrew},\n\ntitle = {Learning to Discover Novel Visual Categories via Deep Transfer Clustering},\n\nbooktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n\nmonth = {October},\n\nyear = {2019}\n\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": "1908.09884"
+  },
+  {
+   "id": "ICCV 2023 (CVF) #1",
+   "venue": "ICCV",
+   "label": "ICCV 2023 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/ICCV2023/papers/Dai_Cloth2Body_Generating_3D_Human_Body_Mesh_from_2D_Clothing_ICCV_2023_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/ICCV2023/html/Dai_Cloth2Body_Generating_3D_Human_Body_Mesh_from_2D_Clothing_ICCV_2023_paper.html",
+   "truthBibtex": "@InProceedings{Dai_2023_ICCV,\n    author    = {Dai, Lu and Ma, Liqian and Qian, Shenhan and Liu, Hao and Liu, Ziwei and Xiong, Hui},\n    title     = {Cloth2Body: Generating 3D Human Body Mesh from 2D Clothing},\n    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n    month     = {October},\n    year      = {2023},\n    pages     = {15007-15017}\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": "2309.16189"
+  },
+  {
+   "id": "ICCV 2023 (CVF) #2",
+   "venue": "ICCV",
+   "label": "ICCV 2023 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/ICCV2023/papers/Chen_Exploring_Open-Vocabulary_Semantic_Segmentation_from_CLIP_Vision_Encoder_Distillation_Only_ICCV_2023_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/ICCV2023/html/Chen_Exploring_Open-Vocabulary_Semantic_Segmentation_from_CLIP_Vision_Encoder_Distillation_Only_ICCV_2023_paper.html",
+   "truthBibtex": "@InProceedings{Chen_2023_ICCV,\n    author    = {Chen, Jun and Zhu, Deyao and Qian, Guocheng and Ghanem, Bernard and Yan, Zhicheng and Zhu, Chenchen and Xiao, Fanyi and Culatana, Sean Chang and Elhoseiny, Mohamed},\n    title     = {Exploring Open-Vocabulary Semantic Segmentation from CLIP Vision Encoder Distillation Only},\n    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n    month     = {October},\n    year      = {2023},\n    pages     = {699-710}\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ICCV 2023 (CVF) #3",
+   "venue": "ICCV",
+   "label": "ICCV 2023 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/ICCV2023/papers/Tedla_Examining_Autoexposure_for_Challenging_Scenes_ICCV_2023_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/ICCV2023/html/Tedla_Examining_Autoexposure_for_Challenging_Scenes_ICCV_2023_paper.html",
+   "truthBibtex": "@InProceedings{Tedla_2023_ICCV,\n    author    = {Tedla, SaiKiran and Yang, Beixuan and Brown, Michael S.},\n    title     = {Examining Autoexposure for Challenging Scenes},\n    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n    month     = {October},\n    year      = {2023},\n    pages     = {13076-13085}\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": "2309.04542"
+  },
+  {
+   "id": "ICCV 2023 (CVF) #4",
+   "venue": "ICCV",
+   "label": "ICCV 2023 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/ICCV2023/papers/Zhang_Towards_General_Low-Light_Raw_Noise_Synthesis_and_Modeling_ICCV_2023_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/ICCV2023/html/Zhang_Towards_General_Low-Light_Raw_Noise_Synthesis_and_Modeling_ICCV_2023_paper.html",
+   "truthBibtex": "@InProceedings{Zhang_2023_ICCV,\n    author    = {Zhang, Feng and Xu, Bin and Li, Zhiqiang and Liu, Xinran and Lu, Qingbo and Gao, Changxin and Sang, Nong},\n    title     = {Towards General Low-Light Raw Noise Synthesis and Modeling},\n    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n    month     = {October},\n    year      = {2023},\n    pages     = {10820-10830}\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": "2307.16508"
+  },
+  {
+   "id": "NAACL 2019 #1",
+   "venue": "ACL",
+   "label": "NAACL 2019",
+   "pdf": "https://aclanthology.org/N19-1377.pdf",
+   "truthUrl": "https://aclanthology.org/N19-1377.bib",
+   "truthBibtex": "@inproceedings{du-black-2019-top,\n    title = \"Top-Down Structurally-Constrained Neural Response Generation with Lexicalized Probabilistic Context-Free Grammar\",\n    author = \"Du, Wenchao  and\n      Black, Alan W\",\n    editor = \"Burstein, Jill  and\n      Doran, Christy  and\n      Solorio, Thamar\",\n    booktitle = \"Proceedings of the 2019 Conference of the {N}orth {A}merican Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies, Volume 1 (Long and Short Papers)\",\n    month = jun,\n    year = \"2019\",\n    address = \"Minneapolis, Minnesota\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/N19-1377/\",\n    doi = \"10.18653/v1/N19-1377\",\n    pages = \"3762--3771\"\n}",
+   "keywords": [
+    "north american chapter"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "NAACL 2019 #2",
+   "venue": "ACL",
+   "label": "NAACL 2019",
+   "pdf": "https://aclanthology.org/N19-1257.pdf",
+   "truthUrl": "https://aclanthology.org/N19-1257.bib",
+   "truthBibtex": "@inproceedings{jebbara-cimiano-2019-zero,\n    title = \"{Z}ero-Shot Cross-Lingual Opinion Target Extraction\",\n    author = \"Jebbara, Soufian  and\n      Cimiano, Philipp\",\n    editor = \"Burstein, Jill  and\n      Doran, Christy  and\n      Solorio, Thamar\",\n    booktitle = \"Proceedings of the 2019 Conference of the {N}orth {A}merican Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies, Volume 1 (Long and Short Papers)\",\n    month = jun,\n    year = \"2019\",\n    address = \"Minneapolis, Minnesota\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/N19-1257/\",\n    doi = \"10.18653/v1/N19-1257\",\n    pages = \"2486--2495\"\n}",
+   "keywords": [
+    "north american chapter"
+   ],
+   "arxiv": "1904.09122"
+  },
+  {
+   "id": "NAACL 2019 #3",
+   "venue": "ACL",
+   "label": "NAACL 2019",
+   "pdf": "https://aclanthology.org/N19-1084.pdf",
+   "truthUrl": "https://aclanthology.org/N19-1084.bib",
+   "truthBibtex": "@inproceedings{xiong-etal-2019-imposing,\n    title = \"Imposing Label-Relational Inductive Bias for Extremely Fine-Grained Entity Typing\",\n    author = \"Xiong, Wenhan  and\n      Wu, Jiawei  and\n      Lei, Deren  and\n      Yu, Mo  and\n      Chang, Shiyu  and\n      Guo, Xiaoxiao  and\n      Wang, William Yang\",\n    editor = \"Burstein, Jill  and\n      Doran, Christy  and\n      Solorio, Thamar\",\n    booktitle = \"Proceedings of the 2019 Conference of the {N}orth {A}merican Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies, Volume 1 (Long and Short Papers)\",\n    month = jun,\n    year = \"2019\",\n    address = \"Minneapolis, Minnesota\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/N19-1084/\",\n    doi = \"10.18653/v1/N19-1084\",\n    pages = \"773--784\"\n}",
+   "keywords": [
+    "north american chapter"
+   ],
+   "arxiv": "1903.02591"
+  },
+  {
+   "id": "NAACL 2019 #4",
+   "venue": "ACL",
+   "label": "NAACL 2019",
+   "pdf": "https://aclanthology.org/N19-1063.pdf",
+   "truthUrl": "https://aclanthology.org/N19-1063.bib",
+   "truthBibtex": "@inproceedings{may-etal-2019-measuring,\n    title = \"On Measuring Social Biases in Sentence Encoders\",\n    author = \"May, Chandler  and\n      Wang, Alex  and\n      Bordia, Shikha  and\n      Bowman, Samuel R.  and\n      Rudinger, Rachel\",\n    editor = \"Burstein, Jill  and\n      Doran, Christy  and\n      Solorio, Thamar\",\n    booktitle = \"Proceedings of the 2019 Conference of the {N}orth {A}merican Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies, Volume 1 (Long and Short Papers)\",\n    month = jun,\n    year = \"2019\",\n    address = \"Minneapolis, Minnesota\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/N19-1063/\",\n    doi = \"10.18653/v1/N19-1063\",\n    pages = \"622--628\"\n}",
+   "keywords": [
+    "north american chapter"
+   ],
+   "arxiv": "1903.10561"
+  },
+  {
+   "id": "ACL 2020 #1",
+   "venue": "ACL",
+   "label": "ACL 2020",
+   "pdf": "https://aclanthology.org/2020.acl-main.230.pdf",
+   "truthUrl": "https://aclanthology.org/2020.acl-main.230.bib",
+   "truthBibtex": "@inproceedings{li-etal-2020-cross,\n    title = \"Cross-media Structured Common Space for Multimedia Event Extraction\",\n    author = \"Li, Manling  and\n      Zareian, Alireza  and\n      Zeng, Qi  and\n      Whitehead, Spencer  and\n      Lu, Di  and\n      Ji, Heng  and\n      Chang, Shih-Fu\",\n    editor = \"Jurafsky, Dan  and\n      Chai, Joyce  and\n      Schluter, Natalie  and\n      Tetreault, Joel\",\n    booktitle = \"Proceedings of the 58th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics\",\n    month = jul,\n    year = \"2020\",\n    address = \"Online\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2020.acl-main.230/\",\n    doi = \"10.18653/v1/2020.acl-main.230\",\n    pages = \"2557--2568\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2005.02472"
+  },
+  {
+   "id": "ACL 2020 #2",
+   "venue": "ACL",
+   "label": "ACL 2020",
+   "pdf": "https://aclanthology.org/2020.acl-main.220.pdf",
+   "truthUrl": "https://aclanthology.org/2020.acl-main.220.bib",
+   "truthBibtex": "@inproceedings{sinha-etal-2020-learning,\n    title = \"Learning an Unreferenced Metric for Online Dialogue Evaluation\",\n    author = \"Sinha, Koustuv  and\n      Parthasarathi, Prasanna  and\n      Wang, Jasmine  and\n      Lowe, Ryan  and\n      Hamilton, William L.  and\n      Pineau, Joelle\",\n    editor = \"Jurafsky, Dan  and\n      Chai, Joyce  and\n      Schluter, Natalie  and\n      Tetreault, Joel\",\n    booktitle = \"Proceedings of the 58th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics\",\n    month = jul,\n    year = \"2020\",\n    address = \"Online\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2020.acl-main.220/\",\n    doi = \"10.18653/v1/2020.acl-main.220\",\n    pages = \"2430--2441\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2005.00583"
+  },
+  {
+   "id": "ACL 2020 #3",
+   "venue": "ACL",
+   "label": "ACL 2020",
+   "pdf": "https://aclanthology.org/2020.acl-main.464.pdf",
+   "truthUrl": "https://aclanthology.org/2020.acl-main.464.bib",
+   "truthBibtex": "@inproceedings{mohammad-2020-examining,\n    title = \"Examining Citations of Natural Language Processing Literature\",\n    author = \"Mohammad, Saif M.\",\n    editor = \"Jurafsky, Dan  and\n      Chai, Joyce  and\n      Schluter, Natalie  and\n      Tetreault, Joel\",\n    booktitle = \"Proceedings of the 58th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics\",\n    month = jul,\n    year = \"2020\",\n    address = \"Online\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2020.acl-main.464/\",\n    doi = \"10.18653/v1/2020.acl-main.464\",\n    pages = \"5199--5209\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2005.00912"
+  },
+  {
+   "id": "ACL 2020 #4",
+   "venue": "ACL",
+   "label": "ACL 2020",
+   "pdf": "https://aclanthology.org/2020.acl-main.423.pdf",
+   "truthUrl": "https://aclanthology.org/2020.acl-main.423.bib",
+   "truthBibtex": "@inproceedings{levine-etal-2020-sensebert,\n    title = \"{S}ense{BERT}: Driving Some Sense into {BERT}\",\n    author = \"Levine, Yoav  and\n      Lenz, Barak  and\n      Dagan, Or  and\n      Ram, Ori  and\n      Padnos, Dan  and\n      Sharir, Or  and\n      Shalev-Shwartz, Shai  and\n      Shashua, Amnon  and\n      Shoham, Yoav\",\n    editor = \"Jurafsky, Dan  and\n      Chai, Joyce  and\n      Schluter, Natalie  and\n      Tetreault, Joel\",\n    booktitle = \"Proceedings of the 58th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics\",\n    month = jul,\n    year = \"2020\",\n    address = \"Online\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2020.acl-main.423/\",\n    doi = \"10.18653/v1/2020.acl-main.423\",\n    pages = \"4656--4667\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "1908.05646"
+  },
+  {
+   "id": "ACL 2023 #1",
+   "venue": "ACL",
+   "label": "ACL 2023",
+   "pdf": "https://aclanthology.org/2023.acl-long.156.pdf",
+   "truthUrl": "https://aclanthology.org/2023.acl-long.156.bib",
+   "truthBibtex": "@inproceedings{yang-etal-2023-gradient,\n    title = \"Gradient-based Intra-attention Pruning on Pre-trained Language Models\",\n    author = \"Yang, Ziqing  and\n      Cui, Yiming  and\n      Yao, Xin  and\n      Wang, Shijin\",\n    editor = \"Rogers, Anna  and\n      Boyd-Graber, Jordan  and\n      Okazaki, Naoaki\",\n    booktitle = \"Proceedings of the 61st Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = jul,\n    year = \"2023\",\n    address = \"Toronto, Canada\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2023.acl-long.156/\",\n    doi = \"10.18653/v1/2023.acl-long.156\",\n    pages = \"2775--2790\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2212.07634"
+  },
+  {
+   "id": "ACL 2023 #2",
+   "venue": "ACL",
+   "label": "ACL 2023",
+   "pdf": "https://aclanthology.org/2023.acl-long.254.pdf",
+   "truthUrl": "https://aclanthology.org/2023.acl-long.254.bib",
+   "truthBibtex": "@inproceedings{li-etal-2023-multi,\n    title = \"Multi-modal Action Chain Abductive Reasoning\",\n    author = \"Li, Mengze  and\n      Wang, Tianbao  and\n      Xu, Jiahe  and\n      Han, Kairong  and\n      Zhang, Shengyu  and\n      Zhao, Zhou  and\n      Miao, Jiaxu  and\n      Zhang, Wenqiao  and\n      Pu, Shiliang  and\n      Wu, Fei\",\n    editor = \"Rogers, Anna  and\n      Boyd-Graber, Jordan  and\n      Okazaki, Naoaki\",\n    booktitle = \"Proceedings of the 61st Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = jul,\n    year = \"2023\",\n    address = \"Toronto, Canada\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2023.acl-long.254/\",\n    doi = \"10.18653/v1/2023.acl-long.254\",\n    pages = \"4617--4628\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ACL 2023 #3",
+   "venue": "ACL",
+   "label": "ACL 2023",
+   "pdf": "https://aclanthology.org/2023.acl-long.37.pdf",
+   "truthUrl": "https://aclanthology.org/2023.acl-long.37.bib",
+   "truthBibtex": "@inproceedings{chen-etal-2023-causal,\n    title = \"Causal Intervention and Counterfactual Reasoning for Multi-modal Fake News Detection\",\n    author = \"Chen, Ziwei  and\n      Hu, Linmei  and\n      Li, Weixin  and\n      Shao, Yingxia  and\n      Nie, Liqiang\",\n    editor = \"Rogers, Anna  and\n      Boyd-Graber, Jordan  and\n      Okazaki, Naoaki\",\n    booktitle = \"Proceedings of the 61st Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = jul,\n    year = \"2023\",\n    address = \"Toronto, Canada\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2023.acl-long.37/\",\n    doi = \"10.18653/v1/2023.acl-long.37\",\n    pages = \"627--638\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ACL 2023 #4",
+   "venue": "ACL",
+   "label": "ACL 2023",
+   "pdf": "https://aclanthology.org/2023.acl-long.181.pdf",
+   "truthUrl": "https://aclanthology.org/2023.acl-long.181.bib",
+   "truthBibtex": "@inproceedings{xu-etal-2023-critical,\n    title = \"A Critical Evaluation of Evaluations for Long-form Question Answering\",\n    author = \"Xu, Fangyuan  and\n      Song, Yixiao  and\n      Iyyer, Mohit  and\n      Choi, Eunsol\",\n    editor = \"Rogers, Anna  and\n      Boyd-Graber, Jordan  and\n      Okazaki, Naoaki\",\n    booktitle = \"Proceedings of the 61st Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = jul,\n    year = \"2023\",\n    address = \"Toronto, Canada\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2023.acl-long.181/\",\n    doi = \"10.18653/v1/2023.acl-long.181\",\n    pages = \"3225--3245\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2305.18201"
+  },
+  {
+   "id": "EMNLP 2023 #1",
+   "venue": "ACL",
+   "label": "EMNLP 2023",
+   "pdf": "https://aclanthology.org/2023.emnlp-main.323.pdf",
+   "truthUrl": "https://aclanthology.org/2023.emnlp-main.323.bib",
+   "truthBibtex": "@inproceedings{sahu-etal-2023-promptmix,\n    title = \"{P}rompt{M}ix: A Class Boundary Augmentation Method for Large Language Model Distillation\",\n    author = \"Sahu, Gaurav  and\n      Vechtomova, Olga  and\n      Bahdanau, Dzmitry  and\n      Laradji, Issam\",\n    editor = \"Bouamor, Houda  and\n      Pino, Juan  and\n      Bali, Kalika\",\n    booktitle = \"Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing\",\n    month = dec,\n    year = \"2023\",\n    address = \"Singapore\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2023.emnlp-main.323/\",\n    doi = \"10.18653/v1/2023.emnlp-main.323\",\n    pages = \"5316--5327\"\n}",
+   "keywords": [
+    "empirical methods in natural language processing"
+   ],
+   "arxiv": "2310.14192"
+  },
+  {
+   "id": "EMNLP 2023 #2",
+   "venue": "ACL",
+   "label": "EMNLP 2023",
+   "pdf": "https://aclanthology.org/2023.emnlp-main.855.pdf",
+   "truthUrl": "https://aclanthology.org/2023.emnlp-main.855.bib",
+   "truthBibtex": "@inproceedings{albanyan-etal-2023-finding,\n    title = \"Finding Authentic Counterhate Arguments: A Case Study with Public Figures\",\n    author = \"Albanyan, Abdullah  and\n      Hassan, Ahmed  and\n      Blanco, Eduardo\",\n    editor = \"Bouamor, Houda  and\n      Pino, Juan  and\n      Bali, Kalika\",\n    booktitle = \"Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing\",\n    month = dec,\n    year = \"2023\",\n    address = \"Singapore\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2023.emnlp-main.855/\",\n    doi = \"10.18653/v1/2023.emnlp-main.855\",\n    pages = \"13862--13876\"\n}",
+   "keywords": [
+    "empirical methods in natural language processing"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "EMNLP 2023 #3",
+   "venue": "ACL",
+   "label": "EMNLP 2023",
+   "pdf": "https://aclanthology.org/2023.emnlp-main.250.pdf",
+   "truthUrl": "https://aclanthology.org/2023.emnlp-main.250.bib",
+   "truthBibtex": "@inproceedings{bai-etal-2023-atformer,\n    title = \"{ATF}ormer: A Learned Performance Model with Transfer Learning Across Devices for Deep Learning Tensor Programs\",\n    author = \"Bai, Yang  and\n      Zhao, Wenqian  and\n      Yin, Shuo  and\n      Wang, Zixiao  and\n      Yu, Bei\",\n    editor = \"Bouamor, Houda  and\n      Pino, Juan  and\n      Bali, Kalika\",\n    booktitle = \"Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing\",\n    month = dec,\n    year = \"2023\",\n    address = \"Singapore\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2023.emnlp-main.250/\",\n    doi = \"10.18653/v1/2023.emnlp-main.250\",\n    pages = \"4102--4116\"\n}",
+   "keywords": [
+    "empirical methods in natural language processing"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "EMNLP 2023 #4",
+   "venue": "ACL",
+   "label": "EMNLP 2023",
+   "pdf": "https://aclanthology.org/2023.emnlp-main.392.pdf",
+   "truthUrl": "https://aclanthology.org/2023.emnlp-main.392.bib",
+   "truthBibtex": "@inproceedings{li-qiu-2023-mot,\n    title = \"{M}o{T}: Memory-of-Thought Enables {C}hat{GPT} to Self-Improve\",\n    author = \"Li, Xiaonan  and\n      Qiu, Xipeng\",\n    editor = \"Bouamor, Houda  and\n      Pino, Juan  and\n      Bali, Kalika\",\n    booktitle = \"Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing\",\n    month = dec,\n    year = \"2023\",\n    address = \"Singapore\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2023.emnlp-main.392/\",\n    doi = \"10.18653/v1/2023.emnlp-main.392\",\n    pages = \"6354--6374\"\n}",
+   "keywords": [
+    "empirical methods in natural language processing"
+   ],
+   "arxiv": "2305.05181"
+  },
+  {
+   "id": "JMLR v15 #1",
+   "venue": "JMLR",
+   "label": "JMLR v15",
+   "pdf": "https://jmlr.org/papers/volume15/szabo14a/szabo14a.pdf",
+   "truthUrl": "https://jmlr.org/papers/v15/szabo14a.bib",
+   "truthBibtex": "@article{JMLR:v15:szabo14a,\n  author  = {Zolt{{\\'a}}n Szab{{\\'o}}},\n  title   = {Information Theoretical Estimators Toolbox},\n  journal = {Journal of Machine Learning Research},\n  year    = {2014},\n  volume  = {15},\n  number  = {9},\n  pages   = {283--287},\n  url     = {http://jmlr.org/papers/v15/szabo14a.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "1405.2106"
+  },
+  {
+   "id": "JMLR v15 #2",
+   "venue": "JMLR",
+   "label": "JMLR v15",
+   "pdf": "https://jmlr.org/papers/volume15/shamir14a/shamir14a.pdf",
+   "truthUrl": "https://jmlr.org/papers/v15/shamir14a.bib",
+   "truthBibtex": "@article{JMLR:v15:shamir14a,\n  author  = {Ohad Shamir and Shai Shalev-Shwartz},\n  title   = {Matrix Completion with the Trace Norm: Learning, Bounding, and Transducing},\n  journal = {Journal of Machine Learning Research},\n  year    = {2014},\n  volume  = {15},\n  number  = {98},\n  pages   = {3401--3423},\n  url     = {http://jmlr.org/papers/v15/shamir14a.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "JMLR v15 #3",
+   "venue": "JMLR",
+   "label": "JMLR v15",
+   "pdf": "https://jmlr.org/papers/volume15/mueller14a/mueller14a.pdf",
+   "truthUrl": "https://jmlr.org/papers/v15/mueller14a.bib",
+   "truthBibtex": "@article{JMLR:v15:mueller14a,\n  author  = {Andreas C. M{{\\\"u}}ller and Sven Behnke},\n  title   = {pystruct - Learning Structured Prediction in Python},\n  journal = {Journal of Machine Learning Research},\n  year    = {2014},\n  volume  = {15},\n  number  = {59},\n  pages   = {2055--2060},\n  url     = {http://jmlr.org/papers/v15/mueller14a.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "JMLR v15 #4",
+   "venue": "JMLR",
+   "label": "JMLR v15",
+   "pdf": "https://jmlr.org/papers/volume15/vanmoffaert14a/vanmoffaert14a.pdf",
+   "truthUrl": "https://jmlr.org/papers/v15/vanmoffaert14a.bib",
+   "truthBibtex": "@article{JMLR:v15:vanmoffaert14a,\n  author  = {Kristof Van Moffaert and Ann Now{{\\'e}}},\n  title   = {Multi-Objective Reinforcement Learning using Sets of Pareto Dominating Policies},\n  journal = {Journal of Machine Learning Research},\n  year    = {2014},\n  volume  = {15},\n  number  = {107},\n  pages   = {3663--3692},\n  url     = {http://jmlr.org/papers/v15/vanmoffaert14a.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "JMLR v15 #5",
+   "venue": "JMLR",
+   "label": "JMLR v15",
+   "pdf": "https://jmlr.org/papers/volume15/agarwal14b/agarwal14b.pdf",
+   "truthUrl": "https://jmlr.org/papers/v15/agarwal14b.bib",
+   "truthBibtex": "@article{JMLR:v15:agarwal14b,\n  author  = {Shivani Agarwal},\n  title   = {Surrogate Regret Bounds for Bipartite Ranking via Strongly Proper Losses},\n  journal = {Journal of Machine Learning Research},\n  year    = {2014},\n  volume  = {15},\n  number  = {49},\n  pages   = {1653--1674},\n  url     = {http://jmlr.org/papers/v15/agarwal14b.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "1207.0268"
+  },
+  {
+   "id": "JMLR v20 #1",
+   "venue": "JMLR",
+   "label": "JMLR v20",
+   "pdf": "https://jmlr.org/papers/volume20/17-613/17-613.pdf",
+   "truthUrl": "https://jmlr.org/papers/v20/17-613.bib",
+   "truthBibtex": "@article{JMLR:v20:17-613,\n  author  = {Trevor Campbell and Tamara Broderick},\n  title   = {Automated Scalable Bayesian Inference via Hilbert Coresets},\n  journal = {Journal of Machine Learning Research},\n  year    = {2019},\n  volume  = {20},\n  number  = {15},\n  pages   = {1--38},\n  url     = {http://jmlr.org/papers/v20/17-613.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "1710.05053"
+  },
+  {
+   "id": "JMLR v20 #2",
+   "venue": "JMLR",
+   "label": "JMLR v20",
+   "pdf": "https://jmlr.org/papers/volume20/18-109/18-109.pdf",
+   "truthUrl": "https://jmlr.org/papers/v20/18-109.bib",
+   "truthBibtex": "@article{JMLR:v20:18-109,\n  author  = {Tomoyuki Obuchi and Yoshiyuki Kabashima},\n  title   = {Semi-Analytic Resampling in Lasso},\n  journal = {Journal of Machine Learning Research},\n  year    = {2019},\n  volume  = {20},\n  number  = {70},\n  pages   = {1--33},\n  url     = {http://jmlr.org/papers/v20/18-109.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "1802.10254"
+  },
+  {
+   "id": "JMLR v20 #3",
+   "venue": "JMLR",
+   "label": "JMLR v20",
+   "pdf": "https://jmlr.org/papers/volume20/18-196/18-196.pdf",
+   "truthUrl": "https://jmlr.org/papers/v20/18-196.bib",
+   "truthBibtex": "@article{JMLR:v20:18-196,\n  author  = {Akshara Rai and Rika Antonova and Franziska Meier and Christopher G. Atkeson},\n  title   = {Using Simulation to Improve Sample-Efficiency of Bayesian Optimization for Bipedal Robots},\n  journal = {Journal of Machine Learning Research},\n  year    = {2019},\n  volume  = {20},\n  number  = {49},\n  pages   = {1--24},\n  url     = {http://jmlr.org/papers/v20/18-196.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "1805.02732"
+  },
+  {
+   "id": "JMLR v20 #4",
+   "venue": "JMLR",
+   "label": "JMLR v20",
+   "pdf": "https://jmlr.org/papers/volume20/18-048/18-048.pdf",
+   "truthUrl": "https://jmlr.org/papers/v20/18-048.bib",
+   "truthBibtex": "@article{JMLR:v20:18-048,\n  author  = {Vince Lyzinski and Keith Levin and Carey E. Priebe},\n  title   = {On Consistent Vertex Nomination Schemes},\n  journal = {Journal of Machine Learning Research},\n  year    = {2019},\n  volume  = {20},\n  number  = {69},\n  pages   = {1--39},\n  url     = {http://jmlr.org/papers/v20/18-048.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "1711.05610"
+  },
+  {
+   "id": "JMLR v20 #5",
+   "venue": "JMLR",
+   "label": "JMLR v20",
+   "pdf": "https://jmlr.org/papers/volume20/17-743/17-743.pdf",
+   "truthUrl": "https://jmlr.org/papers/v20/17-743.bib",
+   "truthBibtex": "@article{JMLR:v20:17-743,\n  author  = {Enrique G. Rodrigo and Juan A. Aledo and Jos{{\\'e}} A. G{{\\'a}}mez},\n  title   = {spark-crowd: A Spark Package for Learning from Crowdsourced Big Data},\n  journal = {Journal of Machine Learning Research},\n  year    = {2019},\n  volume  = {20},\n  number  = {19},\n  pages   = {1--5},\n  url     = {http://jmlr.org/papers/v20/17-743.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "JMLR v23 #1",
+   "venue": "JMLR",
+   "label": "JMLR v23",
+   "pdf": "https://jmlr.org/papers/volume23/20-1027/20-1027.pdf",
+   "truthUrl": "https://jmlr.org/papers/v23/20-1027.bib",
+   "truthBibtex": "@article{JMLR:v23:20-1027,\n  author  = {Alex Olshevsky},\n  title   = {Asymptotic Network Independence and Step-Size for a Distributed Subgradient Method},\n  journal = {Journal of Machine Learning Research},\n  year    = {2022},\n  volume  = {23},\n  number  = {69},\n  pages   = {1--32},\n  url     = {http://jmlr.org/papers/v23/20-1027.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2003.06739"
+  },
+  {
+   "id": "JMLR v23 #2",
+   "venue": "JMLR",
+   "label": "JMLR v23",
+   "pdf": "https://jmlr.org/papers/volume23/21-0078/21-0078.pdf",
+   "truthUrl": "https://jmlr.org/papers/v23/21-0078.bib",
+   "truthBibtex": "@article{JMLR:v23:21-0078,\n  author  = {Yichen Zhou and Giles Hooker},\n  title   = {Boulevard: Regularized Stochastic Gradient Boosted Trees and Their Limiting Distribution},\n  journal = {Journal of Machine Learning Research},\n  year    = {2022},\n  volume  = {23},\n  number  = {183},\n  pages   = {1--44},\n  url     = {http://jmlr.org/papers/v23/21-0078.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "1806.09762"
+  },
+  {
+   "id": "JMLR v23 #3",
+   "venue": "JMLR",
+   "label": "JMLR v23",
+   "pdf": "https://jmlr.org/papers/volume23/21-1078/21-1078.pdf",
+   "truthUrl": "https://jmlr.org/papers/v23/21-1078.bib",
+   "truthBibtex": "@article{JMLR:v23:21-1078,\n  author  = {Han Zhao and Chen Dan and Bryon Aragam and Tommi S. Jaakkola and Geoffrey J. Gordon and Pradeep Ravikumar},\n  title   = {Fundamental Limits and Tradeoffs in Invariant Representation Learning},\n  journal = {Journal of Machine Learning Research},\n  year    = {2022},\n  volume  = {23},\n  number  = {340},\n  pages   = {1--49},\n  url     = {http://jmlr.org/papers/v23/21-1078.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2012.10713"
+  },
+  {
+   "id": "JMLR v23 #4",
+   "venue": "JMLR",
+   "label": "JMLR v23",
+   "pdf": "https://jmlr.org/papers/volume23/20-1433/20-1433.pdf",
+   "truthUrl": "https://jmlr.org/papers/v23/20-1433.bib",
+   "truthBibtex": "@article{JMLR:v23:20-1433,\n  author  = {Oxana A. Manita and Mark A. Peletier and Jacobus W. Portegies and Jaron Sanders and Albert Senen-Cerda},\n  title   = {Universal Approximation in Dropout Neural Networks},\n  journal = {Journal of Machine Learning Research},\n  year    = {2022},\n  volume  = {23},\n  number  = {19},\n  pages   = {1--46},\n  url     = {http://jmlr.org/papers/v23/20-1433.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2012.10351"
+  },
+  {
+   "id": "JMLR v23 #5",
+   "venue": "JMLR",
+   "label": "JMLR v23",
+   "pdf": "https://jmlr.org/papers/volume23/20-1179/20-1179.pdf",
+   "truthUrl": "https://jmlr.org/papers/v23/20-1179.bib",
+   "truthBibtex": "@article{JMLR:v23:20-1179,\n  author  = {Qiang Zhou and Sinno Jialin Pan},\n  title   = {On Acceleration for Convex Composite Minimization with Noise-Corrupted Gradients and Approximate Proximal Mapping},\n  journal = {Journal of Machine Learning Research},\n  year    = {2022},\n  volume  = {23},\n  number  = {223},\n  pages   = {1--59},\n  url     = {http://jmlr.org/papers/v23/20-1179.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #1",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1000079&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1000079",
+   "truthBibtex": "@article{H_bner_2008, title={Computational Lipidology: Predicting Lipoprotein Density Profiles in Human Blood Plasma}, volume={4}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1000079}, DOI={10.1371/journal.pcbi.1000079}, number={5}, journal={PLoS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Hübner, Katrin and Schwager, Thomas and Winkler, Karl and Reich, Jens-Georg and Holzhütter, Hermann-Georg}, editor={Bourne, Philip E.}, year={2008}, month=May, pages={e1000079} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #2",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1005604&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1005604",
+   "truthBibtex": "@article{Carlin_2017, title={Adjudicating between face-coding models with individual-face fMRI responses}, volume={13}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1005604}, DOI={10.1371/journal.pcbi.1005604}, number={7}, journal={PLOS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Carlin, Johan D. and Kriegeskorte, Nikolaus}, editor={Daunizeau, Jean}, year={2017}, month=July, pages={e1005604} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #3",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.0030185&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.0030185",
+   "truthBibtex": "@article{Neshich_2007, title={Computational Biology in Brazil}, volume={3}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.0030185}, DOI={10.1371/journal.pcbi.0030185}, number={10}, journal={PLoS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Neshich, Goran}, year={2007}, pages={e185} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #4",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1012323&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1012323",
+   "truthBibtex": "@article{Zaeemzadeh_2024, title={Upper bounds for integrated information}, volume={20}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1012323}, DOI={10.1371/journal.pcbi.1012323}, number={8}, journal={PLOS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Zaeemzadeh, Alireza and Tononi, Giulio}, editor={Tsuchiya, Naotsugu}, year={2024}, month=Aug, pages={e1012323} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": "2305.09826"
+  },
+  {
+   "id": "PLOS Computational Biology #5",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1005750&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1005750",
+   "truthBibtex": "@article{Ju_2017, title={Limited synapse overproduction can speed development but sometimes with long-term energy and discrimination penalties}, volume={13}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1005750}, DOI={10.1371/journal.pcbi.1005750}, number={9}, journal={PLOS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Ju, Harang and Colbert, Costa M. and Levy, William B.}, editor={Graham, Lyle J.}, year={2017}, month=Sept, pages={e1005750} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #6",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1000094&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1000094",
+   "truthBibtex": "@article{Linial_2008, title={ISMB 2008 Toronto}, volume={4}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1000094}, DOI={10.1371/journal.pcbi.1000094}, number={6}, journal={PLoS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Linial, Michal and Mesirov, Jill P. and Morrison McKay, B. J. and Rost, Burkhard}, year={2008}, month=June, pages={e1000094} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #7",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1000111&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1000111",
+   "truthBibtex": "@article{Teotico_2008, title={Active Nuclear Receptors Exhibit Highly Correlated AF-2 Domain Motions}, volume={4}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1000111}, DOI={10.1371/journal.pcbi.1000111}, number={7}, journal={PLoS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Teotico, Denise G. and Frazier, Monica L. and Ding, Feng and Dokholyan, Nikolay V. and Temple, Brenda R. S. and Redinbo, Matthew R.}, editor={Fetrow, Jacquelyn S.}, year={2008}, month=July, pages={e1000111} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #8",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.0030154&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.0030154",
+   "truthBibtex": "@article{Kuczenski_2007, title={PERIOD–TIMELESS Interval Timer May Require an Additional Feedback Loop}, volume={3}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.0030154}, DOI={10.1371/journal.pcbi.0030154}, number={8}, journal={PLoS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Kuczenski, Robert S and Hong, Kevin C and García-Ojalvo, Jordi and Lee, Kelvin H}, editor={Bourne, Philip E}, year={2007}, month=Aug, pages={e154} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #9",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1005678&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1005678",
+   "truthBibtex": "@article{Cichonska_2017, title={Computational-experimental approach to drug-target interaction mapping: A case study on kinase inhibitors}, volume={13}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1005678}, DOI={10.1371/journal.pcbi.1005678}, number={8}, journal={PLOS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Cichonska, Anna and Ravikumar, Balaguru and Parri, Elina and Timonen, Sanna and Pahikkala, Tapio and Airola, Antti and Wennerberg, Krister and Rousu, Juho and Aittokallio, Tero}, editor={Schlessinger, Avner}, year={2017}, month=Aug, pages={e1005678} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #10",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1005672&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1005672",
+   "truthBibtex": "@article{Lonardoni_2017, title={Recurrently connected and localized neuronal communities initiate coordinated spontaneous activity in neuronal networks}, volume={13}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1005672}, DOI={10.1371/journal.pcbi.1005672}, number={7}, journal={PLOS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Lonardoni, Davide and Amin, Hayder and Di Marco, Stefano and Maccione, Alessandro and Berdondini, Luca and Nieus, Thierry}, editor={Battaglia, Francesco P.}, year={2017}, month=July, pages={e1005672} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #11",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1005654&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1005654",
+   "truthBibtex": "@article{McQuaid_2017, title={Spatial dynamics and control of a crop pathogen with mixed-mode transmission}, volume={13}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1005654}, DOI={10.1371/journal.pcbi.1005654}, number={7}, journal={PLOS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={McQuaid, Christopher Finn and van den Bosch, Frank and Szyniszewska, Anna and Alicai, Titus and Pariyo, Anthony and Chikoti, Patrick Chiza and Gilligan, Christopher Aidan}, editor={van Baalen, Minus}, year={2017}, month=July, pages={e1005654} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #12",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1005438&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1005438",
+   "truthBibtex": "@article{Joiner_2017, title={Temporal specificity of the initial adaptive response in motor adaptation}, volume={13}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1005438}, DOI={10.1371/journal.pcbi.1005438}, number={7}, journal={PLOS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Joiner, Wilsaan M. and Sing, Gary C. and Smith, Maurice A.}, editor={Haith, Adrian M}, year={2017}, month=July, pages={e1005438} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #13",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1001115&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1001115",
+   "truthBibtex": "@article{Selivanov_2011, title={Reactive Oxygen Species Production by Forward and Reverse Electron Fluxes in the Mitochondrial Respiratory Chain}, volume={7}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1001115}, DOI={10.1371/journal.pcbi.1001115}, number={3}, journal={PLoS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Selivanov, Vitaly A. and Votyakova, Tatyana V. and Pivtoraiko, Violetta N. and Zeak, Jennifer and Sukhomlin, Tatiana and Trucco, Massimo and Roca, Josep and Cascante, Marta}, editor={Beard, Daniel A.}, year={2011}, month=Mar, pages={e1001115} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #14",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1000093&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1000093",
+   "truthBibtex": "@article{Schlecht_2008, title={Machine-Learning Approaches for Classifying Haplogroup from Y Chromosome STR Data}, volume={4}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1000093}, DOI={10.1371/journal.pcbi.1000093}, number={6}, journal={PLoS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Schlecht, Joseph and Kaplan, Matthew E. and Barnard, Kobus and Karafet, Tatiana and Hammer, Michael F. and Merchant, Nirav C.}, editor={Ouzounis, Christos A.}, year={2008}, month=June, pages={e1000093} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #15",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1012581&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1012581",
+   "truthBibtex": "@article{Lin_2024, title={GeM-LR: Discovering predictive biomarkers for small datasets in vaccine studies}, volume={20}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1012581}, DOI={10.1371/journal.pcbi.1012581}, number={11}, journal={PLOS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Lin, Lin and Spreng, Rachel L. and Seaton, Kelly E. and Dennison, S. Moses and Dahora, Lindsay C. and Schuster, Daniel J. and Sawant, Sheetal and Gilbert, Peter B. and Fong, Youyi and Kisalu, Neville and Pollard, Andrew J. and Tomaras, Georgia D. and Li, Jia}, editor={Finley, Stacey D.}, year={2024}, month=Nov, pages={e1012581} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "PLOS Computational Biology #16",
+   "venue": "PLOS",
+   "label": "PLOS Computational Biology",
+   "pdf": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1000774&type=printable",
+   "truthUrl": "https://doi.org/10.1371/journal.pcbi.1000774",
+   "truthBibtex": "@article{Hub_2010, title={Spontaneous Quaternary and Tertiary T-R Transitions of Human Hemoglobin in Molecular Dynamics Simulation}, volume={6}, ISSN={1553-7358}, url={http://dx.doi.org/10.1371/journal.pcbi.1000774}, DOI={10.1371/journal.pcbi.1000774}, number={5}, journal={PLoS Computational Biology}, publisher={Public Library of Science (PLoS)}, author={Hub, Jochen S. and Kubitzki, Marcus B. and de Groot, Bert L.}, editor={Kitao, Akio}, year={2010}, month=May, pages={e1000774} }",
+   "keywords": [
+    "plos computational biology"
+   ],
+   "arxiv": null
+  }
+ ]
+}
