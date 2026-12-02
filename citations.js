@@ -39,9 +39,47 @@ export function citationIdentifier(value) {
   return null;
 }
 
+// タイトル照合に使える長さか。短い語句は別の論文と一致しやすい。
+const MIN_TITLE = 15;
+const titleCandidate = (value) => {
+  const title = plain(value);
+  return normalized(title).length >= MIN_TITLE &&
+    title.length <= 500 &&
+    !/\.pdf$/i.test(title) &&
+    /\s/.test(title)
+    ? title
+    : null;
+};
+
+// 1ページ目の上半分で、いちばん大きな横書きの文字の並びを題名とみなす。
+// 回転した文字（arXivの欄外の表示など）と、小さな上付きの記号は除く。
+export function firstPageTitle(items, pageHeight) {
+  const runs = [];
+  let run = null;
+  for (const item of items || []) {
+    const t = item?.transform;
+    if (!item?.str?.trim()) continue;
+    const size =
+      Array.isArray(t) && !t[1] && !t[2] && t[0] > 0 && t[3] > 0 ? t[3] : 0;
+    const upper = !pageHeight || (Array.isArray(t) && t[5] > pageHeight / 2);
+    if (size && upper && run && Math.abs(size - run.size) <= run.size * 0.05)
+      run.parts.push(item.str);
+    else {
+      run = size && upper ? { size, parts: [item.str] } : null;
+      if (run) runs.push(run);
+    }
+  }
+  const max = Math.max(0, ...runs.map((r) => r.size));
+  const largest = runs.find((r) => r.size === max);
+  return largest
+    ? titleCandidate(largest.parts.join(" ").replace(/-\s+(?=\p{Ll})/gu, "-"))
+    : null;
+}
+
 export async function detectCitationIdentifier(fileUrl, pdf) {
   const fromUrl = citationIdentifier(fileUrl);
   if (fromUrl) return fromUrl;
+  const titles = [];
   try {
     const { info = {}, metadata } = await pdf.getMetadata();
     for (const value of [
@@ -56,6 +94,7 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
         if (id) return id;
       }
     }
+    titles.push(metadata?.get("dc:title"), info.Title);
   } catch {
     /* 識別情報のないPDFもある */
   }
@@ -69,10 +108,32 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
       /(?:https?:\/\/(?:dx\.)?doi\.org\/|\bdoi:\s*)10\.\d{4,9}\/[^\s<>]+/i.exec(
         text
       )?.[0];
-    return citationIdentifier(id);
+    if (id) return citationIdentifier(id);
+    const height = page.view?.[3] - page.view?.[1];
+    titles.push(firstPageTitle(content.items, height > 0 ? height : 0));
+    // 識別子がなければ、題名で公開の書誌データベースを照合する。
+    // 1ページ目の文字は著者の確認にだけ使い、外部へは送らない。
+    return titleIdentifier(titles, text);
   } catch {
-    return null;
+    return titleIdentifier(titles, "");
   }
+}
+
+function titleIdentifier(values, context) {
+  const titles = [];
+  for (const value of values) {
+    const title = titleCandidate(value);
+    if (title && !titles.some((t) => normalized(t) === normalized(title)))
+      titles.push(title);
+  }
+  return titles.length
+    ? { type: "title", value: titles[0], titles, context }
+    : null;
+}
+
+// 手入力の値。DOI・arXiv IDでなければ、十分な長さの題名として扱う。
+export function citationQuery(value) {
+  return citationIdentifier(value) || titleIdentifier([value], "");
 }
 
 function decodeEntities(text) {
@@ -142,6 +203,68 @@ export function matchingPublication(items, arxiv) {
   });
   // 同名の別論文や複数の出版版を推測で選ばない。
   return matches.length === 1 ? matches[0] : null;
+}
+
+// 題名の完全一致（大文字・記号・空白は無視）と、分かる場合は先頭著者の姓を確かめる。
+// 候補が1件に絞れないときは推測で選ばない。
+function uniqueTitleMatch(records, title, context) {
+  const want = normalized(title),
+    page = normalized(context);
+  const matches = records.filter(
+    (record) =>
+      normalized(record.title) === want &&
+      (!page || (record.family && page.includes(normalized(record.family))))
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
+
+const PUBLISHED_TYPES = [
+  "journal-article",
+  "proceedings-article",
+  "book-chapter",
+  "book",
+  "monograph",
+  "report",
+];
+export function matchingCrossrefTitle(items, title, context = "") {
+  const records = items
+    .filter((item) => citationIdentifier(item.DOI)?.type === "doi")
+    .map((item) => ({
+      doi: citationIdentifier(item.DOI).value,
+      type: item.type,
+      title: item.title?.[0],
+      family: item.author?.[0]?.family,
+    }));
+  // 出版版を優先し、なければプレプリントなどの登録も使う。
+  return (
+    uniqueTitleMatch(
+      records.filter((r) => PUBLISHED_TYPES.includes(r.type)),
+      title,
+      context
+    ) ||
+    uniqueTitleMatch(
+      records.filter((r) => !PUBLISHED_TYPES.includes(r.type)),
+      title,
+      context
+    )
+  )?.doi;
+}
+
+export function matchingArxivTitle(items, title, context = "") {
+  const records = items.flatMap((item) => {
+    const id = /^10\.48550\/arxiv\.(.+)$/i.exec(item.id || "")?.[1];
+    const arxiv = id && citationIdentifier("arXiv:" + id);
+    return arxiv?.type === "arxiv"
+      ? [
+          {
+            arxiv: arxiv.value,
+            title: item.attributes?.titles?.[0]?.title,
+            family: item.attributes?.creators?.[0]?.familyName,
+          },
+        ]
+      : [];
+  });
+  return uniqueTitleMatch(records, title, context)?.arxiv;
 }
 
 export const CITATION_STYLES = [
@@ -245,7 +368,72 @@ export function createCitationService({
   const doiUrl = (doi) =>
     "https://doi.org/" + doi.split("/").map(encodeURIComponent).join("/");
 
+  async function findByTitle(title, context) {
+    let failed = 0;
+    const crossref = new URL("https://api.crossref.org/works");
+    crossref.searchParams.set("query.title", title);
+    crossref.searchParams.set("rows", "10");
+    crossref.searchParams.set("select", "DOI,title,type,author");
+    try {
+      const result = JSON.parse(
+        await request(crossref.href, "application/json")
+      );
+      const doi = matchingCrossrefTitle(
+        result.message?.items || [],
+        title,
+        context
+      );
+      if (doi) return { type: "doi", value: doi };
+    } catch {
+      failed++;
+    }
+    // arXivのDOIはDataCiteに登録されている。題名の語句検索で候補を絞る。
+    const datacite = new URL("https://api.datacite.org/dois");
+    datacite.searchParams.set(
+      "query",
+      `titles.title:"${title.replace(/["\\]/g, " ")}"`
+    );
+    datacite.searchParams.set("client-id", "arxiv.content");
+    datacite.searchParams.set("sort", "relevance");
+    datacite.searchParams.set("page[size]", "25");
+    try {
+      const result = JSON.parse(
+        await request(datacite.href, "application/vnd.api+json")
+      );
+      const arxiv = matchingArxivTitle(result.data || [], title, context);
+      if (arxiv) return { type: "arxiv", value: arxiv };
+    } catch {
+      failed++;
+    }
+    if (failed === 2)
+      throw new Error(
+        "書誌情報サービスに接続できませんでした。しばらくして再試行してください"
+      );
+    return null;
+  }
+
+  async function resolveTitle({ titles, value, context = "" }) {
+    const candidates = (titles?.length ? titles : [value])
+      .map(titleCandidate)
+      .filter(Boolean);
+    if (!candidates.length)
+      throw new Error("DOI・arXiv ID、または論文の題名を入力してください");
+    const key = candidates.map(normalized).join("|");
+    return cached(`title:${key}:${normalized(context).length}`, async () => {
+      for (const title of candidates) {
+        const found = await findByTitle(title, context);
+        if (!found) continue;
+        const result = await resolve(found);
+        return { ...result, version: `題名から照合・${result.version}` };
+      }
+      throw new Error(
+        "題名に一致する論文を特定できませんでした。DOIまたはarXiv IDを入力してください"
+      );
+    });
+  }
+
   async function resolve(identifier) {
+    if (identifier?.type === "title") return resolveTitle(identifier);
     const parsed = citationIdentifier(
       typeof identifier === "string" ? identifier : identifier?.value
     );

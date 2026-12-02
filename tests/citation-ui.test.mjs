@@ -119,6 +119,17 @@ test("unknown PDFs require an identifier, with validation before service calls",
   assert.equal(f.$("#citationContent").hidden, false);
 });
 
+test("a typed paper title is looked up by title", async () => {
+  const f = fixture("file:///unknown.pdf");
+  await f.controller.open();
+  f.$("#citationIdentifier").value = "Attention Is All You Need for Images";
+  await f.$("#citationLookup").onsubmit({ preventDefault() {} });
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].type, "title");
+  assert.equal(f.calls[0].value, "Attention Is All You Need for Images");
+  assert.equal(f.$("#citationContent").hidden, false);
+});
+
 test("closing a panel prevents late metadata from revealing stale content", async () => {
   const pending = deferred();
   const f = fixture(undefined, { resolve: () => pending.promise });

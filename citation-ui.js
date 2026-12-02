@@ -3,6 +3,7 @@ import {
   CITATION_EXPORTS,
   createCitationService,
   citationIdentifier,
+  citationQuery,
   detectCitationIdentifier,
 } from "./citations.js";
 import { dismissOnOutsideClick } from "./dialog.js";
@@ -175,9 +176,9 @@ export function createCitationDialog({
   };
   $("#citationLookup").onsubmit = (event) => {
     event.preventDefault();
-    const id = citationIdentifier($("#citationIdentifier").value);
+    const id = citationQuery($("#citationIdentifier").value);
     if (!id) {
-      status("DOIまたはarXiv IDを入力してください", true);
+      status("DOI・arXiv ID、または論文の題名を入力してください", true);
       return;
     }
     return load(id);
@@ -224,7 +225,7 @@ export function createCitationDialog({
       $("#citationContent").hidden = true;
       $("#citationLookup").hidden = false;
       status(
-        "論文を特定できませんでした。DOIまたはarXiv IDを入力してください",
+        "論文を特定できませんでした。DOI・arXiv ID、または論文の題名を入力してください",
         true
       );
     },
