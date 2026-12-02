@@ -474,6 +474,17 @@ export function formatBibtex(value) {
 
 const ARXIV_DOI = /^10\.48550\/arxiv\.(.+)$/i;
 
+// DOIの登録情報から作ったBibTeXを、そのまま表示するURL。
+// CrossrefとDataCite（arXiv）以外の登録機関は、DOIのページを開く。
+export function registeredBibtexUrl(doi, metadata) {
+  const path = doi.split("/").map(encodeURIComponent).join("/");
+  if (metadata?.source === "Crossref")
+    return `https://api.crossref.org/works/${path}/transform/application/x-bibtex`;
+  if (/^10\.48550\//.test(doi))
+    return `https://api.datacite.org/application/x-bibtex/${path}`;
+  return `https://doi.org/${path}`;
+}
+
 export function createCitationService({
   fetch: fetcher = globalThis.fetch,
 } = {}) {
@@ -578,7 +589,11 @@ export function createCitationService({
           ? { type: "arxiv", value: arxiv }
           : doi?.type === "doi"
             ? doi
-            : { type: "local", record: openAlexRecord(work) };
+            : {
+                type: "local",
+                record: openAlexRecord(work),
+                source: work.id || "",
+              };
         // 会議の論文集・雑誌のページがあれば、その公式BibTeXを優先する。
         const venue = venueFromLocations(work);
         return venue
@@ -774,11 +789,12 @@ export function createCitationService({
     });
   }
 
-  function localResult(record) {
+  // 取得元のリンクは、BibTeXの元にしたOpenAlexの記録を開く。
+  function localResult(record, source) {
     return {
       title: record.title,
       version: "OpenAlexから作成（要確認）",
-      sourceUrl: record.url,
+      sourceUrl: source || record.url,
       record,
       bibtex: formatBibtex(bibtexFromRecord(record)),
     };
@@ -809,7 +825,7 @@ export function createCitationService({
     if (identifier?.type === "venue") return resolveVenue(identifier);
     if (identifier?.type === "jmlr") return resolveJmlr(identifier);
     if (identifier?.type === "local" && identifier.record?.title)
-      return localResult(identifier.record);
+      return localResult(identifier.record, identifier.source);
     const parsed = citationIdentifier(
       typeof identifier === "string" ? identifier : identifier?.value
     );
@@ -889,7 +905,16 @@ export function createCitationService({
       const official = await proceedingsVenue(metadata);
       if (official)
         return { ...official, version: `${official.version}（DOIから照合）` };
-      return { doi, title: plain(metadata.title), version, metadata };
+      return {
+        doi,
+        title: plain(metadata.title),
+        version,
+        metadata,
+        sourceUrl:
+          version === "arXiv版"
+            ? `https://arxiv.org/abs/${baseArxiv(id.value)}`
+            : registeredBibtexUrl(doi, metadata),
+      };
     });
   }
 

@@ -83,14 +83,18 @@ export function createCitationDialog({
           ? ""
           : "PDFの題名と一致しません。別の論文の引用になっていないか確認してください"
       );
+      // 取得元のリンクはBibTeXを取ってきた場所を、DOIのリンクは論文のDOIを開く。
+      const doiPage =
+        result.doi &&
+        "https://doi.org/" +
+          result.doi.split("/").map(encodeURIComponent).join("/");
       const link = $("#citationSource");
-      link.textContent = result.doi
-        ? `${result.version} · DOI: ${result.doi}`
-        : result.version;
-      link.href = result.doi
-        ? "https://doi.org/" +
-          result.doi.split("/").map(encodeURIComponent).join("/")
-        : result.sourceUrl || "";
+      link.textContent = `取得元: ${result.version}`;
+      link.href = result.sourceUrl || doiPage || "";
+      const doiLink = $("#citationDoi");
+      doiLink.hidden = !result.doi;
+      doiLink.textContent = result.doi ? `DOI: ${result.doi}` : "";
+      doiLink.href = doiPage || "";
       const scholar = new URL("https://scholar.google.com/scholar");
       scholar.searchParams.set("hl", "ja");
       scholar.searchParams.set("q", `"${result.title}"`);
