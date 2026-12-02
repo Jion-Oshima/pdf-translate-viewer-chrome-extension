@@ -970,3 +970,21 @@ test("JMLR volumes are read from letter-spaced headers and short titles from the
     /JMLRの公式の書誌情報を取得できませんでした/
   );
 });
+
+test("a missing space after a colon in a PDF title is restored before searching", async () => {
+  const id = await detectCitationIdentifier("", {
+    getMetadata: async () => ({
+      info: {
+        Title:
+          "No Task Left Behind:Isotropic Model Merging with Common and Task-Specific Subspaces",
+      },
+    }),
+    getPage: async () => {
+      throw new Error("no text");
+    },
+  });
+  assert.equal(
+    id.value,
+    "No Task Left Behind: Isotropic Model Merging with Common and Task-Specific Subspaces"
+  );
+});

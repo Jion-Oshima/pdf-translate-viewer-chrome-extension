@@ -81,7 +81,9 @@ export function citationIdentifier(value) {
 // タイトル照合に使える長さか。短い語句は別の論文と一致しやすい。
 const MIN_TITLE = 15;
 const titleCandidate = (value) => {
-  const title = plain(value);
+  // PDFの文字では「Behind:Isotropic」のように記号の後ろの空白が抜けることがある。
+  // 語のまとまりで探すサービスでも一致するよう、空白を補う。
+  const title = plain(value).replace(/([:;?!])(?=[A-Za-z])/g, "$1 ");
   return normalized(title).length >= MIN_TITLE &&
     title.length <= 500 &&
     !/\.(pdf|docx?|tex|dvi|ps)$/i.test(title) &&
