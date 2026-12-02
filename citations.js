@@ -53,7 +53,7 @@ const titleCandidate = (value) => {
 
 // 1ページ目の上半分で、いちばん大きな横書きの文字の並びを題名とみなす。
 // 回転した文字（arXivの欄外の表示など）と、小さな上付きの記号は除く。
-export function firstPageTitle(items, pageHeight) {
+export function firstPageTitle(items, pageHeight, pageBottom = 0) {
   const runs = [];
   let run = null;
   for (const item of items || []) {
@@ -61,7 +61,8 @@ export function firstPageTitle(items, pageHeight) {
     if (!item?.str?.trim()) continue;
     const size =
       Array.isArray(t) && !t[1] && !t[2] && t[0] > 0 && t[3] > 0 ? t[3] : 0;
-    const upper = !pageHeight || (Array.isArray(t) && t[5] > pageHeight / 2);
+    const upper =
+      !pageHeight || (Array.isArray(t) && t[5] > pageBottom + pageHeight / 2);
     if (size && upper && run && Math.abs(size - run.size) <= run.size * 0.05)
       run.parts.push(item.str);
     else {
@@ -69,11 +70,14 @@ export function firstPageTitle(items, pageHeight) {
       if (run) runs.push(run);
     }
   }
-  const max = Math.max(0, ...runs.map((r) => r.size));
-  const largest = runs.find((r) => r.size === max);
-  return largest
-    ? titleCandidate(largest.parts.join(" ").replace(/-\s+(?=\p{Ll})/gu, "-"))
-    : null;
+  // 大きい順に試す。ロゴなどの短い語句は題名として使わない。
+  for (const r of runs.sort((a, b) => b.size - a.size)) {
+    const title = titleCandidate(
+      r.parts.join(" ").replace(/-\s+(?=\p{Ll})/gu, "-")
+    );
+    if (title) return title;
+  }
+  return null;
 }
 
 export async function detectCitationIdentifier(fileUrl, pdf) {
@@ -110,7 +114,13 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
       )?.[0];
     if (id) return citationIdentifier(id);
     const height = page.view?.[3] - page.view?.[1];
-    titles.push(firstPageTitle(content.items, height > 0 ? height : 0));
+    titles.push(
+      firstPageTitle(
+        content.items,
+        height > 0 ? height : 0,
+        height > 0 ? page.view[1] : 0
+      )
+    );
     // 識別子がなければ、題名で公開の書誌データベースを照合する。
     // 1ページ目の文字は著者の確認にだけ使い、外部へは送らない。
     return titleIdentifier(titles, text);
@@ -205,16 +215,30 @@ export function matchingPublication(items, arxiv) {
   return matches.length === 1 ? matches[0] : null;
 }
 
+// 名前の照合用に、文字だけの単語の列にする（数字の上付きや記号は区切りとして扱う）。
+const words = (s) =>
+  decodeEntities(plain(s))
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .match(/\p{L}+/gu) || [];
+const containsWords = (haystack, needle) =>
+  needle.length > 0 &&
+  haystack.some((_, i) => needle.every((w, j) => haystack[i + j] === w));
+
 // 題名の完全一致（大文字・記号・空白は無視）と、分かる場合は先頭著者の姓を確かめる。
+function titleMatches(records, title, context) {
+  const want = normalized(title),
+    page = context ? words(context) : null;
+  return records.filter(
+    (record) =>
+      normalized(decodeEntities(plain(record.title))) === want &&
+      (!page || containsWords(page, words(record.family)))
+  );
+}
 // 候補が1件に絞れないときは推測で選ばない。
 function uniqueTitleMatch(records, title, context) {
-  const want = normalized(title),
-    page = normalized(context);
-  const matches = records.filter(
-    (record) =>
-      normalized(record.title) === want &&
-      (!page || (record.family && page.includes(normalized(record.family))))
-  );
+  const matches = titleMatches(records, title, context);
   return matches.length === 1 ? matches[0] : null;
 }
 
@@ -226,6 +250,7 @@ const PUBLISHED_TYPES = [
   "monograph",
   "report",
 ];
+const PREPRINT_TYPES = ["posted-content"];
 export function matchingCrossrefTitle(items, title, context = "") {
   const records = items
     .filter((item) => citationIdentifier(item.DOI)?.type === "doi")
@@ -235,18 +260,19 @@ export function matchingCrossrefTitle(items, title, context = "") {
       title: item.title?.[0],
       family: item.author?.[0]?.family,
     }));
-  // 出版版を優先し、なければプレプリントなどの登録も使う。
-  return (
-    uniqueTitleMatch(
-      records.filter((r) => PUBLISHED_TYPES.includes(r.type)),
-      title,
-      context
-    ) ||
-    uniqueTitleMatch(
-      records.filter((r) => !PUBLISHED_TYPES.includes(r.type)),
-      title,
-      context
-    )
+  // 出版版を優先する。出版版が複数あれば曖昧なので、プレプリントにも落とさない。
+  // 査読コメントやデータセットなど、論文そのものでない登録は使わない。
+  const published = titleMatches(
+    records.filter((r) => PUBLISHED_TYPES.includes(r.type)),
+    title,
+    context
+  );
+  if (published.length)
+    return published.length === 1 ? published[0].doi : undefined;
+  return uniqueTitleMatch(
+    records.filter((r) => PREPRINT_TYPES.includes(r.type)),
+    title,
+    context
   )?.doi;
 }
 
@@ -405,9 +431,12 @@ export function createCitationService({
     } catch {
       failed++;
     }
-    if (failed === 2)
+    // 片方でも失敗していれば「一致なし」とは言えない。
+    if (failed)
       throw new Error(
-        "書誌情報サービスに接続できませんでした。しばらくして再試行してください"
+        failed === 2
+          ? "書誌情報サービスから応答を得られませんでした。しばらくして再試行してください"
+          : "一部の書誌情報サービスから応答を得られず、照合を完了できませんでした。しばらくして再試行してください"
       );
     return null;
   }
@@ -419,7 +448,7 @@ export function createCitationService({
     if (!candidates.length)
       throw new Error("DOI・arXiv ID、または論文の題名を入力してください");
     const key = candidates.map(normalized).join("|");
-    return cached(`title:${key}:${normalized(context).length}`, async () => {
+    return cached(`title:${key}:${words(context).join(" ")}`, async () => {
       for (const title of candidates) {
         const found = await findByTitle(title, context);
         if (!found) continue;

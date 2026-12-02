@@ -263,6 +263,86 @@ test("title lookup falls back to arXiv, then reports no match or no connection",
   const offline = titleService([]);
   await assert.rejects(
     offline.service.resolve(citationQuery(title)),
-    /接続できません/
+    /応答を得られませんでした/
+  );
+  // One service down must not look like "no such paper".
+  const partial = titleService([
+    ["https://api.crossref.org/", new Response("busy", { status: 503 })],
+    ["https://api.datacite.org/", { data: [] }],
+  ]);
+  await assert.rejects(
+    partial.service.resolve(citationQuery(title)),
+    /一部の書誌情報サービス/
+  );
+});
+
+test("review fixes: entities, whole-word surnames, ambiguity and non-paper types", () => {
+  const amp = "Questions & Answers about Deep Learning Models";
+  assert.equal(
+    matchingCrossrefTitle(
+      [
+        crossrefItem({
+          title: ["Questions &amp; Answers about Deep Learning Models"],
+          author: [{ family: "Li" }],
+        }),
+      ],
+      amp,
+      "Wei Li1, Jun Wu"
+    ),
+    "10.1109/CVPR52729.2023.01499"
+  );
+  // "Li" inside "likely" is not the author.
+  assert.equal(
+    matchingCrossrefTitle(
+      [crossrefItem({ author: [{ family: "Li" }] })],
+      title,
+      "Written by Zhang, likely results"
+    ),
+    undefined
+  );
+  assert.equal(
+    matchingCrossrefTitle(
+      [crossrefItem({ author: [{ family: "van der Maaten" }] })],
+      title,
+      "Laurens van der Maaten"
+    ),
+    "10.1109/CVPR52729.2023.01499"
+  );
+  // Two published versions stay ambiguous instead of falling back to a preprint.
+  assert.equal(
+    matchingCrossrefTitle(
+      [
+        crossrefItem(),
+        crossrefItem({ DOI: "10.1007/other", type: "journal-article" }),
+        crossrefItem({ DOI: "10.31219/osf.io/abc", type: "posted-content" }),
+      ],
+      title,
+      "Assran"
+    ),
+    undefined
+  );
+  assert.equal(
+    matchingCrossrefTitle(
+      [crossrefItem({ DOI: "10.5555/review", type: "peer-review" })],
+      title,
+      "Assran"
+    ),
+    undefined
+  );
+});
+
+test("a short logo larger than the title does not hide the title", () => {
+  assert.equal(
+    firstPageTitle([item("ACM", 30, 750), ...pageItems.slice(1)], 792),
+    title
+  );
+  // Pages whose box does not start at zero use the page offset.
+  assert.equal(
+    firstPageTitle(
+      [item("Self-Supervised Learning from Images with a", 14, 900)],
+      792,
+      200
+    ),
+    "Self-Supervised Learning from Images with a"
   );
 });
