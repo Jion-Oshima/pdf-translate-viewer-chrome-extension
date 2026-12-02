@@ -162,6 +162,32 @@ APIキーを設定していれば、翻訳前やローカルAIの使用中も、
 
 無料枠・料金・データの取り扱いは、利用するプロジェクト・モデルとGoogleの利用条件に従います。ローカルAIの翻訳とGeminiへの送信は別の処理です。
 
+### ローカルAIとGeminiの訳の違い
+
+同じ論文の1ページ目を、左から原文・ローカルAI・Geminiで並べました（画像を押すと大きく表示します）。
+
+**I-JEPA（CVPR 2023）**
+
+| 原文 | ローカルAI | Gemini |
+|---|---|---|
+| ![I-JEPAの原文](docs/compare/ijepa-original.jpg) | ![I-JEPAのローカルAIの訳](docs/compare/ijepa-local.jpg) | ![I-JEPAのGeminiの訳](docs/compare/ijepa-gemini.jpg) |
+
+**ViT（ICLR 2021）**
+
+| 原文 | ローカルAI | Gemini |
+|---|---|---|
+| ![ViTの原文](docs/compare/vit-original.jpg) | ![ViTのローカルAIの訳](docs/compare/vit-local.jpg) | ![ViTのGeminiの訳](docs/compare/vit-gemini.jpg) |
+
+|  | ローカルAI | Gemini |
+|---|---|---|
+| 文体 | です・ます調。直訳に近い | である調。論文らしい訳 |
+| 専門用語 | 「Transformer」→「変圧器」、「attention」→「注意」、「Abstract」→「抽象」 | 「トランスフォーマー」「アテンション」と分野の言い方で訳す |
+| 名前・略語 | 図の「CAE」→「ケー」、「MAE」→「前」、「I-JEPA」→「ジェパ」。著者名の一部がカタカナになる | 手法名・著者名は原文のまま |
+| 崩れ | 同じ句の繰り返し（「16 A100 GPUを使用して」が2回）、行末のハイフンが残る（「tar-get」） | ほぼなし |
+| 費用・送信 | 無料。文章は外に送らない | APIキーが必要。文章をGoogleに送る |
+
+ローカルAIの訳は、ブラウザ（ChromeとEdge）で変わります。
+
 ### 翻訳結果の再利用
 
 スクロールや同じタブでのPDF保存では取得済みの結果を再利用します。Geminiは同じ生成結果を表示と保存で共有し、これらの操作だけでは追加生成しません。
