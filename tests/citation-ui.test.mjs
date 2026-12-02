@@ -119,6 +119,17 @@ test("unknown PDFs require an identifier, with validation before service calls",
   assert.equal(f.$("#citationContent").hidden, false);
 });
 
+test("a typed paper title is looked up by title", async () => {
+  const f = fixture("file:///unknown.pdf");
+  await f.controller.open();
+  f.$("#citationIdentifier").value = "Attention Is All You Need for Images";
+  await f.$("#citationLookup").onsubmit({ preventDefault() {} });
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].type, "title");
+  assert.equal(f.calls[0].value, "Attention Is All You Need for Images");
+  assert.equal(f.$("#citationContent").hidden, false);
+});
+
 test("closing a panel prevents late metadata from revealing stale content", async () => {
   const pending = deferred();
   const f = fixture(undefined, { resolve: () => pending.promise });
@@ -252,4 +263,49 @@ test("only original-URL prefetch supplies a tab title; manually selected citatio
   f.$("#citationIdentifier").value = "10.1234/other";
   await f.$("#citationLookup").onsubmit({ preventDefault() {} });
   assert.deepEqual(titles, ["Paper title"]);
+});
+
+test("local PDF titles are shown for confirmation before any lookup", async () => {
+  const items = [
+    {
+      str: "Confidential Merger Plan for Example Corp",
+      transform: [20, 0, 0, 20, 50, 700],
+    },
+    { str: "Jane Smith", transform: [10, 0, 0, 10, 50, 650] },
+  ];
+  const f = fixture("file:///memo.pdf");
+  f.controller = undefined;
+  const { createCitationDialog: create } = await import("../citation-ui.js");
+  const calls = [];
+  const controller = create({
+    document: { querySelector: f.$ },
+    fileUrl: "file:///memo.pdf",
+    getPdf: () => ({
+      getMetadata: async () => ({}),
+      getPage: async () => ({
+        view: [0, 0, 612, 792],
+        getTextContent: async () => ({ items }),
+      }),
+    }),
+    service: {
+      resolve: async (id) => {
+        calls.push(id);
+        return { doi: "10.1/x", title: "T", version: "v" };
+      },
+      formatted: async () => "",
+      exported: async () => "",
+    },
+    download() {},
+  });
+  await controller.open();
+  assert.equal(calls.length, 0);
+  assert.equal(f.$("#citationLookup").hidden, false);
+  assert.equal(
+    f.$("#citationIdentifier").value,
+    "Confidential Merger Plan for Example Corp"
+  );
+  await f.$("#citationLookup").onsubmit({ preventDefault() {} });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].type, "title");
+  assert.match(calls[0].context, /Jane Smith/);
 });

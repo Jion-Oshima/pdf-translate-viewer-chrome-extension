@@ -3,6 +3,9 @@ const toViewer = (url) => `${VIEWER}?file=${encodeURIComponent(url)}`;
 const mimeHandler = chrome.mimeHandler?.getStreamInfo
   ? chrome.mimeHandler
   : null;
+// Safariは拡張ページへのリダイレクト規則（declarativeNetRequest）が動かないため、
+// 移動の開始時にタブの行き先を差し替える（file:// と同じ方式）。
+const SAFARI = VIEWER.startsWith("safari-web-extension:");
 
 // Web上のPDF（http/https）は、読み込みの段階で行き先をビューアに差し替える。
 // ページを開いてから移動し直す方式だと、PDFのページが履歴に残って「戻る」でループしてしまうため。
@@ -11,6 +14,9 @@ const PDF_URL_PATTERNS = [
   String.raw`^https?://([^/?#]+\.)?arxiv\.org/pdf/.*$`,
   String.raw`^https?://([^/?#]+\.)?openreview\.net/pdf.*$`,
 ];
+const PDF_URL = new RegExp(PDF_URL_PATTERNS.join("|"), "i");
+// ネットワークの規則と同じく、#以降（#page=3 など）は判定に含めない
+const isWebPdf = (url) => PDF_URL.test(url.split("#")[0]);
 const BYPASS_RULE_ID = 1000; // 「通常のビューアで開く」ときに、そのPDFだけ差し替えを止める規則
 
 // ---------- 自動切り替えの ON / OFF ----------
@@ -26,6 +32,16 @@ function applyAutoOpen() {
 
 async function applyAutoOpenNow() {
   const auto = await isAutoOpen();
+  if (!SAFARI) await applyRedirectRules(auto);
+  // OFF のときはアイコンに「OFF」と出す
+  await chrome.action.setBadgeText({ text: auto ? "" : "OFF" });
+  await chrome.action.setBadgeBackgroundColor({ color: "#6b7280" });
+  await chrome.action.setTitle({
+    title: `PDF翻訳ビューア（自動で開く: ${auto ? "ON" : "OFF"}）`,
+  });
+}
+
+async function applyRedirectRules(auto) {
   const rules =
     !auto || mimeHandler
       ? []
@@ -67,12 +83,6 @@ async function applyAutoOpenNow() {
     await mimeHandler.setMimeHandlerOptions("application/pdf", {
       enabled: auto,
     });
-  // OFF のときはアイコンに「OFF」と出す
-  await chrome.action.setBadgeText({ text: auto ? "" : "OFF" });
-  await chrome.action.setBadgeBackgroundColor({ color: "#6b7280" });
-  await chrome.action.setTitle({
-    title: `PDF翻訳ビューア（自動で開く: ${auto ? "ON" : "OFF"}）`,
-  });
 }
 const setUp = () =>
   applyAutoOpen().catch((e) =>
@@ -86,20 +96,33 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && "autoOpen" in changes) applyAutoOpen();
 });
 
+// 「通常のビューアで開く」で選んだPDFは、1回だけ差し替えずに通す
+async function consumeBypass(url) {
+  const { bypass } = await chrome.storage.session.get({ bypass: "" });
+  if (!bypass || bypass.split("#")[0] !== url.split("#")[0]) return false;
+  await chrome.storage.session.remove("bypass");
+  return true;
+}
+async function redirectNavigation(details) {
+  if (details.frameId !== 0 || !(await isAutoOpen())) return;
+  if (await consumeBypass(details.url)) return;
+  chrome.tabs.update(details.tabId, { url: toViewer(details.url) });
+}
+
 // PC内のPDF（file://）は上の仕組みが使えないので、開こうとした時点でビューアに切り替える
 chrome.webNavigation.onBeforeNavigate.addListener(
-  async (details) => {
+  (details) => {
     if (mimeHandler) return; // Chrome supplies file:// streams as well.
-    if (details.frameId !== 0 || !(await isAutoOpen())) return;
-    const { bypass } = await chrome.storage.session.get({ bypass: "" });
-    if (bypass === details.url) {
-      await chrome.storage.session.remove("bypass");
-      return;
-    }
-    chrome.tabs.update(details.tabId, { url: toViewer(details.url) });
+    return redirectNavigation(details);
   },
   { url: [{ schemes: ["file"], pathSuffix: ".pdf" }] }
 );
+// Safariでは、Web上のPDFも同じ方式で切り替える
+if (SAFARI)
+  chrome.webNavigation.onBeforeNavigate.addListener((details) => {
+    if (/^https?:/i.test(details.url) && isWebPdf(details.url))
+      return redirectNavigation(details);
+  });
 
 // ---------- ポップアップ・ビューアからの依頼 ----------
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
@@ -256,6 +279,14 @@ async function openOriginal(
     }
     return { handoff };
   }
+  if (SAFARI) {
+    // 差し替えが起きるときだけ記録する。使われずに残ると、後で同じPDFを開いたときに効いてしまう。
+    if ((await isAutoOpen()) && isWebPdf(url))
+      await chrome.storage.session.set({ bypass: url });
+    onAccepted({ handoff: false });
+    await chrome.tabs.update(tabId, { url });
+    return;
+  }
   // Network rules see no fragment, even when the tab URL has #gsr=0.
   const escaped = url.split("#")[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   await chrome.declarativeNetRequest.updateSessionRules({
@@ -291,7 +322,7 @@ chrome.webNavigation.onCommitted.addListener(async (details) => {
       await chrome.storage.session.remove(key);
     return;
   }
-  if (details.url.startsWith(VIEWER)) return;
+  if (SAFARI || details.url.startsWith(VIEWER)) return;
   const { bypassTab } = await chrome.storage.session.get({ bypassTab: null });
   if (bypassTab !== details.tabId) return;
   await chrome.storage.session.remove("bypassTab");

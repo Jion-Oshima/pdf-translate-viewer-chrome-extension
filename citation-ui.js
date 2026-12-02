@@ -3,6 +3,7 @@ import {
   CITATION_EXPORTS,
   createCitationService,
   citationIdentifier,
+  citationQuery,
   detectCitationIdentifier,
 } from "./citations.js";
 import { dismissOnOutsideClick } from "./dialog.js";
@@ -28,6 +29,8 @@ export function createCitationDialog({
   let ready = false,
     statusOwner = "action";
   let prefetching;
+  // ローカルPDFから読んだ題名。外部へ送る前に、入力欄で確認してもらう。
+  let pendingTitle = null;
   const text = (selector, value) => {
     $(selector).textContent = value;
   };
@@ -175,9 +178,14 @@ export function createCitationDialog({
   };
   $("#citationLookup").onsubmit = (event) => {
     event.preventDefault();
-    const id = citationIdentifier($("#citationIdentifier").value);
+    const typed = $("#citationIdentifier").value;
+    // 確認した題名のままなら、著者の確認に使う先頭ページの文字（送らない）も使う。
+    const id =
+      pendingTitle && typed.trim() === pendingTitle.value
+        ? pendingTitle
+        : citationQuery(typed);
     if (!id) {
-      status("DOIまたはarXiv IDを入力してください", true);
+      status("DOI・arXiv ID、または論文の題名を入力してください", true);
       return;
     }
     return load(id);
@@ -220,11 +228,21 @@ export function createCitationDialog({
       detected ??= detectCitationIdentifier(fileUrl, getPdf());
       const id = await detected;
       if (!dialog.open || opening !== generation) return;
+      if (id?.type === "title" && !/^https?:/i.test(fileUrl || "")) {
+        pendingTitle = { ...id, titles: [id.value] };
+        $("#citationContent").hidden = true;
+        $("#citationLookup").hidden = false;
+        $("#citationIdentifier").value = id.value;
+        status(
+          "PDFの題名を読み取りました。「取得」を押すと、この題名だけをCrossref・DataCiteで検索します"
+        );
+        return;
+      }
       if (id) return load(id);
       $("#citationContent").hidden = true;
       $("#citationLookup").hidden = false;
       status(
-        "論文を特定できませんでした。DOIまたはarXiv IDを入力してください",
+        "論文を特定できませんでした。DOI・arXiv ID、または論文の題名を入力してください",
         true
       );
     },

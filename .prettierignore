@@ -8,3 +8,5 @@ reports/
 *.md
 **/*.md
 package-lock.json
+# Generated Safari project and build
+dist/

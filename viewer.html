@@ -25,7 +25,7 @@
             <button
               id="openOriginal"
               class="icon-button"
-              title="通常のビューアで開く（Scholarが有効ならScholar、なければChrome標準）"
+              title="通常のビューアで開く（Scholarが有効ならScholar、なければブラウザ標準）"
               aria-label="通常のビューアで開く"
               hidden
             >
@@ -240,7 +240,7 @@
             class="translate-button"
             aria-label="ローカルAIで翻訳"
             aria-busy="false"
-            title="ローカルAIで翻訳。Chrome内蔵AIを使い、文章は外部に送られません。"
+            title="ローカルAIで翻訳。ブラウザ内蔵AIを使い、文章は外部に送られません。"
           >
             ローカルAI
           </button>
@@ -451,17 +451,17 @@
         </div>
       </div>
       <form id="citationLookup" hidden>
-        <label for="citationIdentifier">DOI / arXiv ID</label>
+        <label for="citationIdentifier">DOI / arXiv ID / 題名</label>
         <div>
           <input
             id="citationIdentifier"
-            placeholder="10.1109/… または 2301.08243"
+            placeholder="10.1109/…、2301.08243、または論文の題名"
             autocomplete="off"
             spellcheck="false"
           /><button type="submit">取得</button>
         </div>
         <p>
-          引用情報は公開書誌データから取得します。PDF本文やGemini
+          引用情報は公開書誌データから取得します。送るのは識別子か題名だけで、PDF本文やGemini
           APIは使用しません。
         </p>
       </form>
