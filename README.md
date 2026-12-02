@@ -2,7 +2,7 @@
 
 論文PDFを、原文の図・数式・段組みを残しながら翻訳して読むブラウザ拡張機能です。Chrome・Edgeで使えます。Safari（macOS）は試験的な対応で、動作は未確認です。
 
-このリポジトリは、[kobayashi-31/pdf-translate-viewer-chrome-extension](https://github.com/kobayashi-31/pdf-translate-viewer-chrome-extension) をforkし、村川卓也（[MurakawaTakuya](https://github.com/MurakawaTakuya)）が独自の変更を加えたものです。元の翻訳ビューアをベースに、Geminiの全文翻訳・途中表示、ツールバー、引用表示、原文の文字選択、元URLを維持する表示などを追加・改善しています。
+このリポジトリは、[kobayashi-31/pdf-translate-viewer-chrome-extension](https://github.com/kobayashi-31/pdf-translate-viewer-chrome-extension) をforkし、[MurakawaTakuya](https://github.com/MurakawaTakuya)が独自の変更を加えたものです。元の翻訳ビューアをベースに、Geminiの全文翻訳・途中表示、ツールバー、引用表示、原文の文字選択、元URLを維持する表示などを追加・改善しています。
 
 ![英語の論文、開いた瞬間 日本語に。](docs/01-cover.png)
 ![左が原文、右が日本語訳](docs/03-compare.png)
@@ -176,15 +176,33 @@ APIキーを設定していれば、翻訳前やローカルAIの使用中も、
 
 **I-JEPA（CVPR 2023）**
 
-| 原文 | ローカルAI | Gemini |
-|---|---|---|
-| ![I-JEPAの原文](docs/compare/ijepa-original.jpg) | ![I-JEPAのローカルAIの訳](docs/compare/ijepa-local.jpg) | ![I-JEPAのGeminiの訳](docs/compare/ijepa-gemini.jpg) |
+<table>
+  <tr>
+    <th>原文</th>
+    <th>ローカルAI</th>
+    <th>Gemini</th>
+  </tr>
+  <tr>
+    <td><img src="docs/compare/ijepa-original.jpg" alt="I-JEPAの原文" width="280"></td>
+    <td><img src="docs/compare/ijepa-local.jpg" alt="I-JEPAのローカルAIの訳" width="280"></td>
+    <td><img src="docs/compare/ijepa-gemini.jpg" alt="I-JEPAのGeminiの訳" width="280"></td>
+  </tr>
+</table>
 
 **ViT（ICLR 2021）**
 
-| 原文 | ローカルAI | Gemini |
-|---|---|---|
-| ![ViTの原文](docs/compare/vit-original.jpg) | ![ViTのローカルAIの訳](docs/compare/vit-local.jpg) | ![ViTのGeminiの訳](docs/compare/vit-gemini.jpg) |
+<table>
+  <tr>
+    <th>原文</th>
+    <th>ローカルAI</th>
+    <th>Gemini</th>
+  </tr>
+  <tr>
+    <td><img src="docs/compare/vit-original.jpg" alt="ViTの原文" width="280"></td>
+    <td><img src="docs/compare/vit-local.jpg" alt="ViTのローカルAIの訳" width="280"></td>
+    <td><img src="docs/compare/vit-gemini.jpg" alt="ViTのGeminiの訳" width="280"></td>
+  </tr>
+</table>
 
 |  | ローカルAI | Gemini |
 |---|---|---|
