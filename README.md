@@ -1,6 +1,6 @@
 # PDF翻訳ビューア
 
-論文PDFを、原文の図・数式・段組みを残しながら翻訳して読むブラウザ拡張機能です。Chrome・Edge・Safari（macOS）で使えます。
+論文PDFを、原文の図・数式・段組みを残しながら翻訳して読むブラウザ拡張機能です。Chrome・Edgeで使えます。Safari（macOS）は試験的な対応で、動作は未確認です。
 
 このリポジトリは、[kobayashi-31/pdf-translate-viewer-chrome-extension](https://github.com/kobayashi-31/pdf-translate-viewer-chrome-extension) をforkし、村川卓也（[MurakawaTakuya](https://github.com/MurakawaTakuya)）が独自の変更を加えたものです。元の翻訳ビューアをベースに、Geminiの全文翻訳・途中表示、ツールバー、引用表示、原文の文字選択、元URLを維持する表示などを追加・改善しています。
 
@@ -26,8 +26,10 @@
 | ブラウザ | 対応 | ローカルAI | 元のPDF URLを維持 |
 |---|---|---|---|
 | Google Chrome（パソコン版） | 138以降 | 138以降 | 151以降 |
-| Microsoft Edge（パソコン版） | Chromiumベースの現行版 | 148以降 | MIMEハンドラAPIが使える版のみ |
-| Safari（macOS） | 試験的。手元でビルドして使う | 非対応（Geminiを使う） | 非対応 |
+| Microsoft Edge（パソコン版） | Chromiumベースの現行版 | 148以降 | 対応（MIMEハンドラAPIのある版） |
+| Safari（macOS） | 試験的・未確認。手元でビルドして使う | 非対応（Geminiを使う） | 非対応 |
+
+Edgeでは、元のPDF URLを維持した表示・ローカルAIの翻訳・題名からの引用を確認しています（2026-12-02）。
 
 ローカルAIの利用可否は、ブラウザのTranslator APIと選択した言語ペアの対応状況によります。EdgeのTranslator APIはChromeと別の翻訳モデルを使うため、訳文が異なる場合があります。初回は翻訳モデルのダウンロードが必要になる場合があります。Geminiの翻訳と引用はどのブラウザでも同じです。スマートフォン版には対応していません。
 
@@ -38,13 +40,15 @@
 3. Chromeは「パッケージ化されていない拡張機能を読み込む」、Edgeは「展開して読み込み」から、`manifest.json` のあるフォルダを選びます。
 4. PDFを開きます。拡張機能を読み込んだフォルダは削除・移動しないでください。
 
-### Safari（macOS）で使う
+### Safari（macOS）で使う（試験的・未確認）
+
+Safariでの動作（PDFの自動切り替え、「戻る」、ピンチ操作、ログインが要るPDFなど）は確認していません。日常の利用にはChromeかEdgeを勧めます。
 
 SafariではXcodeでアプリに包んで読み込みます。App Storeでの配布はしていないため、署名なしの拡張として手元で使います。
 
 1. Xcodeをインストールし、このリポジトリをcloneします。
 2. `./scripts/build-safari.sh` を実行します。`dist/safari/build/Build/Products/Release/PDFTranslateViewer.app` ができます。
-3. Safariの設定 →「詳細」で「Web開発者用の機能を表示」をONにし、設定 →「デベロッパ」で「未署名の拡張機能を許可」をONにします。この設定はSafariを終了するたびにOFFに戻ります。
+3. Safariの設定 →「詳細」で「Web開発者用の機能を表示」をONにし、設定 →「デベロッパ」で「未署名の拡張機能を許可」をONにします。この設定はSafariを終了するたびにOFFに戻るため、Safariを起動するたびにONにし直す必要があります。OFFの間は拡張機能が止まります。
 4. できたアプリを一度開き、Safariの設定 →「機能拡張」で「PDF翻訳ビューア」をONにし、Webサイトへのアクセスを許可します。
 
 Safariでの制約:
