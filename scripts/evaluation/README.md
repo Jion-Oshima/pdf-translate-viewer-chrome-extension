@@ -116,3 +116,15 @@ Evaluation transport now records content type, byte count/hash and event counts 
 The older `reproduce-current.mjs` single-request capture now rejects documents requiring multiple calls rather than saving the final request and incorrectly assigning its keys to the whole paper. Use the batched evaluator for those documents.
 
 The recorded 35-page run used three successful requests, held one unchanged caption, and then used a separately frozen one-request manual repair. Replaying the actual responses through document ready/repair matched all four request bodies and completed all 280 targets. See [results and limits](../../reports/translation-batches.md).
+
+## Citation accuracy
+
+`bibliography-accuracy.mjs` checks the citation panel's BibTeX against hand-written ground truth in `bibliography-golden.json` (title, first author, year, venue, DOI and the expected source such as "CVF公式"). It runs the extension's own detection and citation service on each real PDF, so it exercises the official proceedings BibTeX, DOI, title lookup and OpenAlex paths. It also fails a case when the panel would show the "PDF title differs" warning.
+
+Listing the cases makes no requests. `--run` downloads each PDF and queries the same public services as the extension, one case per second, with no API key. `--only TEXT` runs the cases whose name contains TEXT.
+
+```sh
+node scripts/evaluation/bibliography-accuracy.mjs --run
+```
+
+A case marked `optional` (OpenReview, which blocks scripted downloads with a bot check) is reported as SKIP when the site refuses the script. Add a case to the JSON when a new site or a reported wrong citation needs a regression check; take the expected values from the publisher's page, not from this tool's output.
