@@ -10,3 +10,5 @@ reports/
 package-lock.json
 # Generated Safari project and build
 dist/
+# Frozen evaluation sample (kept byte for byte)
+scripts/evaluation/bibliography-sample.json
