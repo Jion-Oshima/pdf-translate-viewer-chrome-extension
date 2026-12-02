@@ -233,11 +233,19 @@ async function get(url, accept = "*/*") {
   if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
   return res.text();
 }
+// HTML entities in the PMLR and CVF pages, including numeric ones (&#x27;).
 const decode = (s) =>
-  s.replace(
-    /&(amp|lt|gt|quot|#39);/g,
-    (_, k) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[k]
-  );
+  s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (all, k) => {
+    if (k[0] !== "#")
+      return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[
+        k.toLowerCase()
+      ];
+    const n =
+      k[1].toLowerCase() === "x"
+        ? parseInt(k.slice(2), 16)
+        : Number(k.slice(1));
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
+  });
 
 async function truthBibtex(link) {
   if (link.truthKind === "doi")
