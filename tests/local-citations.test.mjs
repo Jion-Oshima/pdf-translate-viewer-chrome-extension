@@ -847,3 +847,66 @@ test("IEEE CVPR/ICCV DOIs and NeurIPS DOIs are replaced by the official BibTeX",
   assert.equal(result.doi, undefined);
   assert.ok(calls.some((u) => u.includes("/Li_Learning_Something_Useful_")));
 });
+
+test("an arXiv paper with no venue is found in the JMLR volumes after it", async () => {
+  const { arxivYear } = await import("../citations.js");
+  assert.equal(arxivYear("1802.10254"), 2018);
+  assert.equal(arxivYear("math/0701001"), 2007);
+  assert.equal(arxivYear("2301.08243v2"), null);
+
+  const title = "Semi-Analytic Resampling in Lasso";
+  const service = (author) => {
+    const calls = [];
+    return {
+      calls,
+      service: createCitationService({
+        fetch: async (url) => {
+          calls.push(url);
+          if (url.startsWith("https://api.openalex.org/"))
+            return new Response("{}", { status: 404 });
+          if (url.startsWith("https://arxiv.org/abs/"))
+            return new Response(
+              `<meta name="citation_title" content="${title}"><meta name="citation_author" content="${author}">`
+            );
+          if (url.startsWith("https://api.crossref.org/"))
+            return new Response(JSON.stringify({ message: { items: [] } }));
+          if (url === "https://jmlr.org/papers/v20/")
+            return new Response(
+              `<dl><dt>${title}</dt><dd><a href="/papers/v20/18-109.html">abs</a> <a href="/papers/v20/18-109.bib">bib</a></dd></dl>`
+            );
+          if (/^https:\/\/jmlr\.org\/papers\/v\d+\/$/.test(url))
+            return new Response("<dl></dl>");
+          if (url === "https://jmlr.org/papers/v20/18-109.bib")
+            return new Response(
+              `@article{JMLR:v20:18-109, author = {Tomoyuki Obuchi and Yoshiyuki Kabashima}, title = {${title}}, journal = {Journal of Machine Learning Research}, year = {2019}, volume = {20}, number = {70}, pages = {1--33}}`
+            );
+          if (url.startsWith("https://doi.org/"))
+            return new Response(
+              JSON.stringify({ DOI: "10.48550/arXiv.1802.10254", title })
+            );
+          return new Response("", { status: 404 });
+        },
+      }),
+    };
+  };
+  const found = service("Obuchi, Tomoyuki");
+  const result = await found.service.resolve({
+    type: "arxiv",
+    value: "1802.10254",
+  });
+  assert.equal(result.version, "JMLR公式（arXiv版から照合）");
+  assert.match(result.bibtex, /JMLR:v20:18-109/);
+  // Only the volumes from the arXiv year to five years later are read.
+  const volumes = found.calls
+    .filter((u) => /^https:\/\/jmlr\.org\/papers\/v\d+\/$/.test(u))
+    .map((u) => Number(/v(\d+)/.exec(u)[1]));
+  assert.deepEqual(volumes, [19, 20, 21, 22, 23, 24]);
+
+  // A different first author is not the same paper.
+  const other = service("Someone, Else");
+  const fallback = await other.service.resolve({
+    type: "arxiv",
+    value: "1802.10254",
+  });
+  assert.equal(fallback.version, "arXiv版");
+});

@@ -33,6 +33,23 @@ const normalized = (s) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
 const baseArxiv = (s) => s.replace(/v\d+$/i, "");
+// arXivに出た年。新しいIDは「2301.08243」、古いIDは「math/0701001」の形。
+export function arxivYear(id) {
+  const m =
+    /^(\d{2})(\d{2})\.\d{4,5}$/.exec(id) || /\/(\d{2})(\d{2})\d{3}$/.exec(id);
+  if (!m || +m[2] < 1 || +m[2] > 12) return null;
+  return +m[1] >= 91 ? 1900 + +m[1] : 2000 + +m[1];
+}
+// arXivの著者名（「姓, 名」または「名 姓」）の姓。
+const familyOf = (name) =>
+  normalized(
+    String(name || "").includes(",")
+      ? String(name).split(",")[0]
+      : String(name || "")
+          .trim()
+          .split(/\s+/)
+          .pop()
+  );
 
 export function citationIdentifier(value) {
   let text = String(value || "").trim();
@@ -714,6 +731,39 @@ export function createCitationService({
       return null;
     }
   }
+  // JMLRの論文は、arXivのページに掲載誌が書かれていないことが多い。arXivに出た年から
+  // 5年後までの巻の一覧を見て、題名が完全に一致し、第一著者の姓も同じ論文の公式BibTeXを使う。
+  async function jmlrNearArxiv(arxivId, arxiv) {
+    const year = arxivYear(arxivId);
+    if (!year || !arxiv.title || !arxiv.authors?.length) return null;
+    const first = Math.max(1, year - 1999); // 第1巻は2000年
+    const lists = await Promise.all(
+      Array.from({ length: 6 }, (_, i) => first + i).map((volume) =>
+        cached(`jmlr-index:${volume}`, () =>
+          request(`https://jmlr.org/papers/v${volume}/`, "text/html")
+        ).catch(() => "")
+      )
+    );
+    const wanted = normalized(arxiv.title);
+    const hits = lists
+      .flatMap(jmlrIndexEntries)
+      .filter((e) => normalized(e.title) === wanted);
+    if (hits.length !== 1) return null;
+    try {
+      const official = await officialVenue({
+        ...venueIdentifier(
+          `https://jmlr.org/papers/v${hits[0].volume}/${hits[0].key}.html`
+        ),
+        expectTitle: hits[0].title,
+      });
+      const family = official.record?.authors?.[0]?.family;
+      return family && normalized(family) === familyOf(arxiv.authors[0])
+        ? official
+        : null;
+    } catch {
+      return null;
+    }
+  }
   async function resolveJmlr(id) {
     const official = await jmlrVenue(id.volume, id.titles || [id.value]);
     if (official) return official;
@@ -879,6 +929,11 @@ export function createCitationService({
               // Human-readable styles and exports still come from the DOI service.
               metadata = { ...match, title: plain(match.title[0]) };
             }
+          }
+          if (version === "arXiv版") {
+            const near = await jmlrNearArxiv(baseArxiv(id.value), arxiv);
+            if (near)
+              return { ...near, version: `${near.version}（arXiv版から照合）` };
           }
         } catch {
           /* 出版版を照合できなければ、識別子の確かなarXiv版を引用する */
