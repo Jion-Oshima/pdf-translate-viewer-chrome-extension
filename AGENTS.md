@@ -1,0 +1,44 @@
+# エージェント向けの指示
+
+このリポジトリで作業するAIエージェント（Claude Code、Codexなど）への指示。
+
+## 全体
+
+- ビルドはない。拡張機能は素のESモジュールで、`manifest.json`のあるフォルダーをそのまま読み込む。
+- コミットの前に`npm run check`（lint・整形・テスト）を通す。GitHub ActionsもPRとmainへのpushで同じものを回す。
+- 外部に送ってよいのは、論文の識別子・題名・論文のページのURLだけ。PDF本文、Gemini APIキーは送らない。CookieはOpenReview自身への問い合わせにだけ付ける。
+
+## 引用（BibTeX）のコードを変えたとき
+
+対象: `citations.js`、`local-citations.js`、`citation-ui.js`、PDFの題名や識別子の読み取り。
+
+CIのテストは保存した応答で動くので、会議のサイトや書誌サービスに実際に問い合わせたときの正しさは確かめられない。次の順で確かめ、結果をユーザーに報告する。
+
+1. `npm run check`を通す。
+2. 手で確かめた正解との比較を、実際のサービスで回す。すべてOKであること（OpenReviewのSKIPは可）。
+
+   ```sh
+   node scripts/evaluation/bibliography-accuracy.mjs --run
+   ```
+
+3. 無作為の2つの標本で評価を回す。1つの標本で40分ほどかかるので、バックグラウンドで回す。出力はリポジトリの外に置く（PDFの保存先も兼ねる）。
+
+   ```sh
+   node scripts/evaluation/bibliography-eval.mjs --sample scripts/evaluation/bibliography-sample.json --output <作業用の場所>/sample --run
+   node scripts/evaluation/bibliography-eval.mjs --sample scripts/evaluation/bibliography-sample-heldout.json --output <作業用の場所>/heldout --run
+   ```
+
+   - 通信の失敗（`fetch failed`など）は、同じコマンドをもう一度流すと、失敗した分だけやり直す。
+   - 変更が一部の会議にしか効かないときは、`--only NeurIPS`のように絞ってよい。ただし、絞った理由を報告に書く。
+4. `OUT/report.md`を、[reports/bibliography-accuracy.md](reports/bibliography-accuracy.md)の数字と比べる。
+   - **別の論文の引用（見つかった引用で題名が正解と違うもの）が1件でも出たら、直すまで先に進まない。**
+   - 正解率が下がったものは、すべて原因を調べて報告する。外部のデータの変化（会議のサイトの作りの変更など）か、コードの後退かを分ける。
+5. 数字が変わったら、`reports/bibliography-accuracy.md`、2つの詳しい報告（`reports/bibliography-accuracy-sample.md`、`reports/bibliography-accuracy-heldout.md`）、READMEの数字を更新する。
+
+### 評価を公正に保つ
+
+- 正解は各会議の公式BibTeX。拡張機能の出力から正解を作らない。
+- 標本の論文に合わせただけの修正（特定の論文の題名や著者を見て分岐するなど）はしない。
+- 新しい標本（`bibliography-sample-heldout.json`）で見つけた誤りを直したら、そのことを報告に書く。その標本は、もう「まだ見ていない標本」ではなくなる。
+- 修正を大きく重ねたあとは、新しい乱数の種で標本を作る（`bibliography-sample.mjs --seed N`）。評価を流す前にコミットして固定する。
+- OpenAlexはAPIキーなしで使っており、同じIPアドレスからの1日の利用量に上限がある。評価を何度も続けて回さない。
