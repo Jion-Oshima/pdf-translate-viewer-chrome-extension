@@ -665,6 +665,10 @@ export function jmlrVolume(text) {
   const m =
     /journal of machine learning research,?\s+(?:vol(?:ume)?\.?\s*)?(\d{1,3})\s*[:(,]/i.exec(
       String(text || "")
+    ) ||
+    // 字間を空けた見出しは「J o u r n a l   o f …」と1字ずつに分かれて読める。
+    /journalofmachinelearningresearch,?(?:vol(?:ume)?\.?)?(\d{1,3})[:(,]/i.exec(
+      String(text || "").replace(/\s+/g, "")
     );
   return m ? Number(m[1]) : null;
 }

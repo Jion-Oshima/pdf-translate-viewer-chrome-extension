@@ -211,6 +211,8 @@ async function pdfIdentifier(pdf) {
     id: id || pageDoi || byTitle,
     titles: byTitle?.titles || [],
     jmlrVolume: jmlrVolume(context.slice(0, 3000)),
+    // JMLRの巻の一覧と照らし合わせるためだけに使う。外へは送らない。
+    head: context.slice(0, 1500),
   };
 }
 
@@ -221,12 +223,13 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
   const local = pdf ? await pdfIdentifier(pdf) : { id: null, titles: [] };
   // JMLRのPDFは1ページ目に巻数がある。巻の一覧から題名で公式BibTeXを探す。
   const jmlr =
-    !venue && local.jmlrVolume && local.titles.length
+    !venue && local.jmlrVolume && (local.titles.length || local.head)
       ? {
           type: "jmlr",
           value: String(local.jmlrVolume),
           volume: local.jmlrVolume,
           titles: local.titles,
+          head: local.head,
           fallback: fromUrl || local.id || null,
         }
       : null;
@@ -711,22 +714,32 @@ export function createCitationService({
   }
 
   // JMLRの巻の一覧から、題名が完全に一致する論文の公式BibTeXを探す。
-  async function jmlrVenue(volume, titles) {
+  // 題名で見つからなければ、1ページ目の先頭に出てくる一覧の題名を探す（短い題名や、
+  // 題名を読み取れなかったPDFのため）。このときは第一著者の姓も1ページ目にあることを確かめる。
+  async function jmlrVenue(volume, titles, head = "") {
     try {
       const html = await cached(`jmlr-index:${volume}`, () =>
         request(`https://jmlr.org/papers/v${volume}/`, "text/html")
       );
+      const entries = jmlrIndexEntries(html);
       const wanted = titles.map(normalized);
-      const hits = jmlrIndexEntries(html).filter((e) =>
-        wanted.includes(normalized(e.title))
-      );
+      let hits = entries.filter((e) => wanted.includes(normalized(e.title)));
+      const page = normalized(head);
+      const fromHead = !hits.length && page.length > 0;
+      if (fromHead)
+        hits = entries.filter((e) => {
+          const t = normalized(e.title);
+          return t.length >= 8 && page.includes(t);
+        });
       if (hits.length !== 1) return null;
-      return officialVenue({
+      const official = await officialVenue({
         ...venueIdentifier(
           `https://jmlr.org/papers/v${hits[0].volume}/${hits[0].key}.html`
         ),
         expectTitle: hits[0].title,
       });
+      const family = normalized(official.record?.authors?.[0]?.family);
+      return !fromHead || (family && page.includes(family)) ? official : null;
     } catch {
       return null;
     }
@@ -765,7 +778,11 @@ export function createCitationService({
     }
   }
   async function resolveJmlr(id) {
-    const official = await jmlrVenue(id.volume, id.titles || [id.value]);
+    const official = await jmlrVenue(
+      id.volume,
+      id.titles || [id.value],
+      id.head
+    );
     if (official) return official;
     if (id.fallback) return resolve(id.fallback);
     throw new Error(

@@ -931,3 +931,42 @@ test("PMLR PDFs kept on GitHub map to the PMLR paper page", () => {
     null
   );
 });
+
+test("JMLR volumes are read from letter-spaced headers and short titles from the first page", async () => {
+  assert.equal(
+    jmlrVolume(
+      "J o u r n a l   o f   M a c h i n e   L e a r n i n g   R e s e a r c h   2 5   ( 2 0 2 4 )   1 - 3 5"
+    ),
+    25
+  );
+  const head =
+    "Journal of Machine Learning Research 25 (2024) 1-77 Submitted 11/21 Kernel Thinning Raaz Dwivedi dwivedi@cornell.edu";
+  const service = (bibAuthor) =>
+    createCitationService({
+      fetch: async (url) => {
+        if (url === "https://jmlr.org/papers/v25/")
+          return new Response(
+            `<dl><dt>Kernel Thinning</dt><dd><a href="/papers/v25/21-1334.bib">bib</a></dd><dt>Another Paper on Kernels</dt><dd><a href="/papers/v25/22-1.bib">bib</a></dd></dl>`
+          );
+        if (url === "https://jmlr.org/papers/v25/21-1334.bib")
+          return new Response(
+            `@article{JMLR:v25:21-1334, author = {${bibAuthor}}, title = {Kernel Thinning}, journal = {Journal of Machine Learning Research}, year = {2024}, volume = {25}}`
+          );
+        return new Response("", { status: 404 });
+      },
+    });
+  const id = {
+    type: "jmlr",
+    value: "25",
+    volume: 25,
+    titles: ["Raaz Dwivedi dwivedi@cornell.edu"],
+    head,
+  };
+  const found = await service("Raaz Dwivedi and Lester Mackey").resolve(id);
+  assert.equal(found.version, "JMLR公式");
+  // The first author must also be on the first page.
+  await assert.rejects(
+    service("Someone Else").resolve(id),
+    /JMLRの公式の書誌情報を取得できませんでした/
+  );
+});
