@@ -15,6 +15,8 @@ const PDF_URL_PATTERNS = [
   String.raw`^https?://([^/?#]+\.)?openreview\.net/pdf.*$`,
 ];
 const PDF_URL = new RegExp(PDF_URL_PATTERNS.join("|"), "i");
+// ネットワークの規則と同じく、#以降（#page=3 など）は判定に含めない
+const isWebPdf = (url) => PDF_URL.test(url.split("#")[0]);
 const BYPASS_RULE_ID = 1000; // 「通常のビューアで開く」ときに、そのPDFだけ差し替えを止める規則
 
 // ---------- 自動切り替えの ON / OFF ----------
@@ -118,7 +120,7 @@ chrome.webNavigation.onBeforeNavigate.addListener(
 // Safariでは、Web上のPDFも同じ方式で切り替える
 if (SAFARI)
   chrome.webNavigation.onBeforeNavigate.addListener((details) => {
-    if (/^https?:/i.test(details.url) && PDF_URL.test(details.url))
+    if (/^https?:/i.test(details.url) && isWebPdf(details.url))
       return redirectNavigation(details);
   });
 
@@ -278,7 +280,9 @@ async function openOriginal(
     return { handoff };
   }
   if (SAFARI) {
-    await chrome.storage.session.set({ bypass: url });
+    // 差し替えが起きるときだけ記録する。使われずに残ると、後で同じPDFを開いたときに効いてしまう。
+    if ((await isAutoOpen()) && isWebPdf(url))
+      await chrome.storage.session.set({ bypass: url });
     onAccepted({ handoff: false });
     await chrome.tabs.update(tabId, { url });
     return;

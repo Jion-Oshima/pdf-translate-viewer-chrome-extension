@@ -1,8 +1,8 @@
-#!/bin/sh
+#!/bin/bash
 # Build the Safari Web Extension app for local use on macOS.
 # Requires Xcode. The app is ad-hoc signed, so Safari must allow unsigned
 # extensions (Settings > Developer > "Allow unsigned extensions").
-set -eu
+set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 out="$root/dist/safari"
