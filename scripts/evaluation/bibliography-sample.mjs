@@ -3,7 +3,7 @@
 // record for PLOS, which has no other official BibTeX). The arXiv ID, when the
 // paper has one, is looked up here so the evaluation can open the arXiv PDF.
 //
-//   node scripts/evaluation/bibliography-sample.mjs --output sample.json
+//   node scripts/evaluation/bibliography-sample.mjs --output sample.json [--seed N]
 //
 // The fixed seed makes the sample reproducible; the index pages can change.
 import { writeFile } from "node:fs/promises";
@@ -15,7 +15,9 @@ if (!args.includes("--output") || !output) {
   console.error("usage: bibliography-sample.mjs --output sample.json");
   process.exit(2);
 }
-const SEED = 20261202;
+const SEED = Number(
+  args.includes("--seed") ? args[args.indexOf("--seed") + 1] : 20261202
+);
 
 // Each source: index pages, how to read paper links from them, how to get the
 // official BibTeX, the venue words a correct citation must contain, and count.
