@@ -796,7 +796,8 @@ export function createCitationService({
   // DOIの登録は巻の書き方が公式と違う。DOIから会議と年を読み、会議の論文一覧で
   // 題名が完全に一致する論文の公式BibTeXに置き換える。見つからなければnull。
   async function proceedingsVenue(metadata) {
-    const title = plain(metadata?.title);
+    // Crossrefの題名には「&amp;」のような書き方のまま登録されたものがある。
+    const title = plain(decodeEntities(plain(metadata?.title)));
     if (!title) return null;
     try {
       const cvf = cvfConference(metadata.DOI);

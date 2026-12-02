@@ -988,3 +988,32 @@ test("a missing space after a colon in a PDF title is restored before searching"
     "No Task Left Behind: Isotropic Model Merging with Common and Task-Specific Subspaces"
   );
 });
+
+test("a Crossref title with an HTML entity still finds the NeurIPS paper", async () => {
+  const hash = "ea3f85a33f9ba072058e3df233cf6cca";
+  const service = createCitationService({
+    fetch: async (url) => {
+      if (url.startsWith("https://doi.org/"))
+        return new Response(
+          JSON.stringify({
+            DOI: "10.52202/079017-4120",
+            title: "SaulLM-54B &amp; SaulLM-141B: Scaling Up Domain Adaptation",
+            "container-title":
+              "Advances in Neural Information Processing Systems 37",
+            issued: { "date-parts": [[2024]] },
+          })
+        );
+      if (url === "https://proceedings.neurips.cc/paper_files/paper/2024")
+        return new Response(
+          `<a title="paper title" href="/paper_files/paper/2024/hash/${hash}-Abstract-Conference.html">SaulLM-54B &amp; SaulLM-141B: Scaling Up Domain Adaptation</a>`
+        );
+      if (url.endsWith(`${hash}-Bibtex-Conference.bib`))
+        return new Response(
+          "@inproceedings{NEURIPS2024_ea3f85a3, author = {Colombo, Pierre}, title = {SaulLM-54B \\& SaulLM-141B: Scaling Up Domain Adaptation}, booktitle = {Advances in Neural Information Processing Systems}, volume = {37}, year = {2024}}"
+        );
+      return new Response("", { status: 404 });
+    },
+  });
+  const result = await service.resolve("10.52202/079017-4120");
+  assert.equal(result.version, "NeurIPS公式（DOIから照合）");
+});
