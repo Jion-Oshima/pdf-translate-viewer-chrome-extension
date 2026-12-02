@@ -25,6 +25,33 @@ const pageItems = [
   item("Figure 1. A very large figure label in the lower half", 30, 200),
 ];
 
+test("small-caps titles split into differently sized pieces are joined", () => {
+  // ICLR: "AN IMAGE IS WORTH 16X16 WORDS:" drawn as 17.2pt capitals + 13.8pt small caps.
+  const piece = (str, size, x, y, width) => ({
+    str,
+    width,
+    transform: [size, 0, 0, size, x, y],
+  });
+  const items = [
+    piece("Published as a conference paper at ICLR 2021", 10, 108, 757, 200),
+    piece("A", 17.2, 108, 698, 12),
+    piece("N", 13.8, 120, 698, 10),
+    piece("I", 17.2, 136, 698, 6),
+    piece("MAGE IS", 13.8, 142, 698, 60),
+    piece("W", 17.2, 208, 698, 16),
+    piece("ORTH 16X16 W", 13.8, 224, 698, 100),
+    piece("ORDS", 13.8, 324, 698, 40),
+    piece(":", 17.2, 364, 698, 4),
+    piece("T", 17.2, 108, 679, 11),
+    piece("RANSFORMERS FOR IMAGE RECOGNITION AT SCALE", 13.8, 119, 679, 300),
+    piece("Alexey Dosovitskiy", 10, 108, 640, 80),
+  ];
+  assert.equal(
+    firstPageTitle(items, 792),
+    "AN IMAGE IS WORTH 16X16 WORDS: TRANSFORMERS FOR IMAGE RECOGNITION AT SCALE"
+  );
+});
+
 test("first-page title is the largest horizontal run in the upper half", () => {
   assert.equal(firstPageTitle(pageItems, 792), title);
   assert.equal(firstPageTitle([item("Short", 20, 700)], 792), null);

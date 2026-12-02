@@ -352,7 +352,7 @@ test("an unreachable venue falls back to the PDF's own identifier", async () => 
     { type: id.fallback.type, value: id.fallback.value },
     { type: "arxiv", value: "1706.03762" }
   );
-  const { service: s } = service([
+  const { service: s, calls } = service([
     ["https://api2.openreview.net/", new Response("<html>challenge</html>")],
     ["https://api.openreview.net/", new Response("blocked", { status: 403 })],
     ["https://arxiv.org/abs/", new Response("offline", { status: 503 })],
@@ -366,6 +366,20 @@ test("an unreachable venue falls back to the PDF's own identifier", async () => 
   ]);
   const result = await s.resolve(id);
   assert.equal(result.version, "arXiv版");
+  // Only OpenReview's own API gets the browser's OpenReview cookies.
+  const sent = calls.map((c) => [
+    new URL(c.url).hostname,
+    c.options.credentials,
+  ]);
+  assert.deepEqual(
+    sent.filter(([h]) => h.endsWith("openreview.net")).map(([, c]) => c),
+    ["include", "include"]
+  );
+  assert.ok(
+    sent
+      .filter(([h]) => !h.endsWith("openreview.net"))
+      .every(([, c]) => c === "omit")
+  );
   const offline = service([]);
   await assert.rejects(
     offline.service.resolve({ ...id, fallback: null }),

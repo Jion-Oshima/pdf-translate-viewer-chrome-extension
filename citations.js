@@ -68,19 +68,43 @@ const titleCandidate = (value) => {
 // 1ページ目の上半分で、いちばん大きな横書きの文字の並びを題名とみなす。
 // 回転した文字（arXivの欄外の表示など）と、小さな上付きの記号は除く。
 export function firstPageTitle(items, pageHeight, pageBottom = 0) {
-  const runs = [];
-  let run = null;
+  // 同じ行の断片をつなぐ。スモールキャップス（ICLRなど）は大きさの違う断片に分かれる。
+  const lines = [];
   for (const item of items || []) {
     const t = item?.transform;
     if (!item?.str?.trim()) continue;
-    const size =
-      Array.isArray(t) && !t[1] && !t[2] && t[0] > 0 && t[3] > 0 ? t[3] : 0;
-    const upper =
-      !pageHeight || (Array.isArray(t) && t[5] > pageBottom + pageHeight / 2);
-    if (size && upper && run && Math.abs(size - run.size) <= run.size * 0.05)
-      run.parts.push(item.str);
-    else {
-      run = size && upper ? { size, parts: [item.str] } : null;
+    const horizontal =
+      Array.isArray(t) && !t[1] && !t[2] && t[0] > 0 && t[3] > 0;
+    if (!horizontal || (pageHeight && !(t[5] > pageBottom + pageHeight / 2))) {
+      lines.push(null);
+      continue;
+    }
+    const [size, x, y] = [t[3], t[4], t[5]],
+      last = lines.at(-1);
+    if (last && Math.abs(last.y - y) <= Math.max(last.size, size) * 0.3) {
+      const gap = x - last.end > Math.max(last.size, size) * 0.2;
+      last.text +=
+        gap && !/\s$/.test(last.text) && !/^\s/.test(item.str)
+          ? " " + item.str
+          : item.str;
+      last.size = Math.max(last.size, size);
+      last.end = x + (item.width || 0);
+    } else lines.push({ text: item.str, size, y, end: x + (item.width || 0) });
+  }
+  // 同じ大きさで続く行をまとめる。
+  const runs = [];
+  let run = null;
+  for (const line of lines) {
+    if (
+      line &&
+      run &&
+      Math.abs(line.size - run.size) <= run.size * 0.05 &&
+      run.y - line.y <= line.size * 2.5
+    ) {
+      run.parts.push(line.text);
+      run.y = line.y;
+    } else {
+      run = line ? { size: line.size, y: line.y, parts: [line.text] } : null;
       if (run) runs.push(run);
     }
   }
@@ -406,12 +430,12 @@ export function createCitationService({
       );
     return cache.get(key);
   }
-  async function request(url, accept) {
+  async function request(url, accept, credentials = "omit") {
     let response;
     try {
       response = await fetcher(url, {
         headers: { Accept: accept },
-        credentials: "omit",
+        credentials,
         referrerPolicy: "no-referrer",
         signal: AbortSignal.timeout(20000),
       });
@@ -517,7 +541,13 @@ export function createCitationService({
               : url.endsWith(".bib")
                 ? "application/x-bibtex, text/plain;q=0.9, */*;q=0.5"
                 : "text/html";
-          bibtex = extractVenueBibtex(id.site, await request(url, accept));
+          // OpenReviewはボット確認がある。PDFを開いたときに通った確認の結果（Cookie）を、
+          // OpenReview自身への問い合わせにだけ付ける。ほかのサービスには付けない。
+          const credentials = id.site === "openreview" ? "include" : "omit";
+          bibtex = extractVenueBibtex(
+            id.site,
+            await request(url, accept, credentials)
+          );
           if (bibtex) break;
         } catch {
           /* 次の取得先を試す */
