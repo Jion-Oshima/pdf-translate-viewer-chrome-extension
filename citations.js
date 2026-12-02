@@ -40,7 +40,8 @@ export function citationIdentifier(value) {
   if (arxiv) return { type: "arxiv", value: baseArxiv(arxiv[1]) };
   const doi = /10\.\d{4,9}\/[^\s<>"?#]+/i.exec(text);
   if (doi) {
-    let id = doi[0].replace(/[.,;]+$/, "");
+    // A DOI in a URL query (…?id=10.x/y&type=printable) ends at the next parameter.
+    let id = doi[0].replace(/&[A-Za-z_][\w.-]*=.*$/, "").replace(/[.,;]+$/, "");
     while (
       id.endsWith(")") &&
       (id.match(/\)/g)?.length || 0) > (id.match(/\(/g)?.length || 0)

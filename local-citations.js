@@ -42,8 +42,11 @@ export function venueIdentifier(value) {
       );
   }
   if (host === "proceedings.mlr.press") {
-    const m = /^\/(v\d+)\/([^/]+?)(?:\/\2(?:-supp)?\.pdf|\.html)$/.exec(path);
-    if (m && !path.endsWith("-supp.pdf")) {
+    // /v139/radford21a/radford21a.pdf, and /v37/ioffe15.pdf in older volumes.
+    const m = /^\/(v\d+)\/([^/]+?)(?:\/\2(?:-supp)?\.pdf|\.pdf|\.html)$/.exec(
+      path
+    );
+    if (m && !/-supp\.pdf$/.test(path)) {
       const page = `${url.origin}/${m[1]}/${m[2]}.html`;
       return venue("pmlr", [page], page);
     }

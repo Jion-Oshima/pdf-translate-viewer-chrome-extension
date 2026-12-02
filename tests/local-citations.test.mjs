@@ -43,6 +43,11 @@ test("PDF URLs map to the venue's official BibTeX source", () => {
       "https://proceedings.mlr.press/v139/radford21a.html",
     ],
     [
+      "https://proceedings.mlr.press/v37/ioffe15.pdf",
+      "pmlr",
+      "https://proceedings.mlr.press/v37/ioffe15.html",
+    ],
+    [
       "https://openaccess.thecvf.com/content/CVPR2023/papers/Assran_Self-Supervised_CVPR_2023_paper.pdf",
       "cvf",
       "https://openaccess.thecvf.com/content/CVPR2023/html/Assran_Self-Supervised_CVPR_2023_paper.html",
@@ -81,6 +86,7 @@ test("PDF URLs map to the venue's official BibTeX source", () => {
   for (const url of [
     "https://arxiv.org/pdf/2301.08243",
     "https://proceedings.mlr.press/v139/radford21a/radford21a-supp.pdf",
+    "https://proceedings.mlr.press/v37/ioffe15-supp.pdf",
     "https://openaccess.thecvf.com/content/CVPR2023/supplemental/x.pdf",
     "file:///paper.pdf",
     "not a url",
