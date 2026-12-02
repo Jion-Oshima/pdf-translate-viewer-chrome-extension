@@ -128,3 +128,14 @@ node scripts/evaluation/bibliography-accuracy.mjs --run
 ```
 
 A case marked `optional` (OpenReview, which blocks scripted downloads with a bot check) is reported as SKIP when the site refuses the script. Add a case to the JSON when a new site or a reported wrong citation needs a regression check; take the expected values from the publisher's page, not from this tool's output.
+
+### Random-sample accuracy
+
+`bibliography-sample.mjs` draws a random sample of papers from the proceedings indexes (NeurIPS, PMLR, CVF, ACL Anthology, JMLR) and PLOS Computational Biology with a fixed seed, and stores each paper's official BibTeX as the ground truth (Crossref's record for PLOS). `bibliography-eval.mjs` opens every paper three ways (the venue's PDF URL, the arXiv PDF URL, and a local PDF with no URL), runs the extension's own detection and citation service, and scores title, authors, year, venue, entry type, pages, volume and DOI against the truth.
+
+```sh
+node scripts/evaluation/bibliography-sample.mjs --output sample.json --seed 20261204
+node scripts/evaluation/bibliography-eval.mjs --sample scripts/evaluation/bibliography-sample.json --output out/sample --run
+```
+
+Freeze (commit) a new sample before running anything on it, and keep fixes out of a sample that is used to check them. Results are appended to `OUT/results.jsonl`; a rerun retries only the runs that failed (network errors), and `OUT/report.md` is rewritten after every paper. The two committed samples and their results are summarized in [reports/bibliography-accuracy.md](../../reports/bibliography-accuracy.md).
