@@ -273,3 +273,58 @@ test("BibTeX export returns the same multiline text for the UI, clipboard and do
   assert.equal(await service.exported(doi, "bibtex"), text);
   assert.equal(requests, 1);
 });
+
+test("the BibTeX source link opens what the BibTeX was made from", async () => {
+  const { registeredBibtexUrl } = await import("../citations.js");
+  const { openAlexRecord } = await import("../local-citations.js");
+  assert.equal(
+    registeredBibtexUrl("10.1371/journal.pcbi.1005604", { source: "Crossref" }),
+    "https://api.crossref.org/works/10.1371/journal.pcbi.1005604/transform/application/x-bibtex"
+  );
+  assert.equal(
+    registeredBibtexUrl("10.48550/arXiv.2301.08243", {}),
+    "https://api.datacite.org/application/x-bibtex/10.48550/arXiv.2301.08243"
+  );
+  assert.equal(
+    registeredBibtexUrl("10.11517/jsaisigtwo.2020.KBS-120_01", {}),
+    "https://doi.org/10.11517/jsaisigtwo.2020.KBS-120_01"
+  );
+
+  const service = createCitationService({
+    fetch: async (url) => {
+      if (url.startsWith("https://api.openalex.org/"))
+        return new Response("{}", { status: 404 });
+      if (url.startsWith("https://arxiv.org/abs/"))
+        return new Response("<html></html>");
+      if (url.includes("10.1371"))
+        return new Response(
+          JSON.stringify({
+            DOI: "10.1371/journal.pcbi.1005604",
+            title: "Adjudicating",
+            source: "Crossref",
+          })
+        );
+      if (url.includes("10.48550"))
+        return new Response(
+          JSON.stringify({ DOI: "10.48550/arXiv.2301.08243", title: "I-JEPA" })
+        );
+      return new Response("", { status: 404 });
+    },
+  });
+  const plos = await service.resolve("10.1371/journal.pcbi.1005604");
+  assert.match(plos.sourceUrl, /^https:\/\/api\.crossref\.org\/works\//);
+  const arxiv = await service.resolve({ type: "arxiv", value: "2301.08243" });
+  assert.equal(arxiv.version, "arXiv版");
+  assert.equal(arxiv.sourceUrl, "https://arxiv.org/abs/2301.08243");
+  const local = await service.resolve({
+    type: "local",
+    record: openAlexRecord({
+      id: "https://openalex.org/W123",
+      display_name: "T",
+      publication_year: 2020,
+      authorships: [{ author: { display_name: "Ann Lee" } }],
+    }),
+    source: "https://openalex.org/W123",
+  });
+  assert.equal(local.sourceUrl, "https://openalex.org/W123");
+});

@@ -327,11 +327,13 @@ test("a venue citation links to its page and warns when the PDF title differs", 
     "https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf";
   await f.$("#citationLookup").onsubmit({ preventDefault() {} });
   assert.equal(f.calls[0].type, "venue");
-  assert.equal(f.$("#citationSource").textContent, "NeurIPS公式");
+  assert.equal(f.$("#citationSource").textContent, "取得元: NeurIPS公式");
   assert.equal(
     f.$("#citationSource").href,
     "https://proceedings.neurips.cc/x-Abstract.html"
   );
+  // Without a DOI there is no separate DOI link.
+  assert.equal(f.$("#citationDoi").hidden, true);
   // A typed identifier has no PDF title to compare against.
   assert.equal(f.$("#citationWarning").hidden, true);
 });
@@ -364,4 +366,30 @@ test("opening a venue PDF whose own title differs shows the warning", async () =
   await controller.open();
   assert.equal(f.$("#citationWarning").hidden, false);
   assert.match(f.$("#citationWarning").textContent, /一致しません/);
+});
+
+test("an official citation with a DOI links its source and its DOI separately", async () => {
+  const f = fixture("file:///unknown.pdf", {
+    resolve: async () => ({
+      title: "BERT",
+      version: "ACL Anthology公式",
+      sourceUrl: "https://aclanthology.org/N19-1423/",
+      doi: "10.18653/v1/N19-1423",
+      record: {},
+    }),
+  });
+  await f.controller.open();
+  f.$("#citationIdentifier").value = "https://aclanthology.org/N19-1423.pdf";
+  await f.$("#citationLookup").onsubmit({ preventDefault() {} });
+  assert.equal(f.$("#citationSource").textContent, "取得元: ACL Anthology公式");
+  assert.equal(
+    f.$("#citationSource").href,
+    "https://aclanthology.org/N19-1423/"
+  );
+  assert.equal(f.$("#citationDoi").hidden, false);
+  assert.equal(f.$("#citationDoi").textContent, "DOI: 10.18653/v1/N19-1423");
+  assert.equal(
+    f.$("#citationDoi").href,
+    "https://doi.org/10.18653/v1/N19-1423"
+  );
 });
