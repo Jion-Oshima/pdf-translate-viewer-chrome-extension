@@ -1,6 +1,6 @@
 # PDF翻訳ビューア
 
-論文PDFを、原文の図・数式・段組みを残しながら翻訳して読むブラウザ拡張機能です。Chrome・Edgeで使えます。
+論文PDFを、原文の図・数式・段組みを残しながら翻訳して読むブラウザ拡張機能です。Chrome・Edge・Safari（macOS）で使えます。
 
 このリポジトリは、[kobayashi-31/pdf-translate-viewer-chrome-extension](https://github.com/kobayashi-31/pdf-translate-viewer-chrome-extension) をforkし、村川卓也（[MurakawaTakuya](https://github.com/MurakawaTakuya)）が独自の変更を加えたものです。元の翻訳ビューアをベースに、Geminiの全文翻訳・途中表示、ツールバー、引用表示、原文の文字選択、元URLを維持する表示などを追加・改善しています。
 
@@ -27,6 +27,7 @@
 |---|---|---|---|
 | Google Chrome（パソコン版） | 138以降 | 138以降 | 151以降 |
 | Microsoft Edge（パソコン版） | Chromiumベースの現行版 | 148以降 | MIMEハンドラAPIが使える版のみ |
+| Safari（macOS） | 試験的。手元でビルドして使う | 非対応（Geminiを使う） | 非対応 |
 
 ローカルAIの利用可否は、ブラウザのTranslator APIと選択した言語ペアの対応状況によります。EdgeのTranslator APIはChromeと別の翻訳モデルを使うため、訳文が異なる場合があります。初回は翻訳モデルのダウンロードが必要になる場合があります。Geminiの翻訳と引用はどのブラウザでも同じです。スマートフォン版には対応していません。
 
@@ -37,6 +38,22 @@
 3. Chromeは「パッケージ化されていない拡張機能を読み込む」、Edgeは「展開して読み込み」から、`manifest.json` のあるフォルダを選びます。
 4. PDFを開きます。拡張機能を読み込んだフォルダは削除・移動しないでください。
 
+### Safari（macOS）で使う
+
+SafariではXcodeでアプリに包んで読み込みます。App Storeでの配布はしていないため、署名なしの拡張として手元で使います。
+
+1. Xcodeをインストールし、このリポジトリをcloneします。
+2. `./scripts/build-safari.sh` を実行します。`dist/safari/build/Build/Products/Release/PDFTranslateViewer.app` ができます。
+3. Safariの設定 →「詳細」で「Web開発者用の機能を表示」をONにし、設定 →「デベロッパ」で「未署名の拡張機能を許可」をONにします。この設定はSafariを終了するたびにOFFに戻ります。
+4. できたアプリを一度開き、Safariの設定 →「機能拡張」で「PDF翻訳ビューア」をONにし、Webサイトへのアクセスを許可します。
+
+Safariでの制約:
+
+- ローカルAI（Translator API）がないため、翻訳はGeminiだけです。自動翻訳はOFFにしておくと、開くたびの未対応の表示を避けられます。
+- 元のPDF URLは維持せず、`safari-web-extension://…/viewer.html?file=…` 形式で開きます。自動表示の対象は、URLが `.pdf` で終わるPDFと、arXiv・OpenReviewのPDFです。それ以外は拡張アイコンの「このPDFを翻訳ビューアで開く」を使います。
+- 「通常のビューアで開く」はSafari標準のPDF表示になります。Google Scholar PDF ReaderはSafariにありません。
+- ローカルの `file://` のPDFは自動では開きません。
+
 ### インストール済みの拡張機能を更新する
 
 1. 最新のReleaseから配布用ZIPをダウンロードして展開します。
@@ -44,7 +61,7 @@
 3. `chrome://extensions`（Edgeは `edge://extensions`）で「PDF翻訳ビューア」の再読み込み（丸い矢印）を押します。
 4. PDFの元URLを開き直します。タブ内の翻訳結果は引き継がれません。
 
-開発用にcloneしたフォルダから読み込んでいる場合は、ZIPの上書きではなく、そのフォルダのコードを更新してから手順3・4を行ってください。
+開発用にcloneしたフォルダから読み込んでいる場合は、ZIPの上書きではなく、そのフォルダのコードを更新してから手順3・4を行ってください。Safariは、コードを更新してから `./scripts/build-safari.sh` を実行し直し、できたアプリを一度開きます。
 
 **PDFタブの更新だけでは、新しいmanifestやバックグラウンド処理は反映されません。** 既に開いている `viewer.html?file=...` のタブは自動移行しません。
 
