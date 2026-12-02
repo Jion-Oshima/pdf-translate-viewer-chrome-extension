@@ -127,7 +127,8 @@ export function firstPageTitle(items, pageHeight, pageBottom = 0) {
 async function pdfIdentifier(pdf) {
   const titles = [];
   let id = null,
-    context = "";
+    context = "",
+    pageDois = [];
   try {
     const { info = {}, metadata } = await pdf.getMetadata();
     for (const value of [
@@ -150,11 +151,22 @@ async function pdfIdentifier(pdf) {
     context = content.items.map((item) => item.str).join(" ");
     // 本文中の任意の数字をDOIとみなさず、明示された識別子だけを見る。
     id ||= citationIdentifier(
-      new RegExp(`arxiv:\\s*(${ARXIV_ID})`, "i").exec(context)?.[0] ||
-        /(?:https?:\/\/(?:dx\.)?doi\.org\/|\bdoi:\s*)10\.\d{4,9}\/[^\s<>]+/i.exec(
-          context
-        )?.[0]
+      new RegExp(`arxiv:\\s*(${ARXIV_ID})`, "i").exec(context)?.[0]
     );
+    // 返信や訂正の記事は、元の論文のDOIも1ページ目に載せる。違うDOIが
+    // 複数あれば、どれがこのPDFのものか決められないので題名で照合する。
+    pageDois = [
+      ...new Set(
+        [
+          ...context.matchAll(
+            /(?:https?:\/\/(?:dx\.)?doi\.org\/|\bdoi:\s*)10\.\d{4,9}\/[^\s<>]+/gi
+          ),
+        ]
+          .map((m) => citationIdentifier(m[0]))
+          .filter((d) => d?.type === "doi")
+          .map((d) => d.value.toLowerCase())
+      ),
+    ];
     const height = page.view?.[3] - page.view?.[1];
     titles.push(
       firstPageTitle(
@@ -169,8 +181,12 @@ async function pdfIdentifier(pdf) {
   // 識別子がなければ、題名で公開の書誌データベースを照合する。
   // 1ページ目の文字は著者の確認にだけ使い、外部へは送らない。
   const byTitle = titleIdentifier(titles, context);
+  const pageDoi =
+    pageDois.length === 1 || (pageDois.length && !byTitle)
+      ? { type: "doi", value: pageDois[0] }
+      : null;
   return {
-    id: id || byTitle,
+    id: id || pageDoi || byTitle,
     titles: byTitle?.titles || [],
     jmlrVolume: jmlrVolume(context.slice(0, 3000)),
   };
@@ -207,7 +223,9 @@ export function titlesAgree(title, pdfTitles = []) {
     pdfTitles.some((t) => {
       const b = normalized(decodeEntities(String(t || "")));
       const [short, long] = a.length < b.length ? [a, b] : [b, a];
-      return short === long || (short.length >= 20 && long.includes(short));
+      // 後ろに副題が付いただけなら同じ論文。「Reply to」「Correction:」のように
+      // 前に語が付くものは、その論文についての別の記事なので一致としない。
+      return short === long || (short.length >= 20 && long.startsWith(short));
     })
   );
 }

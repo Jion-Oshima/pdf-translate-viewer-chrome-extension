@@ -420,6 +420,48 @@ test("citations whose title differs from the PDF are flagged", () => {
   assert.equal(titlesAgree(t, [t.toUpperCase()]), true);
   assert.equal(titlesAgree(t + " (Extended)", [t]), true);
   assert.equal(titlesAgree("Attention Is All You Need", [t]), false);
+  // A reply or correction names the original paper after a prefix.
+  const original = "Ten Simple Rules for Getting Published";
+  assert.equal(titlesAgree(original, [`Reply to “${original}”`]), false);
+  assert.equal(titlesAgree(`Correction: ${original}`, [original]), false);
+});
+
+test("a first page citing another paper's DOI is matched by its title instead", async () => {
+  const page = (text) => ({
+    getMetadata: async () => ({ info: {} }),
+    getPage: async () => ({
+      view: [0, 0, 612, 792],
+      getTextContent: async () => ({
+        items: [
+          {
+            str: "Reply to “Ten Simple Rules for Getting Published”",
+            transform: [18, 0, 0, 18, 72, 700],
+            width: 400,
+            height: 18,
+          },
+          { str: "Eric Grosch", transform: [10, 0, 0, 10, 72, 660] },
+          { str: text, transform: [9, 0, 0, 9, 72, 400] },
+        ],
+      }),
+    }),
+  });
+  const reply = await detectCitationIdentifier(
+    "",
+    page(
+      "In “Ten simple rules” (doi:10.1371/journal.pcbi.0010057) ... Citation: doi:10.1371/journal.pcbi.0030190"
+    )
+  );
+  assert.equal(reply.type, "title");
+  const single = await detectCitationIdentifier(
+    "",
+    page(
+      "Citation: doi:10.1371/journal.pcbi.0030190 and again doi:10.1371/JOURNAL.PCBI.0030190"
+    )
+  );
+  assert.deepEqual(
+    [single.type, single.value],
+    ["doi", "10.1371/journal.pcbi.0030190"]
+  );
 });
 
 test("review fixes: math, URLs, et al., particles, suffixes, attachments, anonymous", async () => {
