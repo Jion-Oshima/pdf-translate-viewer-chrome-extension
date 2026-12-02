@@ -1,6 +1,7 @@
 // 開いたときの自動翻訳とGemini APIの設定
 import { createGeminiTranslator, DEFAULT_MODEL } from "./gemini.js";
 import { dismissOnOutsideClick } from "./dialog.js";
+import { showVersion } from "./app-version.js";
 
 const DEFAULTS = {
   autoTranslate: true,
@@ -53,6 +54,7 @@ export function openSettings(current) {
     if (message !== undefined) testOut.textContent = message;
   }
   stopTest();
+  showVersion($("#appVersion"));
 
   autoInput.checked = current.autoTranslate !== false;
   keyInput.value = current.geminiKey;
