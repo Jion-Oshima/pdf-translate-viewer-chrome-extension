@@ -132,7 +132,7 @@ function updateStartButton() {
     button.title = active
       ? `${label}の翻訳を中断`
       : engine === "chrome"
-        ? "ローカルAIで翻訳。Chrome内蔵AIを使い、文章は外部に送られません。"
+        ? "ローカルAIで翻訳。ブラウザ内蔵AIを使い、文章は外部に送られません。"
         : "Geminiで翻訳。PDF全文をGoogleへ送信します。APIキーが必要です。";
   }
 }
@@ -1591,10 +1591,12 @@ async function start(engine = state.engine) {
   }
 }
 
-// Chrome内蔵の Translator API（1段落ずつ順に訳す）
+// ブラウザ内蔵の Translator API（1段落ずつ順に訳す。Chrome・Edge）
 async function createChromeTranslator(sourceLanguage, targetLanguage, signal) {
   if (!("Translator" in self)) {
-    setStatus("このChromeはTranslator API未対応です（Chrome 138以降が必要）");
+    setStatus(
+      "このブラウザはローカルAI（Translator API）に未対応です。Chrome 138以降かEdge 148以降で使えます。Geminiは利用できます"
+    );
     return null;
   }
   try {
