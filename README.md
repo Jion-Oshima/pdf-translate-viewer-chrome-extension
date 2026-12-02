@@ -185,13 +185,13 @@ Geminiの検証済みの訳はタブ内にモデル・言語ペアとともに�
 
 引用は、次の順で取得します。
 
-1. **会議の論文集の公式BibTeX**: NeurIPS・PMLR（ICMLなど）・CVF（CVPR・ICCVなど）・ACL Anthology・OpenReview（ICLRなど）のPDFは、PDFのURLから論文のページを特定し、会議が配っている公式のBibTeXをそのまま使います（PMLRの長い要旨の項目だけを外します）。取得元は「NeurIPS公式」などと表示します。MLA・APA・ISO 690とRISは、公式BibTeXにDOIがあればDOIの登録情報から、なければ公式BibTeXの項目から作ります。OpenReviewはボット対策で取得できない場合があり、そのときは2以降に戻ります。
+1. **会議の論文集の公式BibTeX**: NeurIPS・PMLR（ICMLなど）・CVF（CVPR・ICCVなど）・ACL Anthology・OpenReview（ICLRなど）のPDFは、PDFのURLから論文のページを特定し、会議が配っている公式のBibTeXをそのまま使います（PMLRの長い要旨の項目だけを外します）。取得元は「NeurIPS公式」などと表示します。MLA・APA・ISO 690とRISは、公式BibTeXにDOIがあればDOIの登録情報から、なければ公式BibTeXの項目から作ります。OpenReviewはボット対策があるため、PDFを開いたときにブラウザが通った確認の結果（Cookie）を、OpenReview自身への問い合わせにだけ付けます。それでも取得できない場合は2以降に戻ります。
 2. **DOI・arXiv ID**: PDFのURL・メタデータ・先頭ページにあるDOI／arXiv IDから、DOIの登録情報を取得します。arXivの出版版は、タイトルと先頭著者が一致する候補が1件だけの場合に使用し、それ以外はarXiv版を使います。
 3. **題名から照合**: 識別子が見つからないPDFは、PDFのメタデータの題名か、先頭ページで最も大きな文字の題名を使い、Crossref、arXiv（DataCite）、OpenAlexの順に題名で検索します。題名が完全に一致し（大文字・記号・空白は無視）、先頭著者の姓が先頭ページにあり、候補が1件に絞れたときだけ採用します。取得元には「題名から照合」と表示します。DOIもarXiv版もない論文（JMLRなど）は、OpenAlexの書誌情報からBibTeXなどを作り、取得元に「OpenAlexから作成（要確認）」と表示します。OpenAlexはAPIキーなしで使い、同じIPアドレスからの1日の利用量に上限があります。
 
 取得した書誌情報の題名がPDF自体の題名と一致しない場合は、「PDFの題名と一致しません」と表示します。取得元を確認でき、DOI・arXiv ID・論文集のURL・題名の手動指定も可能です。「Google Scholarで確認」はタイトルの検索結果を開きます。Scholarの表示と引用スタイルや書誌データが異なる場合があります。
 
-URLからarXiv／DOIや論文集を特定できる公開PDFは、読み込み後に書誌情報と3形式を先読みします。先読みが完了する前に押すと残りの取得を待ちます。ローカルファイルや識別できないURLは引用ボタンを押してから照会します。ローカルの `file://` のPDFは、読み取った題名を入力欄に表示し、「取得」を押したときだけ送ります。照会に送るのは識別子・論文のページのURL・題名だけで、PDF本文・Cookie・Gemini APIキーは送らず、Geminiのquotaも使いません。著者の確認に使う先頭ページの文字も送りません。取得済みの書式は同じタブ内で再利用します。
+URLからarXiv／DOIや論文集を特定できる公開PDFは、読み込み後に書誌情報と3形式を先読みします。先読みが完了する前に押すと残りの取得を待ちます。ローカルファイルや識別できないURLは引用ボタンを押してから照会します。ローカルの `file://` のPDFは、読み取った題名を入力欄に表示し、「取得」を押したときだけ送ります。照会に送るのは識別子・論文のページのURL・題名だけで、PDF本文・Gemini APIキーは送らず（Cookieは上のOpenReviewへの問い合わせだけに付けます）、Geminiのquotaも使いません。著者の確認に使う先頭ページの文字も送りません。取得済みの書式は同じタブ内で再利用します。
 
 引用の正しさは、オフラインのテスト（各会議の公式BibTeXの実物を使う）と、実際のサービスに問い合わせて正解と比べる [scripts/evaluation/bibliography-accuracy.mjs](scripts/evaluation/bibliography-accuracy.mjs) で確認しています。
 
