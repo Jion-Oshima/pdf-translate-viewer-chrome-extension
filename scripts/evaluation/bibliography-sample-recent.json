@@ -1,0 +1,846 @@
+{
+ "seed": 20261204,
+ "createdAt": "2026-12-02T12:27:39.364Z",
+ "papers": [
+  {
+   "id": "NeurIPS 2024 #1",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2024",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2024/file/93397b489222f1e66a862f795fc32b96-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2024/file/93397b489222f1e66a862f795fc32b96-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2024_93397b48,\n author = {Fischer, Tobias and Kulhanek, Jonas and Rota Bul\\`{o}, Samuel and Porzi, Lorenzo and Pollefeys, Marc and Kontschieder, Peter},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/079017-2558},\n editor = {A. Globerson and L. Mackey and D. Belgrave and A. Fan and U. Paquet and J. Tomczak and C. Zhang},\n pages = {80466--80494},\n publisher = {Curran Associates, Inc.},\n title = {Dynamic 3D Gaussian Fields for Urban Areas},\n url = {https://proceedings.neurips.cc/paper_files/paper/2024/file/93397b489222f1e66a862f795fc32b96-Paper-Conference.pdf},\n volume = {37},\n year = {2024}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "NeurIPS 2024 #2",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2024",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2024/file/4cf53c9fa86318d37bbeadac59c1a34d-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2024/file/4cf53c9fa86318d37bbeadac59c1a34d-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2024_4cf53c9f,\n author = {Le, Cuong and Johansson, Viktor and Kok, Manon and Wandt, Bastian},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/079017-1382},\n editor = {A. Globerson and L. Mackey and D. Belgrave and A. Fan and U. Paquet and J. Tomczak and C. Zhang},\n pages = {43609--43631},\n publisher = {Curran Associates, Inc.},\n title = {Optimal-state Dynamics Estimation for Physics-based Human Motion Capture from Videos},\n url = {https://proceedings.neurips.cc/paper_files/paper/2024/file/4cf53c9fa86318d37bbeadac59c1a34d-Paper-Conference.pdf},\n volume = {37},\n year = {2024}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "NeurIPS 2024 #3",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2024",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2024/file/4a3a96231b8240f11483afd196227278-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2024/file/4a3a96231b8240f11483afd196227278-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2024_4a3a9623,\n author = {Choudhuri, Anwesa and Chowdhary, Girish and Schwing, Alexander G.},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/079017-1331},\n editor = {A. Globerson and L. Mackey and D. Belgrave and A. Fan and U. Paquet and J. Tomczak and C. Zhang},\n pages = {42071--42096},\n publisher = {Curran Associates, Inc.},\n title = {OW-VISCapTor: Abstractors for Open-World Video Instance Segmentation and Captioning},\n url = {https://proceedings.neurips.cc/paper_files/paper/2024/file/4a3a96231b8240f11483afd196227278-Paper-Conference.pdf},\n volume = {37},\n year = {2024}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2404.03657"
+  },
+  {
+   "id": "NeurIPS 2024 #4",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2024",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2024/file/15ba84c1e19b0eb75f96922f5da0a021-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2024/file/15ba84c1e19b0eb75f96922f5da0a021-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2024_15ba84c1,\n author = {Kim, Jaehee and Lee, Yukyung and Kang, Pilsung},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/079017-0375},\n editor = {A. Globerson and L. Mackey and D. Belgrave and A. Fan and U. Paquet and J. Tomczak and C. Zhang},\n pages = {11765--11788},\n publisher = {Curran Associates, Inc.},\n title = {A Gradient Accumulation Method for Dense Retriever under Memory Constraint},\n url = {https://proceedings.neurips.cc/paper_files/paper/2024/file/15ba84c1e19b0eb75f96922f5da0a021-Paper-Conference.pdf},\n volume = {37},\n year = {2024}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2406.12356"
+  },
+  {
+   "id": "NeurIPS 2024 #5",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2024",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2024/file/fa7f64b45970e6a7f8824781e7e01501-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2024/file/fa7f64b45970e6a7f8824781e7e01501-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2024_fa7f64b4,\n author = {Wang, XuDong and Yang, Jingfeng and Darrell, Trevor},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/079017-4401},\n editor = {A. Globerson and L. Mackey and D. Belgrave and A. Fan and U. Paquet and J. Tomczak and C. Zhang},\n pages = {138731--138755},\n publisher = {Curran Associates, Inc.},\n title = {Segment Anything without Supervision},\n url = {https://proceedings.neurips.cc/paper_files/paper/2024/file/fa7f64b45970e6a7f8824781e7e01501-Paper-Conference.pdf},\n volume = {37},\n year = {2024}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2406.20081"
+  },
+  {
+   "id": "NeurIPS 2024 #6",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2024",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2024/file/a2e707354da36956945dbb288efe82b3-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2024/file/a2e707354da36956945dbb288efe82b3-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2024_a2e70735,\n author = {Zhang, Raymond and Combes, Richard},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/079017-2839},\n editor = {A. Globerson and L. Mackey and D. Belgrave and A. Fan and U. Paquet and J. Tomczak and C. Zhang},\n pages = {89437--89467},\n publisher = {Curran Associates, Inc.},\n title = {Thompson Sampling For Combinatorial Bandits: Polynomial Regret and Mismatched Sampling Paradox},\n url = {https://proceedings.neurips.cc/paper_files/paper/2024/file/a2e707354da36956945dbb288efe82b3-Paper-Conference.pdf},\n volume = {37},\n year = {2024}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2410.05441"
+  },
+  {
+   "id": "NeurIPS 2024 #7",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2024",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2024/file/96189e90e599ccc43f00434ff3ed0312-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2024/file/96189e90e599ccc43f00434ff3ed0312-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2024_96189e90,\n author = {Huang, Kaichen and Wan, Shenghua and Shao, Minghao and Sun, Hai-Hang and Gan, Le and Feng, Shuai and Zhan, De-Chuan},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/079017-2618},\n editor = {A. Globerson and L. Mackey and D. Belgrave and A. Fan and U. Paquet and J. Tomczak and C. Zhang},\n pages = {82350--82374},\n publisher = {Curran Associates, Inc.},\n title = {Leveraging Separated World Model for Exploration in Visually Distracted Environments},\n url = {https://proceedings.neurips.cc/paper_files/paper/2024/file/96189e90e599ccc43f00434ff3ed0312-Paper-Conference.pdf},\n volume = {37},\n year = {2024}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "NeurIPS 2024 #8",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2024",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2024/file/ea3f85a33f9ba072058e3df233cf6cca-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2024/file/ea3f85a33f9ba072058e3df233cf6cca-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2024_ea3f85a3,\n author = {Colombo, Pierre and Pires, Telmo and Boudiaf, Malik and Melo, Rui and Culver, Dominic and Malaboeuf, Etienne and Hautreux, Gabriel and Charpentier, Johanne and Desa, Michael},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/079017-4120},\n editor = {A. Globerson and L. Mackey and D. Belgrave and A. Fan and U. Paquet and J. Tomczak and C. Zhang},\n pages = {129672--129695},\n publisher = {Curran Associates, Inc.},\n title = {SaulLM-54B \\&amp; SaulLM-141B: Scaling Up Domain Adaptation for the Legal Domain},\n url = {https://proceedings.neurips.cc/paper_files/paper/2024/file/ea3f85a33f9ba072058e3df233cf6cca-Paper-Conference.pdf},\n volume = {37},\n year = {2024}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2407.19584"
+  },
+  {
+   "id": "NeurIPS 2024 #9",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2024",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2024/file/b0e89a49af1fb2ebea69bfc39df0be4a-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2024/file/b0e89a49af1fb2ebea69bfc39df0be4a-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2024_b0e89a49,\n author = {Sayar, Erdi and Iacca, Giovanni and Oguz, Ozgur S. and Knoll, Alois},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/079017-3096},\n editor = {A. Globerson and L. Mackey and D. Belgrave and A. Fan and U. Paquet and J. Tomczak and C. Zhang},\n pages = {97587--97617},\n publisher = {Curran Associates, Inc.},\n title = {Diffusion-based Curriculum Reinforcement Learning},\n url = {https://proceedings.neurips.cc/paper_files/paper/2024/file/b0e89a49af1fb2ebea69bfc39df0be4a-Paper-Conference.pdf},\n volume = {37},\n year = {2024}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "NeurIPS 2024 #10",
+   "venue": "NeurIPS",
+   "label": "NeurIPS 2024",
+   "pdf": "https://proceedings.neurips.cc/paper_files/paper/2024/file/a4e683f0ce6b91e7fbdae9d32642d88f-Paper-Conference.pdf",
+   "truthUrl": "https://proceedings.neurips.cc/paper_files/paper/2024/file/a4e683f0ce6b91e7fbdae9d32642d88f-Bibtex-Conference.bib",
+   "truthBibtex": "@inproceedings{NEURIPS2024_a4e683f0,\n author = {Yang, Yue and Gandhi, Mona and Wang, Yufei and Wu, Yifan and Yao, Michael S. and Callison-Burch, Chris and Gee, James C. and Yatskar, Mark},\n booktitle = {Advances in Neural Information Processing Systems},\n doi = {10.52202/079017-2879},\n editor = {A. Globerson and L. Mackey and D. Belgrave and A. Fan and U. Paquet and J. Tomczak and C. Zhang},\n pages = {90683--90713},\n publisher = {Curran Associates, Inc.},\n title = {A Textbook Remedy for Domain Shifts: Knowledge Priors for Medical Image Analysis},\n url = {https://proceedings.neurips.cc/paper_files/paper/2024/file/a4e683f0ce6b91e7fbdae9d32642d88f-Paper-Conference.pdf},\n volume = {37},\n year = {2024}\n}",
+   "keywords": [
+    "neural information processing systems"
+   ],
+   "arxiv": "2405.14839"
+  },
+  {
+   "id": "ICML 2024 (PMLR v235) #1",
+   "venue": "ICML",
+   "label": "ICML 2024 (PMLR v235)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v235/main/assets/behrouz24a/behrouz24a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v235/behrouz24a.html",
+   "truthBibtex": "@InProceedings{pmlr-v235-behrouz24a,\n  title = \t {Unsupervised Representation Learning of Brain Activity via Bridging Voxel Activity and Functional Connectivity},\n  author =       {Behrouz, Ali and Delavari, Parsa and Hashemi, Farnoosh},\n  booktitle = \t {Proceedings of the 41st International Conference on Machine Learning},\n  pages = \t {3347--3381},\n  year = \t {2024},\n  editor = \t {Salakhutdinov, Ruslan and Kolter, Zico and Heller, Katherine and Weller, Adrian and Oliver, Nuria and Scarlett, Jonathan and Berkenkamp, Felix},\n  volume = \t {235},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {21--27 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v235/main/assets/behrouz24a/behrouz24a.pdf},\n  url = \t {https://proceedings.mlr.press/v235/behrouz24a.html},\n  abstract = \t {Effective brain representation learning is a key step toward the understanding of cognitive processes and diagnosis of neurological diseases/disorders. Existing studies have focused on either (1) voxel-level activity, where only a single weight relating the voxel activity to the task (i.e., aggregation of voxel activity over a time window) is considered, missing their temporal dynamics, or (2) functional connectivity of the brain in the level of region of interests, missing voxel-level activities. We bridge this gap and design BrainMixer, an unsupervised learning framework that effectively utilizes both functional connectivity and associated time series of voxels to learn voxel-level representation in an unsupervised manner. BrainMixer employs two simple yet effective MLP-based encoders to simultaneously learn the dynamics of voxel-level signals and their functional correlations. To encode voxel activity, BrainMixer fuses information across both time and voxel dimensions via a dynamic attention mechanism. To learn the structure of the functional connectivity, BrainMixer presents a temporal graph patching and encodes each patch by combining its nodes’ features via a new adaptive temporal pooling. Our experiments show that BrainMixer attains outstanding performance and outperforms 14 baselines in different downstream tasks and setups.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ICML 2024 (PMLR v235) #2",
+   "venue": "ICML",
+   "label": "ICML 2024 (PMLR v235)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v235/main/assets/yang24y/yang24y.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v235/yang24y.html",
+   "truthBibtex": "@InProceedings{pmlr-v235-yang24y,\n  title = \t {Explain Temporal Black-Box Models via Functional Decomposition},\n  author =       {Yang, Linxiao and Tong, Yunze and Gu, Xinyue and Sun, Liang},\n  booktitle = \t {Proceedings of the 41st International Conference on Machine Learning},\n  pages = \t {56448--56464},\n  year = \t {2024},\n  editor = \t {Salakhutdinov, Ruslan and Kolter, Zico and Heller, Katherine and Weller, Adrian and Oliver, Nuria and Scarlett, Jonathan and Berkenkamp, Felix},\n  volume = \t {235},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {21--27 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v235/main/assets/yang24y/yang24y.pdf},\n  url = \t {https://proceedings.mlr.press/v235/yang24y.html},\n  abstract = \t {How to explain temporal models is a significant challenge due to the inherent characteristics of time series data, notably the strong temporal dependencies and interactions between observations. Unlike ordinary tabular data, data at different time steps in time series usually interact dynamically, forming influential patterns that shape the model’s predictions, rather than only acting in isolation. Existing explanatory approaches for time series often overlook these crucial temporal interactions by treating time steps as separate entities, leading to a superficial understanding of model behavior. To address this challenge, we introduce FDTempExplainer, an innovative model-agnostic explanation method based on functional decomposition, tailored to unravel the complex interplay within black-box time series models. Our approach disentangles the individual contributions from each time step, as well as the aggregated influence of their interactions, in a rigorous framework. FDTempExplainer accurately measures the strength of interactions, yielding insights that surpass those from baseline models. We demonstrate the effectiveness of our approach in a wide range of time series applications, including anomaly detection, classification, and forecasting, showing its superior performance to the state-of-the-art algorithms.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ICML 2024 (PMLR v235) #3",
+   "venue": "ICML",
+   "label": "ICML 2024 (PMLR v235)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v235/main/assets/gong24b/gong24b.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v235/gong24b.html",
+   "truthBibtex": "@InProceedings{pmlr-v235-gong24b,\n  title = \t {Does Label Smoothing Help Deep Partial Label Learning?},\n  author =       {Gong, Xiuwen and Bisht, Nitin and Xu, Guandong},\n  booktitle = \t {Proceedings of the 41st International Conference on Machine Learning},\n  pages = \t {15823--15838},\n  year = \t {2024},\n  editor = \t {Salakhutdinov, Ruslan and Kolter, Zico and Heller, Katherine and Weller, Adrian and Oliver, Nuria and Scarlett, Jonathan and Berkenkamp, Felix},\n  volume = \t {235},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {21--27 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v235/main/assets/gong24b/gong24b.pdf},\n  url = \t {https://proceedings.mlr.press/v235/gong24b.html},\n  abstract = \t {Although deep partial label learning (deep PLL) classifiers have shown their competitive performance, they are heavily influenced by the noisy false-positive labels leading to poorer performance as the training progresses. Meanwhile, existing deep PLL research lacks theoretical guarantee on the analysis of correlation between label noise (or ambiguity degree) and classification performance. This paper addresses the above limitations with label smoothing (LS) from both theoretical and empirical aspects. In theory, we prove lower and upper bounds of the expected risk to show that label smoothing can help deep PLL. We further derive the optimal smoothing rate to investigate the conditions, i.e., when label smoothing benefits deep PLL. In practice, we design a benchmark solution and a novel optimization algorithm called Label Smoothing-based Partial Label Learning (LS-PLL). Extensive experimental results on benchmark PLL datasets and various deep architectures validate that label smoothing does help deep PLL in improving classification performance and learning distinguishable representations, and the best results can be achieved when the empirical smoothing rate approximately approaches the optimal smoothing rate in theoretical findings. Code is publicly available at https://github.com/kalpiree/LS-PLL.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ICML 2024 (PMLR v235) #4",
+   "venue": "ICML",
+   "label": "ICML 2024 (PMLR v235)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v235/main/assets/zhang24bk/zhang24bk.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v235/zhang24bk.html",
+   "truthBibtex": "@InProceedings{pmlr-v235-zhang24bk,\n  title = \t {Interpreting and Improving Large Language Models in Arithmetic Calculation},\n  author =       {Zhang, Wei and Wan, Chaoqun and Zhang, Yonggang and Cheung, Yiu-Ming and Tian, Xinmei and Shen, Xu and Ye, Jieping},\n  booktitle = \t {Proceedings of the 41st International Conference on Machine Learning},\n  pages = \t {59932--59950},\n  year = \t {2024},\n  editor = \t {Salakhutdinov, Ruslan and Kolter, Zico and Heller, Katherine and Weller, Adrian and Oliver, Nuria and Scarlett, Jonathan and Berkenkamp, Felix},\n  volume = \t {235},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {21--27 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v235/main/assets/zhang24bk/zhang24bk.pdf},\n  url = \t {https://proceedings.mlr.press/v235/zhang24bk.html},\n  abstract = \t {Large language models (LLMs) have demonstrated remarkable potential across numerous applications and have shown an emergent ability to tackle complex reasoning tasks, such as mathematical computations. However, even for the simplest arithmetic calculations, the intrinsic mechanisms behind LLMs remains mysterious, making it challenging to ensure reliability. In this work, we delve into uncovering a specific mechanism by which LLMs execute calculations. Through comprehensive experiments, we find that LLMs frequently involve a small fraction ($<$5%) of attention heads, which play a pivotal role in focusing on operands and operators during calculation processes. Subsequently, the information from these operands is processed through multi-layer perceptrons (MLPs), progressively leading to the final solution. These pivotal heads/MLPs, though identified on a specific dataset, exhibit transferability across different datasets and even distinct tasks. This insight prompted us to investigate the potential benefits of selectively fine-tuning these essential heads/MLPs to boost the LLMs’ computational performance. We empirically find that such precise tuning can yield notable enhancements on mathematical prowess, without compromising the performance on non-mathematical tasks. Our work serves as a preliminary exploration into the arithmetic calculation abilities inherent in LLMs, laying a solid foundation to reveal more intricate mathematical tasks.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2409.01659"
+  },
+  {
+   "id": "ICML 2024 (PMLR v235) #5",
+   "venue": "ICML",
+   "label": "ICML 2024 (PMLR v235)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v235/main/assets/zheng24g/zheng24g.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v235/zheng24g.html",
+   "truthBibtex": "@InProceedings{pmlr-v235-zheng24g,\n  title = \t {Premier-{TACO} is a Few-Shot Policy Learner: Pretraining Multitask Representation via Temporal Action-Driven Contrastive Loss},\n  author =       {Zheng, Ruijie and Liang, Yongyuan and Wang, Xiyao and Ma, Shuang and Daum\\'{e} Iii, Hal and Xu, Huazhe and Langford, John and Palanisamy, Praveen and Basu, Kalyan Shankar and Huang, Furong},\n  booktitle = \t {Proceedings of the 41st International Conference on Machine Learning},\n  pages = \t {61413--61431},\n  year = \t {2024},\n  editor = \t {Salakhutdinov, Ruslan and Kolter, Zico and Heller, Katherine and Weller, Adrian and Oliver, Nuria and Scarlett, Jonathan and Berkenkamp, Felix},\n  volume = \t {235},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {21--27 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v235/main/assets/zheng24g/zheng24g.pdf},\n  url = \t {https://proceedings.mlr.press/v235/zheng24g.html},\n  abstract = \t {We present Premier-TACO, a multitask feature representation learning approach designed to improve few-shot policy learning efficiency in sequential decision-making tasks. Premier-TACO leverages a subset of multitask offline datasets for pretraining a general feature representation, which captures critical environmental dynamics and is fine-tuned using minimal expert demonstrations. It advances the temporal action contrastive learning (TACO) objective, known for state-of-the-art results in visual control tasks, by incorporating a novel negative example sampling strategy. This strategy is crucial in significantly boosting TACO’s computational efficiency, making large-scale multitask offline pretraining feasible. Our extensive empirical evaluation in a diverse set of continuous control benchmarks including Deepmind Control Suite, MetaWorld, and LIBERO demonstrate Premier-TACO’s effective- ness in pretraining visual representations, significantly enhancing few-shot imitation learning of novel tasks.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2402.06187"
+  },
+  {
+   "id": "ICML 2024 (PMLR v235) #6",
+   "venue": "ICML",
+   "label": "ICML 2024 (PMLR v235)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v235/main/assets/clavier24a/clavier24a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v235/clavier24a.html",
+   "truthBibtex": "@InProceedings{pmlr-v235-clavier24a,\n  title = \t {$\\mathtt{VITS}$ : Variational Inference Thompson Sampling for contextual bandits},\n  author =       {Clavier, Pierre and Huix, Tom and Oliviero Durmus, Alain},\n  booktitle = \t {Proceedings of the 41st International Conference on Machine Learning},\n  pages = \t {9033--9075},\n  year = \t {2024},\n  editor = \t {Salakhutdinov, Ruslan and Kolter, Zico and Heller, Katherine and Weller, Adrian and Oliver, Nuria and Scarlett, Jonathan and Berkenkamp, Felix},\n  volume = \t {235},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {21--27 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v235/main/assets/clavier24a/clavier24a.pdf},\n  url = \t {https://proceedings.mlr.press/v235/clavier24a.html},\n  abstract = \t {In this paper, we introduce and analyze a variant of the Thompson sampling (TS) algorithm for contextual bandits. At each round, traditional TS requires samples from the current posterior distribution, which is usually intractable. To circumvent this issue, approximate inference techniques can be used and provide samples with distribution close to the posteriors. However, current approximate techniques yield to either poor estimation (Laplace approximation) or can be computationally expensive (MCMC methods, Ensemble sampling...). In this paper, we propose a new algorithm, Varational Inference TS $\\mathtt{VITS}$, based on Gaussian Variational Inference. This scheme provides powerful posterior approximations which are easy to sample from, and is computationally efficient, making it an ideal choice for TS. In addition, we show that $\\mathtt{VITS}$ achieves a sub-linear regret bound of the same order in the dimension and number of round as traditional TS for linear contextual bandit. Finally, we demonstrate experimentally the effectiveness of $\\mathtt{VITS}$ on both synthetic and real world datasets}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2307.10167"
+  },
+  {
+   "id": "ICML 2025 (PMLR v267) #1",
+   "venue": "ICML",
+   "label": "ICML 2025 (PMLR v267)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/xia25a/xia25a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v267/xia25a.html",
+   "truthBibtex": "@InProceedings{pmlr-v267-xia25a,\n  title = \t {Causal Abstraction Inference under Lossy Representations},\n  author =       {Xia, Kevin Muyuan and Bareinboim, Elias},\n  booktitle = \t {Proceedings of the 42nd International Conference on Machine Learning},\n  pages = \t {68225--68235},\n  year = \t {2025},\n  editor = \t {Singh, Aarti and Fazel, Maryam and Hsu, Daniel and Lacoste-Julien, Simon and Berkenkamp, Felix and Maharaj, Tegan and Wagstaff, Kiri and Zhu, Jerry},\n  volume = \t {267},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {13--19 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v267/main/assets/xia25a/xia25a.pdf},\n  url = \t {https://proceedings.mlr.press/v267/xia25a.html},\n  abstract = \t {The study of causal abstractions bridges two integral components of human intelligence: the ability to determine cause and effect, and the ability to interpret complex patterns into abstract concepts. Formally, causal abstraction frameworks define connections between complicated low-level causal models and simple high-level ones. One major limitation of most existing definitions is that they are not well-defined when considering lossy abstraction functions in which multiple low-level interventions can have different effects while mapping to the same high-level intervention (an assumption called the abstract invariance condition). In this paper, we introduce a new type of abstractions called projected abstractions that generalize existing definitions to accommodate lossy representations. We show how to construct a projected abstraction from the low-level model and how it translates equivalent observational, interventional, and counterfactual causal queries from low to high-level. Given that the true model is rarely available in practice we prove a new graphical criteria for identifying and estimating high-level causal queries from limited low-level data. Finally, we experimentally show the effectiveness of projected abstraction models in high-dimensional image settings.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2509.21607"
+  },
+  {
+   "id": "ICML 2025 (PMLR v267) #2",
+   "venue": "ICML",
+   "label": "ICML 2025 (PMLR v267)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/wang25z/wang25z.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v267/wang25z.html",
+   "truthBibtex": "@InProceedings{pmlr-v267-wang25z,\n  title = \t {{GTR}: A General, Multi-View, and Dynamic Framework for Trajectory Representation Learning},\n  author =       {Wang, Xiangheng and Fang, Ziquan and Huang, Chenglong and Hu, Danlei and Chen, Lu and Gao, Yunjun},\n  booktitle = \t {Proceedings of the 42nd International Conference on Machine Learning},\n  pages = \t {62825--62844},\n  year = \t {2025},\n  editor = \t {Singh, Aarti and Fazel, Maryam and Hsu, Daniel and Lacoste-Julien, Simon and Berkenkamp, Felix and Maharaj, Tegan and Wagstaff, Kiri and Zhu, Jerry},\n  volume = \t {267},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {13--19 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v267/main/assets/wang25z/wang25z.pdf},\n  url = \t {https://proceedings.mlr.press/v267/wang25z.html},\n  abstract = \t {Trajectory representation learning aims to transform raw trajectory data into compact and low-dimensional vectors that are suitable for downstream analysis. However, most existing methods adopt either a free-space view or a road-network view during the learning process, which limits their ability to capture the complex, multi-view spatiotemporal features inherent in trajectory data. Moreover, these approaches rely on task-specific model training, restricting their generalizability and effectiveness for diverse analysis tasks. To this end, we propose GTR, a general, multi-view, and dynamic Trajectory Representation framework built on a pre-train and fine-tune architecture. Specifically, GTR introduces a multi-view encoder that captures the intrinsic multi-view spatiotemporal features. Based on the pre-train and fine-tune architecture, we provide the spatio-temporal fusion pre-training with a spatio-temporal mixture of experts to dynamically combine spatial and temporal features, enabling seamless adaptation to diverse trajectory analysis tasks. Furthermore, we propose an online frozen-hot updating strategy to efficiently update the representation model, accommodating the dynamic nature of trajectory data. Extensive experiments on two real-world datasets demonstrate that GTR consistently outperforms 15 state-of-the-art methods across 6 mainstream trajectory analysis tasks. All source code and data are available at https://github.com/ZJU-DAILY/GTR.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ICML 2025 (PMLR v267) #3",
+   "venue": "ICML",
+   "label": "ICML 2025 (PMLR v267)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/goranci25a/goranci25a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v267/goranci25a.html",
+   "truthBibtex": "@InProceedings{pmlr-v267-goranci25a,\n  title = \t {Fully Dynamic {E}uclidean Bi-Chromatic Matching in Sublinear Update Time},\n  author =       {Goranci, Gramoz and Kiss, Peter and Patel, Neel and Seybold, Martin P. and Szilagyi, Eva and Zheng, Da Wei},\n  booktitle = \t {Proceedings of the 42nd International Conference on Machine Learning},\n  pages = \t {20162--20186},\n  year = \t {2025},\n  editor = \t {Singh, Aarti and Fazel, Maryam and Hsu, Daniel and Lacoste-Julien, Simon and Berkenkamp, Felix and Maharaj, Tegan and Wagstaff, Kiri and Zhu, Jerry},\n  volume = \t {267},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {13--19 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v267/main/assets/goranci25a/goranci25a.pdf},\n  url = \t {https://proceedings.mlr.press/v267/goranci25a.html},\n  abstract = \t {We consider the Euclidean bi-chromatic matching problem in the dynamic setting, where the goal is to efficiently process point insertions and deletions while maintaining a high-quality solution. Computing the minimum cost bi-chromatic matching is one of the core problems in geometric optimization that has found many applications, most notably in estimating Wasserstein distance between two distributions. In this work, we present the first fully dynamic algorithm for Euclidean bi-chromatic matching with sublinear update time. For any fixed $\\varepsilon > 0$, our algorithm achieves $O(1/\\varepsilon)$-approximation and handles updates in $O(n^{\\varepsilon})$ time. Our experiments show that our algorithm enables effective monitoring of the distributional drift in the Wasserstein distance on real and synthetic data sets, while outperforming the runtime of baseline approximations by orders of magnitudes.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2505.09010"
+  },
+  {
+   "id": "ICML 2025 (PMLR v267) #4",
+   "venue": "ICML",
+   "label": "ICML 2025 (PMLR v267)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/yadav25a/yadav25a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v267/yadav25a.html",
+   "truthBibtex": "@InProceedings{pmlr-v267-yadav25a,\n  title = \t {{E}xp{P}roof : Operationalizing Explanations for Confidential Models with {ZKP}s},\n  author =       {Yadav, Chhavi and Laufer, Evan and Boneh, Dan and Chaudhuri, Kamalika},\n  booktitle = \t {Proceedings of the 42nd International Conference on Machine Learning},\n  pages = \t {70183--70204},\n  year = \t {2025},\n  editor = \t {Singh, Aarti and Fazel, Maryam and Hsu, Daniel and Lacoste-Julien, Simon and Berkenkamp, Felix and Maharaj, Tegan and Wagstaff, Kiri and Zhu, Jerry},\n  volume = \t {267},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {13--19 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v267/main/assets/yadav25a/yadav25a.pdf},\n  url = \t {https://proceedings.mlr.press/v267/yadav25a.html},\n  abstract = \t {In principle, explanations are intended as a way to increase trust in machine learning models and are often obligated by regulations. However, many circumstances where these are demanded are adversarial in nature, meaning the involved parties have misaligned interests and are incentivized to manipulate explanations for their purpose. As a result, explainability methods fail to be operational in such settings despite the demand. In this paper, we take a step towards operationalizing explanations in adversarial scenarios with Zero-Knowledge Proofs (ZKPs), a cryptographic primitive. Specifically we explore ZKP-amenable versions of the popular explainability algorithm LIME and evaluate their performance on Neural Networks and Random Forests. Our code is publicly available at : https://github.com/emlaufer/ExpProof.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2502.03773"
+  },
+  {
+   "id": "ICML 2025 (PMLR v267) #5",
+   "venue": "ICML",
+   "label": "ICML 2025 (PMLR v267)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/marczak25a/marczak25a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v267/marczak25a.html",
+   "truthBibtex": "@InProceedings{pmlr-v267-marczak25a,\n  title = \t {No Task Left Behind: Isotropic Model Merging with Common and Task-Specific Subspaces},\n  author =       {Marczak, Daniel and Magistri, Simone and Cygert, Sebastian and Twardowski, Bart{\\l}omiej and Bagdanov, Andrew D. and Van De Weijer, Joost},\n  booktitle = \t {Proceedings of the 42nd International Conference on Machine Learning},\n  pages = \t {43177--43199},\n  year = \t {2025},\n  editor = \t {Singh, Aarti and Fazel, Maryam and Hsu, Daniel and Lacoste-Julien, Simon and Berkenkamp, Felix and Maharaj, Tegan and Wagstaff, Kiri and Zhu, Jerry},\n  volume = \t {267},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {13--19 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v267/main/assets/marczak25a/marczak25a.pdf},\n  url = \t {https://proceedings.mlr.press/v267/marczak25a.html},\n  abstract = \t {Model merging integrates the weights of multiple task-specific models into a single multi-task model. Despite recent interest in the problem, a significant performance gap between the combined and single-task models remains. In this paper, we investigate the key characteristics of task matrices – weight update matrices applied to a pre-trained model – that enable effective merging. We show that alignment between singular components of task-specific and merged matrices strongly correlates with performance improvement over the pre-trained model. Based on this, we propose an isotropic merging framework that flattens the singular value spectrum of task matrices, enhances alignment, and reduces the performance gap. Additionally, we incorporate both common and task-specific subspaces to further improve alignment and performance. Our proposed approach achieves state-of-the-art performance on vision and language tasks across various sets of tasks and model scales. This work advances the understanding of model merging dynamics, offering an effective methodology to merge models without requiring additional training.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": "2502.04959"
+  },
+  {
+   "id": "ICML 2025 (PMLR v267) #6",
+   "venue": "ICML",
+   "label": "ICML 2025 (PMLR v267)",
+   "pdf": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/bisht25a/bisht25a.pdf",
+   "truthUrl": "https://proceedings.mlr.press/v267/bisht25a.html",
+   "truthBibtex": "@InProceedings{pmlr-v267-bisht25a,\n  title = \t {{ENSUR}: Equitable and Statistically Unbiased Recommendation},\n  author =       {Bisht, Nitin and Gong, Xiuwen and Xu, Guandong},\n  booktitle = \t {Proceedings of the 42nd International Conference on Machine Learning},\n  pages = \t {4435--4454},\n  year = \t {2025},\n  editor = \t {Singh, Aarti and Fazel, Maryam and Hsu, Daniel and Lacoste-Julien, Simon and Berkenkamp, Felix and Maharaj, Tegan and Wagstaff, Kiri and Zhu, Jerry},\n  volume = \t {267},\n  series = \t {Proceedings of Machine Learning Research},\n  month = \t {13--19 Jul},\n  publisher =    {PMLR},\n  pdf = \t {https://raw.githubusercontent.com/mlresearch/v267/main/assets/bisht25a/bisht25a.pdf},\n  url = \t {https://proceedings.mlr.press/v267/bisht25a.html},\n  abstract = \t {Although Recommender Systems (RS) have been well-developed for various fields of applications, they often suffer from a crisis of platform credibility with respect to RS confidence and fairness, which may drive users away, threatening the platform’s long-term success. In recent years, some works have tried to solve these issues; however, they lack strong statistical guarantees. Therefore, there is an urgent need to solve both issues with a unifying framework with robust statistical guarantees. In this paper, we propose a novel and reliable framework called Equitable and Statistically Unbiased Recommendation (ENSUR)) to dynamically generate prediction sets for users across various groups, which are guaranteed 1) to include ground-truth items with user-predefined high confidence/probability (e.g., 90%); 2) to ensure user fairness across different groups; 3) to have minimum efficient average prediction set sizes. We further design an efficient algorithm named Guaranteed User Fairness Algorithm (GUFA) to optimize the proposed method and derive upper bounds of risk and fairness metrics to speed up the optimization process. Moreover, we provide rigorous theoretical analysis concerning risk and fairness control and minimum set size. Extensive experiments validate the effectiveness of the proposed framework, which aligns with our theoretical analysis.}\n}",
+   "keywords": [
+    "international conference on machine learning"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "CVPR 2024 (CVF) #1",
+   "venue": "CVPR",
+   "label": "CVPR 2024 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2024/papers/Hu_An_Asymmetric_Augmented_Self-Supervised_Learning_Method_for_Unsupervised_Fine-Grained_Image_CVPR_2024_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2024/html/Hu_An_Asymmetric_Augmented_Self-Supervised_Learning_Method_for_Unsupervised_Fine-Grained_Image_CVPR_2024_paper.html",
+   "truthBibtex": "@InProceedings{Hu_2024_CVPR,\n    author    = {Hu, Feiran and Zhang, Chenlin and Guo, Jiangliang and Wei, Xiu-Shen and Zhao, Lin and Xu, Anqi and Gao, Lingyan},\n    title     = {An Asymmetric Augmented Self-Supervised Learning Method for Unsupervised Fine-Grained Image Hashing},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2024},\n    pages     = {17648-17657}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "CVPR 2024 (CVF) #2",
+   "venue": "CVPR",
+   "label": "CVPR 2024 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2024/papers/Neseem_PikeLPN_Mitigating_Overlooked_Inefficiencies_of_Low-Precision_Neural_Networks_CVPR_2024_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2024/html/Neseem_PikeLPN_Mitigating_Overlooked_Inefficiencies_of_Low-Precision_Neural_Networks_CVPR_2024_paper.html",
+   "truthBibtex": "@InProceedings{Neseem_2024_CVPR,\n    author    = {Neseem, Marina and McCullough, Conor and Hsin, Randy and Leichner, Chas and Li, Shan and Chong, In Suk and Howard, Andrew and Lew, Lukasz and Reda, Sherief and Rautio, Ville-Mikko and Moro, Daniele},\n    title     = {PikeLPN: Mitigating Overlooked Inefficiencies of Low-Precision Neural Networks},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2024},\n    pages     = {15996-16005}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2404.00103"
+  },
+  {
+   "id": "CVPR 2024 (CVF) #3",
+   "venue": "CVPR",
+   "label": "CVPR 2024 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2024/papers/Wu_LAMP_Learn_A_Motion_Pattern_for_Few-Shot_Video_Generation_CVPR_2024_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2024/html/Wu_LAMP_Learn_A_Motion_Pattern_for_Few-Shot_Video_Generation_CVPR_2024_paper.html",
+   "truthBibtex": "@InProceedings{Wu_2024_CVPR,\n    author    = {Wu, Ruiqi and Chen, Liangyu and Yang, Tong and Guo, Chunle and Li, Chongyi and Zhang, Xiangyu},\n    title     = {LAMP: Learn A Motion Pattern for Few-Shot Video Generation},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2024},\n    pages     = {7089-7098}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "CVPR 2024 (CVF) #4",
+   "venue": "CVPR",
+   "label": "CVPR 2024 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2024/papers/Zhang_OOSTraj_Out-of-Sight_Trajectory_Prediction_With_Vision-Positioning_Denoising_CVPR_2024_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2024/html/Zhang_OOSTraj_Out-of-Sight_Trajectory_Prediction_With_Vision-Positioning_Denoising_CVPR_2024_paper.html",
+   "truthBibtex": "@InProceedings{Zhang_2024_CVPR,\n    author    = {Zhang, Haichao and Xu, Yi and Lu, Hongsheng and Shimizu, Takayuki and Fu, Yun},\n    title     = {OOSTraj: Out-of-Sight Trajectory Prediction With Vision-Positioning Denoising},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2024},\n    pages     = {14802-14811}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2404.02227"
+  },
+  {
+   "id": "CVPR 2024 (CVF) #5",
+   "venue": "CVPR",
+   "label": "CVPR 2024 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2024/papers/Wang_G3-LQ_Marrying_Hyperbolic_Alignment_with_Explicit_Semantic-Geometric_Modeling_for_3D_CVPR_2024_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2024/html/Wang_G3-LQ_Marrying_Hyperbolic_Alignment_with_Explicit_Semantic-Geometric_Modeling_for_3D_CVPR_2024_paper.html",
+   "truthBibtex": "@InProceedings{Wang_2024_CVPR,\n    author    = {Wang, Yuan and Li, Yali and Wang, Shengjin},\n    title     = {G{\\textasciicircum}3-LQ: Marrying Hyperbolic Alignment with Explicit Semantic-Geometric Modeling for 3D Visual Grounding},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2024},\n    pages     = {13917-13926}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "CVPR 2024 (CVF) #6",
+   "venue": "CVPR",
+   "label": "CVPR 2024 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2024/papers/Goli_Bayes_Rays_Uncertainty_Quantification_for_Neural_Radiance_Fields_CVPR_2024_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2024/html/Goli_Bayes_Rays_Uncertainty_Quantification_for_Neural_Radiance_Fields_CVPR_2024_paper.html",
+   "truthBibtex": "@InProceedings{Goli_2024_CVPR,\n    author    = {Goli, Lily and Reading, Cody and Sell\\&#x27;an, Silvia and Jacobson, Alec and Tagliasacchi, Andrea},\n    title     = {Bayes&#x27; Rays: Uncertainty Quantification for Neural Radiance Fields},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2024},\n    pages     = {20061-20070}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "CVPR 2025 (CVF) #1",
+   "venue": "CVPR",
+   "label": "CVPR 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2025/papers/Guo_Segment_Any-Quality_Images_with_Generative_Latent_Space_Enhancement_CVPR_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2025/html/Guo_Segment_Any-Quality_Images_with_Generative_Latent_Space_Enhancement_CVPR_2025_paper.html",
+   "truthBibtex": "@InProceedings{Guo_2025_CVPR,\n    author    = {Guo, Guangqian and Guo, Yong and Yu, Xuehui and Li, Wenbo and Wang, Yaoxing and Gao, Shan},\n    title     = {Segment Any-Quality Images with Generative Latent Space Enhancement},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2025},\n    pages     = {2366-2376}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2503.12507"
+  },
+  {
+   "id": "CVPR 2025 (CVF) #2",
+   "venue": "CVPR",
+   "label": "CVPR 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2025/papers/Yang_Exploring_CLIPs_Dense_Knowledge_for_Weakly_Supervised_Semantic_Segmentation_CVPR_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2025/html/Yang_Exploring_CLIPs_Dense_Knowledge_for_Weakly_Supervised_Semantic_Segmentation_CVPR_2025_paper.html",
+   "truthBibtex": "@InProceedings{Yang_2025_CVPR,\n    author    = {Yang, Zhiwei and Meng, Yucong and Fu, Kexue and Tang, Feilong and Wang, Shuo and Song, Zhijian},\n    title     = {Exploring CLIP&#x27;s Dense Knowledge for Weakly Supervised Semantic Segmentation},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2025},\n    pages     = {20223-20232}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "CVPR 2025 (CVF) #3",
+   "venue": "CVPR",
+   "label": "CVPR 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2025/papers/Simsar_LoRACLR_Contrastive_Adaptation_for_Customization_of_Diffusion_Models_CVPR_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2025/html/Simsar_LoRACLR_Contrastive_Adaptation_for_Customization_of_Diffusion_Models_CVPR_2025_paper.html",
+   "truthBibtex": "@InProceedings{Simsar_2025_CVPR,\n    author    = {Simsar, Enis and Hofmann, Thomas and Tombari, Federico and Yanardag, Pinar},\n    title     = {LoRACLR: Contrastive Adaptation for Customization of Diffusion Models},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2025},\n    pages     = {13189-13198}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2412.09622"
+  },
+  {
+   "id": "CVPR 2025 (CVF) #4",
+   "venue": "CVPR",
+   "label": "CVPR 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2025/papers/Pei_PMNI_Pose-free_Multi-view_Normal_Integration_for_Reflective_and_Textureless_Surface_CVPR_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2025/html/Pei_PMNI_Pose-free_Multi-view_Normal_Integration_for_Reflective_and_Textureless_Surface_CVPR_2025_paper.html",
+   "truthBibtex": "@InProceedings{Pei_2025_CVPR,\n    author    = {Pei, Mingzhi and Cao, Xu and Wang, Xiangyi and Guo, Heng and Ma, Zhanyu},\n    title     = {PMNI: Pose-free Multi-view Normal Integration for Reflective and Textureless Surface Reconstruction},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2025},\n    pages     = {26834-26843}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2504.08410"
+  },
+  {
+   "id": "CVPR 2025 (CVF) #5",
+   "venue": "CVPR",
+   "label": "CVPR 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2025/papers/Kang_GFlowVLM_Enhancing_Multi-step_Reasoning_in_Vision-Language_Models_with_Generative_Flow_CVPR_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2025/html/Kang_GFlowVLM_Enhancing_Multi-step_Reasoning_in_Vision-Language_Models_with_Generative_Flow_CVPR_2025_paper.html",
+   "truthBibtex": "@InProceedings{Kang_2025_CVPR,\n    author    = {Kang, Haoqiang and Sachdeva, Enna and Gupta, Piyush and Bae, Sangjae and Lee, Kwonjoon},\n    title     = {GFlowVLM: Enhancing Multi-step Reasoning in Vision-Language Models with Generative Flow Networks},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2025},\n    pages     = {3815-3825}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": "2503.06514"
+  },
+  {
+   "id": "CVPR 2025 (CVF) #6",
+   "venue": "CVPR",
+   "label": "CVPR 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/CVPR2025/papers/Wang_Align-A-Video_Deterministic_Reward_Tuning_of_Image_Diffusion_Models_for_Consistent_CVPR_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/CVPR2025/html/Wang_Align-A-Video_Deterministic_Reward_Tuning_of_Image_Diffusion_Models_for_Consistent_CVPR_2025_paper.html",
+   "truthBibtex": "@InProceedings{Wang_2025_CVPR,\n    author    = {Wang, Shengzhi and Zhong, Yingkang and Mu, Jiangchuan and Wu, Kai and Xiong, Mingliang and Fang, Wen and Liu, Mingqing and Deng, Hao and He, Bin and Li, Gang and Liu, Qingwen},\n    title     = {Align-A-Video: Deterministic Reward Tuning of Image Diffusion Models for Consistent Video Editing},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2025},\n    pages     = {2074-2083}\n}",
+   "keywords": [
+    "computer vision and pattern recognition"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ICCV 2025 (CVF) #1",
+   "venue": "ICCV",
+   "label": "ICCV 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/ICCV2025/papers/He_Dual-Rate_Dynamic_Teacher_for_Source-Free_Domain_Adaptive_Object_Detection_ICCV_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/ICCV2025/html/He_Dual-Rate_Dynamic_Teacher_for_Source-Free_Domain_Adaptive_Object_Detection_ICCV_2025_paper.html",
+   "truthBibtex": "@InProceedings{He_2025_ICCV,\n    author    = {He, Qi and Wu, Xiao and He, Jun-Yan and Li, Shuai},\n    title     = {Dual-Rate Dynamic Teacher for Source-Free Domain Adaptive Object Detection},\n    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n    month     = {October},\n    year      = {2025},\n    pages     = {2067-2076}\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ICCV 2025 (CVF) #2",
+   "venue": "ICCV",
+   "label": "ICCV 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/ICCV2025/papers/Yang_VLIPP_Towards_Physically_Plausible_Video_Generation_with_Vision_and_Language_ICCV_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/ICCV2025/html/Yang_VLIPP_Towards_Physically_Plausible_Video_Generation_with_Vision_and_Language_ICCV_2025_paper.html",
+   "truthBibtex": "@InProceedings{Yang_2025_ICCV,\n    author    = {Yang, Xindi and Li, Baolu and Zhang, Yiming and Yin, Zhenfei and Bai, Lei and Ma, Liqian and Wang, Zhiyong and Cai, Jianfei and Wong, Tien-Tsin and Lu, Huchuan and Jia, Xu},\n    title     = {VLIPP: Towards Physically Plausible Video Generation with Vision and Language Informed Physical Prior},\n    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n    month     = {October},\n    year      = {2025},\n    pages     = {12360-12370}\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": "2503.23368"
+  },
+  {
+   "id": "ICCV 2025 (CVF) #3",
+   "venue": "ICCV",
+   "label": "ICCV 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/ICCV2025/papers/Cao_IRGPT_Understanding_Real-world_Infrared_Image_with_Bi-cross-modal_Curriculum_on_Large-scale_ICCV_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/ICCV2025/html/Cao_IRGPT_Understanding_Real-world_Infrared_Image_with_Bi-cross-modal_Curriculum_on_Large-scale_ICCV_2025_paper.html",
+   "truthBibtex": "@InProceedings{Cao_2025_ICCV,\n    author    = {Cao, Zhe and Zhang, Jin and Zhang, Ruiheng},\n    title     = {IRGPT: Understanding Real-world Infrared Image with Bi-cross-modal Curriculum on Large-scale Benchmark},\n    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n    month     = {October},\n    year      = {2025},\n    pages     = {166-176}\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": "2507.14449"
+  },
+  {
+   "id": "ICCV 2025 (CVF) #4",
+   "venue": "ICCV",
+   "label": "ICCV 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/ICCV2025/papers/Fischer_FlowR_Flowing_from_Sparse_to_Dense_3D_Reconstructions_ICCV_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/ICCV2025/html/Fischer_FlowR_Flowing_from_Sparse_to_Dense_3D_Reconstructions_ICCV_2025_paper.html",
+   "truthBibtex": "@InProceedings{Fischer_2025_ICCV,\n    author    = {Fischer, Tobias and Bul\\`o, Samuel Rota and Yang, Yung-Hsu and Keetha, Nikhil and Porzi, Lorenzo and M\\\"uller, Norman and Schwarz, Katja and Luiten, Jonathon and Pollefeys, Marc and Kontschieder, Peter},\n    title     = {FlowR: Flowing from Sparse to Dense 3D Reconstructions},\n    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n    month     = {October},\n    year      = {2025},\n    pages     = {27702-27712}\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": "2504.01647"
+  },
+  {
+   "id": "ICCV 2025 (CVF) #5",
+   "venue": "ICCV",
+   "label": "ICCV 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/ICCV2025/papers/Cheng_VPO_Aligning_Text-to-Video_Generation_Models_with_Prompt_Optimization_ICCV_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/ICCV2025/html/Cheng_VPO_Aligning_Text-to-Video_Generation_Models_with_Prompt_Optimization_ICCV_2025_paper.html",
+   "truthBibtex": "@InProceedings{Cheng_2025_ICCV,\n    author    = {Cheng, Jiale and Lyu, Ruiliang and Gu, Xiaotao and Liu, Xiao and Xu, Jiazheng and Lu, Yida and Teng, Jiayan and Yang, Zhuoyi and Dong, Yuxiao and Tang, Jie and Wang, Hongning and Huang, Minlie},\n    title     = {VPO: Aligning Text-to-Video Generation Models with Prompt Optimization},\n    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n    month     = {October},\n    year      = {2025},\n    pages     = {15636-15645}\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": "2503.20491"
+  },
+  {
+   "id": "ICCV 2025 (CVF) #6",
+   "venue": "ICCV",
+   "label": "ICCV 2025 (CVF)",
+   "pdf": "https://openaccess.thecvf.com/content/ICCV2025/papers/Peng_Stylized-Face_A_Million-level_Stylized_Face_Dataset_for_Face_Recognition_ICCV_2025_paper.pdf",
+   "truthUrl": "https://openaccess.thecvf.com/content/ICCV2025/html/Peng_Stylized-Face_A_Million-level_Stylized_Face_Dataset_for_Face_Recognition_ICCV_2025_paper.html",
+   "truthBibtex": "@InProceedings{Peng_2025_ICCV,\n    author    = {Peng, Zhengyuan and Xu, Jianqing and Huang, Yuge and Hao, Jinkun and Ding, Shouhong and Zhang, Zhizhong and Tan, Xin and Ma, Lizhuang},\n    title     = {Stylized-Face: A Million-level Stylized Face Dataset for Face Recognition},\n    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},\n    month     = {October},\n    year      = {2025},\n    pages     = {13053-13064}\n}",
+   "keywords": [
+    "international conference on computer vision"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ACL 2024 #1",
+   "venue": "ACL",
+   "label": "ACL 2024",
+   "pdf": "https://aclanthology.org/2024.acl-long.295.pdf",
+   "truthUrl": "https://aclanthology.org/2024.acl-long.295.bib",
+   "truthBibtex": "@inproceedings{senel-etal-2024-generative,\n    title = \"Generative Explore-Exploit: Training-free Optimization of Generative Recommender Systems using {LLM} Optimizers\",\n    author = {Senel, L{\\\"u}tfi Kerem  and\n      Fetahu, Besnik  and\n      Yoshida, Davis  and\n      Chen, Zhiyu  and\n      Castellucci, Giuseppe  and\n      Vedula, Nikhita  and\n      Choi, Jason Ingyu  and\n      Malmasi, Shervin},\n    editor = \"Ku, Lun-Wei  and\n      Martins, Andre  and\n      Srikumar, Vivek\",\n    booktitle = \"Proceedings of the 62nd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = aug,\n    year = \"2024\",\n    address = \"Bangkok, Thailand\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2024.acl-long.295/\",\n    doi = \"10.18653/v1/2024.acl-long.295\",\n    pages = \"5396--5420\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2406.05255"
+  },
+  {
+   "id": "ACL 2024 #2",
+   "venue": "ACL",
+   "label": "ACL 2024",
+   "pdf": "https://aclanthology.org/2024.acl-long.186.pdf",
+   "truthUrl": "https://aclanthology.org/2024.acl-long.186.bib",
+   "truthBibtex": "@inproceedings{kwon-etal-2024-biped,\n    title = \"{BIPED}: Pedagogically Informed Tutoring System for {ESL} Education\",\n    author = \"Kwon, Soonwoo  and\n      Kim, Sojung  and\n      Park, Minju  and\n      Lee, Seunghyun  and\n      Kim, Kyuseok\",\n    editor = \"Ku, Lun-Wei  and\n      Martins, Andre  and\n      Srikumar, Vivek\",\n    booktitle = \"Proceedings of the 62nd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = aug,\n    year = \"2024\",\n    address = \"Bangkok, Thailand\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2024.acl-long.186/\",\n    doi = \"10.18653/v1/2024.acl-long.186\",\n    pages = \"3389--3414\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2406.03486"
+  },
+  {
+   "id": "ACL 2024 #3",
+   "venue": "ACL",
+   "label": "ACL 2024",
+   "pdf": "https://aclanthology.org/2024.acl-long.116.pdf",
+   "truthUrl": "https://aclanthology.org/2024.acl-long.116.bib",
+   "truthBibtex": "@inproceedings{zhang-etal-2024-learning,\n    title = \"Learning Disentangled Semantic Spaces of Explanations via Invertible Neural Networks\",\n    author = \"Zhang, Yingji  and\n      Carvalho, Danilo  and\n      Freitas, Andre\",\n    editor = \"Ku, Lun-Wei  and\n      Martins, Andre  and\n      Srikumar, Vivek\",\n    booktitle = \"Proceedings of the 62nd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = aug,\n    year = \"2024\",\n    address = \"Bangkok, Thailand\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2024.acl-long.116/\",\n    doi = \"10.18653/v1/2024.acl-long.116\",\n    pages = \"2113--2134\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2305.01713"
+  },
+  {
+   "id": "ACL 2024 #4",
+   "venue": "ACL",
+   "label": "ACL 2024",
+   "pdf": "https://aclanthology.org/2024.acl-long.458.pdf",
+   "truthUrl": "https://aclanthology.org/2024.acl-long.458.bib",
+   "truthBibtex": "@inproceedings{ortu-etal-2024-competition,\n    title = \"Competition of Mechanisms: Tracing How Language Models Handle Facts and Counterfactuals\",\n    author = {Ortu, Francesco  and\n      Jin, Zhijing  and\n      Doimo, Diego  and\n      Sachan, Mrinmaya  and\n      Cazzaniga, Alberto  and\n      Sch{\\\"o}lkopf, Bernhard},\n    editor = \"Ku, Lun-Wei  and\n      Martins, Andre  and\n      Srikumar, Vivek\",\n    booktitle = \"Proceedings of the 62nd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = aug,\n    year = \"2024\",\n    address = \"Bangkok, Thailand\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2024.acl-long.458/\",\n    doi = \"10.18653/v1/2024.acl-long.458\",\n    pages = \"8420--8436\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2402.11655"
+  },
+  {
+   "id": "ACL 2024 #5",
+   "venue": "ACL",
+   "label": "ACL 2024",
+   "pdf": "https://aclanthology.org/2024.acl-long.565.pdf",
+   "truthUrl": "https://aclanthology.org/2024.acl-long.565.bib",
+   "truthBibtex": "@inproceedings{huang-etal-2024-characterizing,\n    title = \"Characterizing Similarities and Divergences in Conversational Tones in Humans and {LLM}s by Sampling with People\",\n    author = \"Huang, Dun-Ming  and\n      Van Rijn, Pol  and\n      Sucholutsky, Ilia  and\n      Marjieh, Raja  and\n      Jacoby, Nori\",\n    editor = \"Ku, Lun-Wei  and\n      Martins, Andre  and\n      Srikumar, Vivek\",\n    booktitle = \"Proceedings of the 62nd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = aug,\n    year = \"2024\",\n    address = \"Bangkok, Thailand\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2024.acl-long.565/\",\n    doi = \"10.18653/v1/2024.acl-long.565\",\n    pages = \"10486--10512\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2406.04278"
+  },
+  {
+   "id": "ACL 2025 #1",
+   "venue": "ACL",
+   "label": "ACL 2025",
+   "pdf": "https://aclanthology.org/2025.acl-long.724.pdf",
+   "truthUrl": "https://aclanthology.org/2025.acl-long.724.bib",
+   "truthBibtex": "@inproceedings{jiang-etal-2025-hiddendetect,\n    title = \"{H}idden{D}etect: Detecting Jailbreak Attacks against Multimodal Large Language Models via Monitoring Hidden States\",\n    author = \"Jiang, Yilei  and\n      Gao, Xinyan  and\n      Peng, Tianshuo  and\n      Tan, Yingshui  and\n      Zhu, Xiaoyong  and\n      Zheng, Bo  and\n      Yue, Xiangyu\",\n    editor = \"Che, Wanxiang  and\n      Nabende, Joyce  and\n      Shutova, Ekaterina  and\n      Pilehvar, Mohammad Taher\",\n    booktitle = \"Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = jul,\n    year = \"2025\",\n    address = \"Vienna, Austria\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2025.acl-long.724/\",\n    doi = \"10.18653/v1/2025.acl-long.724\",\n    pages = \"14880--14893\",\n    ISBN = \"979-8-89176-251-0\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ACL 2025 #2",
+   "venue": "ACL",
+   "label": "ACL 2025",
+   "pdf": "https://aclanthology.org/2025.acl-long.1130.pdf",
+   "truthUrl": "https://aclanthology.org/2025.acl-long.1130.bib",
+   "truthBibtex": "@inproceedings{lee-etal-2025-emotional,\n    title = \"Does the Emotional Understanding of {LVLM}s Vary Under High-Stress Environments and Across Different Demographic Attributes?\",\n    author = \"Lee, Jaewook  and\n      Jang, Yeajin  and\n      Kwon, Oh-Woog  and\n      Kim, Harksoo\",\n    editor = \"Che, Wanxiang  and\n      Nabende, Joyce  and\n      Shutova, Ekaterina  and\n      Pilehvar, Mohammad Taher\",\n    booktitle = \"Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = jul,\n    year = \"2025\",\n    address = \"Vienna, Austria\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2025.acl-long.1130/\",\n    doi = \"10.18653/v1/2025.acl-long.1130\",\n    pages = \"23196--23210\",\n    ISBN = \"979-8-89176-251-0\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ACL 2025 #3",
+   "venue": "ACL",
+   "label": "ACL 2025",
+   "pdf": "https://aclanthology.org/2025.acl-long.402.pdf",
+   "truthUrl": "https://aclanthology.org/2025.acl-long.402.bib",
+   "truthBibtex": "@inproceedings{ranaldi-etal-2025-r2,\n    title = \"{R}2-{M}ulti{O}mnia: Leading Multilingual Multimodal Reasoning via Self-Training\",\n    author = \"Ranaldi, Leonardo  and\n      Ranaldi, Federico  and\n      Pucci, Giulia\",\n    editor = \"Che, Wanxiang  and\n      Nabende, Joyce  and\n      Shutova, Ekaterina  and\n      Pilehvar, Mohammad Taher\",\n    booktitle = \"Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = jul,\n    year = \"2025\",\n    address = \"Vienna, Austria\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2025.acl-long.402/\",\n    doi = \"10.18653/v1/2025.acl-long.402\",\n    pages = \"8220--8234\",\n    ISBN = \"979-8-89176-251-0\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "ACL 2025 #4",
+   "venue": "ACL",
+   "label": "ACL 2025",
+   "pdf": "https://aclanthology.org/2025.acl-long.1421.pdf",
+   "truthUrl": "https://aclanthology.org/2025.acl-long.1421.bib",
+   "truthBibtex": "@inproceedings{gao-etal-2025-bypass,\n    title = \"Bypass Back-propagation: Optimization-based Structural Pruning for Large Language Models via Policy Gradient\",\n    author = \"Gao, Yuan  and\n      Liu, Zujing  and\n      Zhang, Weizhong  and\n      Du, Bo  and\n      Xia, Gui-Song\",\n    editor = \"Che, Wanxiang  and\n      Nabende, Joyce  and\n      Shutova, Ekaterina  and\n      Pilehvar, Mohammad Taher\",\n    booktitle = \"Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = jul,\n    year = \"2025\",\n    address = \"Vienna, Austria\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2025.acl-long.1421/\",\n    doi = \"10.18653/v1/2025.acl-long.1421\",\n    pages = \"29356--29377\",\n    ISBN = \"979-8-89176-251-0\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": "2406.10576"
+  },
+  {
+   "id": "ACL 2025 #5",
+   "venue": "ACL",
+   "label": "ACL 2025",
+   "pdf": "https://aclanthology.org/2025.acl-long.431.pdf",
+   "truthUrl": "https://aclanthology.org/2025.acl-long.431.bib",
+   "truthBibtex": "@inproceedings{xu-yan-2025-triplefact,\n    title = \"{T}riple{F}act: Defending Data Contamination in the Evaluation of {LLM}-driven Fake News Detection\",\n    author = \"Xu, Cheng  and\n      Yan, Nan\",\n    editor = \"Che, Wanxiang  and\n      Nabende, Joyce  and\n      Shutova, Ekaterina  and\n      Pilehvar, Mohammad Taher\",\n    booktitle = \"Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)\",\n    month = jul,\n    year = \"2025\",\n    address = \"Vienna, Austria\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2025.acl-long.431/\",\n    doi = \"10.18653/v1/2025.acl-long.431\",\n    pages = \"8808--8823\",\n    ISBN = \"979-8-89176-251-0\"\n}",
+   "keywords": [
+    "annual meeting of the association for computational linguistics"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "EMNLP 2024 #1",
+   "venue": "ACL",
+   "label": "EMNLP 2024",
+   "pdf": "https://aclanthology.org/2024.emnlp-main.1151.pdf",
+   "truthUrl": "https://aclanthology.org/2024.emnlp-main.1151.bib",
+   "truthBibtex": "@inproceedings{penamakuri-mishra-2024-visual,\n    title = \"Visual Text Matters: Improving Text-{KVQA} with Visual Text Entity Knowledge-aware Large Multimodal Assistant\",\n    author = \"Penamakuri, Abhirama Subramanyam  and\n      Mishra, Anand\",\n    editor = \"Al-Onaizan, Yaser  and\n      Bansal, Mohit  and\n      Chen, Yun-Nung\",\n    booktitle = \"Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing\",\n    month = nov,\n    year = \"2024\",\n    address = \"Miami, Florida, USA\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2024.emnlp-main.1151/\",\n    doi = \"10.18653/v1/2024.emnlp-main.1151\",\n    pages = \"20675--20688\"\n}",
+   "keywords": [
+    "empirical methods in natural language processing"
+   ],
+   "arxiv": "2410.19144"
+  },
+  {
+   "id": "EMNLP 2024 #2",
+   "venue": "ACL",
+   "label": "EMNLP 2024",
+   "pdf": "https://aclanthology.org/2024.emnlp-main.1054.pdf",
+   "truthUrl": "https://aclanthology.org/2024.emnlp-main.1054.bib",
+   "truthBibtex": "@inproceedings{contalbo-etal-2024-argument,\n    title = \"Argument Relation Classification through Discourse Markers and Adversarial Training\",\n    author = \"Contalbo, Michele Luca  and\n      Guerra, Francesco  and\n      Paganelli, Matteo\",\n    editor = \"Al-Onaizan, Yaser  and\n      Bansal, Mohit  and\n      Chen, Yun-Nung\",\n    booktitle = \"Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing\",\n    month = nov,\n    year = \"2024\",\n    address = \"Miami, Florida, USA\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2024.emnlp-main.1054/\",\n    doi = \"10.18653/v1/2024.emnlp-main.1054\",\n    pages = \"18949--18954\"\n}",
+   "keywords": [
+    "empirical methods in natural language processing"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "EMNLP 2024 #3",
+   "venue": "ACL",
+   "label": "EMNLP 2024",
+   "pdf": "https://aclanthology.org/2024.emnlp-main.539.pdf",
+   "truthUrl": "https://aclanthology.org/2024.emnlp-main.539.bib",
+   "truthBibtex": "@inproceedings{shah-etal-2024-development,\n    title = \"Development of Cognitive Intelligence in Pre-trained Language Models\",\n    author = \"Shah, Raj Sanjay  and\n      Bhardwaj, Khushi  and\n      Varma, Sashank\",\n    editor = \"Al-Onaizan, Yaser  and\n      Bansal, Mohit  and\n      Chen, Yun-Nung\",\n    booktitle = \"Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing\",\n    month = nov,\n    year = \"2024\",\n    address = \"Miami, Florida, USA\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2024.emnlp-main.539/\",\n    doi = \"10.18653/v1/2024.emnlp-main.539\",\n    pages = \"9632--9657\"\n}",
+   "keywords": [
+    "empirical methods in natural language processing"
+   ],
+   "arxiv": "2407.01047"
+  },
+  {
+   "id": "EMNLP 2024 #4",
+   "venue": "ACL",
+   "label": "EMNLP 2024",
+   "pdf": "https://aclanthology.org/2024.emnlp-main.125.pdf",
+   "truthUrl": "https://aclanthology.org/2024.emnlp-main.125.bib",
+   "truthBibtex": "@inproceedings{he-etal-2024-advancing,\n    title = \"Advancing Process Verification for Large Language Models via Tree-Based Preference Learning\",\n    author = \"He, Mingqian  and\n      Shen, Yongliang  and\n      Zhang, Wenqi  and\n      Tan, Zeqi  and\n      Lu, Weiming\",\n    editor = \"Al-Onaizan, Yaser  and\n      Bansal, Mohit  and\n      Chen, Yun-Nung\",\n    booktitle = \"Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing\",\n    month = nov,\n    year = \"2024\",\n    address = \"Miami, Florida, USA\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2024.emnlp-main.125/\",\n    doi = \"10.18653/v1/2024.emnlp-main.125\",\n    pages = \"2086--2099\"\n}",
+   "keywords": [
+    "empirical methods in natural language processing"
+   ],
+   "arxiv": "2407.00390"
+  },
+  {
+   "id": "EMNLP 2024 #5",
+   "venue": "ACL",
+   "label": "EMNLP 2024",
+   "pdf": "https://aclanthology.org/2024.emnlp-main.186.pdf",
+   "truthUrl": "https://aclanthology.org/2024.emnlp-main.186.bib",
+   "truthBibtex": "@inproceedings{hwang-etal-2024-cross,\n    title = \"Cross-lingual Transfer for Automatic Question Generation by Learning Interrogative Structures in Target Languages\",\n    author = \"Hwang, Seonjeong  and\n      Kim, Yunsu  and\n      Lee, Gary\",\n    editor = \"Al-Onaizan, Yaser  and\n      Bansal, Mohit  and\n      Chen, Yun-Nung\",\n    booktitle = \"Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing\",\n    month = nov,\n    year = \"2024\",\n    address = \"Miami, Florida, USA\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2024.emnlp-main.186/\",\n    doi = \"10.18653/v1/2024.emnlp-main.186\",\n    pages = \"3194--3208\"\n}",
+   "keywords": [
+    "empirical methods in natural language processing"
+   ],
+   "arxiv": "2410.03197"
+  },
+  {
+   "id": "NAACL 2025 #1",
+   "venue": "ACL",
+   "label": "NAACL 2025",
+   "pdf": "https://aclanthology.org/2025.naacl-long.94.pdf",
+   "truthUrl": "https://aclanthology.org/2025.naacl-long.94.bib",
+   "truthBibtex": "@inproceedings{kobayashi-etal-2025-read,\n    title = \"You Only Read Once ({YORO}): Learning to Internalize Database Knowledge for Text-to-{SQL}\",\n    author = \"Kobayashi, Hideo  and\n      Lan, Wuwei  and\n      Shi, Peng  and\n      Chang, Shuaichen  and\n      Guo, Jiang  and\n      Zhu, Henghui  and\n      Wang, Zhiguo  and\n      Ng, Patrick\",\n    editor = \"Chiruzzo, Luis  and\n      Ritter, Alan  and\n      Wang, Lu\",\n    booktitle = \"Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)\",\n    month = apr,\n    year = \"2025\",\n    address = \"Albuquerque, New Mexico\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2025.naacl-long.94/\",\n    doi = \"10.18653/v1/2025.naacl-long.94\",\n    pages = \"1889--1901\",\n    ISBN = \"979-8-89176-189-6\"\n}",
+   "keywords": [
+    "north american chapter"
+   ],
+   "arxiv": "2409.12172"
+  },
+  {
+   "id": "NAACL 2025 #2",
+   "venue": "ACL",
+   "label": "NAACL 2025",
+   "pdf": "https://aclanthology.org/2025.naacl-long.507.pdf",
+   "truthUrl": "https://aclanthology.org/2025.naacl-long.507.bib",
+   "truthBibtex": "@inproceedings{verma-etal-2025-milu,\n    title = \"{MILU}: A Multi-task {I}ndic Language Understanding Benchmark\",\n    author = \"Verma, Sshubam  and\n      Khan, Mohammed Safi Ur Rahman  and\n      Kumar, Vishwajeet  and\n      Murthy, Rudra  and\n      Sen, Jaydeep\",\n    editor = \"Chiruzzo, Luis  and\n      Ritter, Alan  and\n      Wang, Lu\",\n    booktitle = \"Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)\",\n    month = apr,\n    year = \"2025\",\n    address = \"Albuquerque, New Mexico\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2025.naacl-long.507/\",\n    doi = \"10.18653/v1/2025.naacl-long.507\",\n    pages = \"10076--10132\",\n    ISBN = \"979-8-89176-189-6\"\n}",
+   "keywords": [
+    "north american chapter"
+   ],
+   "arxiv": "2411.02538"
+  },
+  {
+   "id": "NAACL 2025 #3",
+   "venue": "ACL",
+   "label": "NAACL 2025",
+   "pdf": "https://aclanthology.org/2025.naacl-long.78.pdf",
+   "truthUrl": "https://aclanthology.org/2025.naacl-long.78.bib",
+   "truthBibtex": "@inproceedings{liu-etal-2025-pointwise,\n    title = \"Pointwise Mutual Information as a Performance Gauge for Retrieval-Augmented Generation\",\n    author = \"Liu, Tianyu  and\n      Qi, Jirui  and\n      He, Paul  and\n      Bisazza, Arianna  and\n      Sachan, Mrinmaya  and\n      Cotterell, Ryan\",\n    editor = \"Chiruzzo, Luis  and\n      Ritter, Alan  and\n      Wang, Lu\",\n    booktitle = \"Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)\",\n    month = apr,\n    year = \"2025\",\n    address = \"Albuquerque, New Mexico\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2025.naacl-long.78/\",\n    doi = \"10.18653/v1/2025.naacl-long.78\",\n    pages = \"1628--1647\",\n    ISBN = \"979-8-89176-189-6\"\n}",
+   "keywords": [
+    "north american chapter"
+   ],
+   "arxiv": "2411.07773"
+  },
+  {
+   "id": "NAACL 2025 #4",
+   "venue": "ACL",
+   "label": "NAACL 2025",
+   "pdf": "https://aclanthology.org/2025.naacl-long.128.pdf",
+   "truthUrl": "https://aclanthology.org/2025.naacl-long.128.bib",
+   "truthBibtex": "@inproceedings{zeng-etal-2025-exploring,\n    title = \"Exploring Large Language Models for Effective Rumor Detection on Social Media\",\n    author = \"Zeng, Yirong  and\n      Ding, Xiao  and\n      Cai, Bibo  and\n      Liu, Ting  and\n      Qin, Bing\",\n    editor = \"Chiruzzo, Luis  and\n      Ritter, Alan  and\n      Wang, Lu\",\n    booktitle = \"Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)\",\n    month = apr,\n    year = \"2025\",\n    address = \"Albuquerque, New Mexico\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2025.naacl-long.128/\",\n    doi = \"10.18653/v1/2025.naacl-long.128\",\n    pages = \"2537--2552\",\n    ISBN = \"979-8-89176-189-6\"\n}",
+   "keywords": [
+    "north american chapter"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "NAACL 2025 #5",
+   "venue": "ACL",
+   "label": "NAACL 2025",
+   "pdf": "https://aclanthology.org/2025.naacl-long.93.pdf",
+   "truthUrl": "https://aclanthology.org/2025.naacl-long.93.bib",
+   "truthBibtex": "@inproceedings{xie-etal-2025-revealing,\n    title = \"Revealing the Barriers of Language Agents in Planning\",\n    author = \"Xie, Jian  and\n      Zhang, Kexun  and\n      Chen, Jiangjie  and\n      Yuan, Siyu  and\n      Zhang, Kai  and\n      Zhang, Yikai  and\n      Li, Lei  and\n      Xiao, Yanghua\",\n    editor = \"Chiruzzo, Luis  and\n      Ritter, Alan  and\n      Wang, Lu\",\n    booktitle = \"Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)\",\n    month = apr,\n    year = \"2025\",\n    address = \"Albuquerque, New Mexico\",\n    publisher = \"Association for Computational Linguistics\",\n    url = \"https://aclanthology.org/2025.naacl-long.93/\",\n    doi = \"10.18653/v1/2025.naacl-long.93\",\n    pages = \"1872--1888\",\n    ISBN = \"979-8-89176-189-6\"\n}",
+   "keywords": [
+    "north american chapter"
+   ],
+   "arxiv": "2410.12409"
+  },
+  {
+   "id": "JMLR v25 #1",
+   "venue": "JMLR",
+   "label": "JMLR v25",
+   "pdf": "https://jmlr.org/papers/volume25/21-1334/21-1334.pdf",
+   "truthUrl": "https://jmlr.org/papers/v25/21-1334.bib",
+   "truthBibtex": "@article{JMLR:v25:21-1334,\n  author  = {Raaz Dwivedi and Lester Mackey},\n  title   = {Kernel Thinning},\n  journal = {Journal of Machine Learning Research},\n  year    = {2024},\n  volume  = {25},\n  number  = {152},\n  pages   = {1--77},\n  url     = {http://jmlr.org/papers/v25/21-1334.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2105.05842"
+  },
+  {
+   "id": "JMLR v25 #2",
+   "venue": "JMLR",
+   "label": "JMLR v25",
+   "pdf": "https://jmlr.org/papers/volume25/23-1385/23-1385.pdf",
+   "truthUrl": "https://jmlr.org/papers/v25/23-1385.bib",
+   "truthBibtex": "@article{JMLR:v25:23-1385,\n  author  = {Thomas Falconer and Jalal Kazempour and Pierre Pinson},\n  title   = {Bayesian Regression Markets},\n  journal = {Journal of Machine Learning Research},\n  year    = {2024},\n  volume  = {25},\n  number  = {180},\n  pages   = {1--38},\n  url     = {http://jmlr.org/papers/v25/23-1385.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2310.14992"
+  },
+  {
+   "id": "JMLR v25 #3",
+   "venue": "JMLR",
+   "label": "JMLR v25",
+   "pdf": "https://jmlr.org/papers/volume25/22-0796/22-0796.pdf",
+   "truthUrl": "https://jmlr.org/papers/v25/22-0796.bib",
+   "truthBibtex": "@article{JMLR:v25:22-0796,\n  author  = {Dong-Young Lim and Sotirios Sabanis},\n  title   = {Polygonal Unadjusted Langevin Algorithms: Creating stable and efficient adaptive algorithms for neural networks},\n  journal = {Journal of Machine Learning Research},\n  year    = {2024},\n  volume  = {25},\n  number  = {53},\n  pages   = {1--52},\n  url     = {http://jmlr.org/papers/v25/22-0796.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2105.13937"
+  },
+  {
+   "id": "JMLR v25 #4",
+   "venue": "JMLR",
+   "label": "JMLR v25",
+   "pdf": "https://jmlr.org/papers/volume25/22-0444/22-0444.pdf",
+   "truthUrl": "https://jmlr.org/papers/v25/22-0444.bib",
+   "truthBibtex": "@article{JMLR:v25:22-0444,\n  author  = {Jun Chen and Hanwen Chen and Mengmeng Wang and Guang Dai and Ivor W. Tsang and Yong Liu},\n  title   = {Learning Discretized Neural Networks under Ricci Flow},\n  journal = {Journal of Machine Learning Research},\n  year    = {2024},\n  volume  = {25},\n  number  = {386},\n  pages   = {1--44},\n  url     = {http://jmlr.org/papers/v25/22-0444.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2302.03390"
+  },
+  {
+   "id": "JMLR v25 #5",
+   "venue": "JMLR",
+   "label": "JMLR v25",
+   "pdf": "https://jmlr.org/papers/volume25/22-0930/22-0930.pdf",
+   "truthUrl": "https://jmlr.org/papers/v25/22-0930.bib",
+   "truthBibtex": "@article{JMLR:v25:22-0930,\n  author  = {Mona Azadkia and Fadoua Balabdaoui},\n  title   = {Linear Regression With Unmatched Data: A Deconvolution Perspective},\n  journal = {Journal of Machine Learning Research},\n  year    = {2024},\n  volume  = {25},\n  number  = {197},\n  pages   = {1--55},\n  url     = {http://jmlr.org/papers/v25/22-0930.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2207.06320"
+  },
+  {
+   "id": "JMLR v26 #1",
+   "venue": "JMLR",
+   "label": "JMLR v26",
+   "pdf": "https://jmlr.org/papers/volume26/23-1472/23-1472.pdf",
+   "truthUrl": "https://jmlr.org/papers/v26/23-1472.bib",
+   "truthBibtex": "@article{JMLR:v26:23-1472,\n  author  = {Jae Hyun Lim and Nikola B. Kovachki and Ricardo Baptista and Christopher Beckham and Kamyar Azizzadenesheli and Jean Kossaifi and Vikram Voleti and Jiaming Song and Karsten Kreis and Jan Kautz and Christopher Pal and Arash Vahdat and Anima Anandkumar},\n  title   = {Score-Based Diffusion Models in Function Space},\n  journal = {Journal of Machine Learning Research},\n  year    = {2025},\n  volume  = {26},\n  number  = {158},\n  pages   = {1--62},\n  url     = {http://jmlr.org/papers/v26/23-1472.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2302.07400"
+  },
+  {
+   "id": "JMLR v26 #2",
+   "venue": "JMLR",
+   "label": "JMLR v26",
+   "pdf": "https://jmlr.org/papers/volume26/23-1158/23-1158.pdf",
+   "truthUrl": "https://jmlr.org/papers/v26/23-1158.bib",
+   "truthBibtex": "@article{JMLR:v26:23-1158,\n  author  = {Michael Habeck and Mareike Hasenpflug and Shantanu Kodgirwar and Daniel Rudolf},\n  title   = {Geodesic Slice Sampling on the Sphere},\n  journal = {Journal of Machine Learning Research},\n  year    = {2025},\n  volume  = {26},\n  number  = {297},\n  pages   = {1--38},\n  url     = {http://jmlr.org/papers/v26/23-1158.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2301.08056"
+  },
+  {
+   "id": "JMLR v26 #3",
+   "venue": "JMLR",
+   "label": "JMLR v26",
+   "pdf": "https://jmlr.org/papers/volume26/23-1396/23-1396.pdf",
+   "truthUrl": "https://jmlr.org/papers/v26/23-1396.bib",
+   "truthBibtex": "@article{JMLR:v26:23-1396,\n  author  = {Kexin Jin and Jonas Latz and Chenguang Liu and Alessandro Scagliotti},\n  title   = {Losing Momentum in Continuous-time Stochastic Optimisation},\n  journal = {Journal of Machine Learning Research},\n  year    = {2025},\n  volume  = {26},\n  number  = {148},\n  pages   = {1--55},\n  url     = {http://jmlr.org/papers/v26/23-1396.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2209.03705"
+  },
+  {
+   "id": "JMLR v26 #4",
+   "venue": "JMLR",
+   "label": "JMLR v26",
+   "pdf": "https://jmlr.org/papers/volume26/25-1751/25-1751.pdf",
+   "truthUrl": "https://jmlr.org/papers/v26/25-1751.bib",
+   "truthBibtex": "@article{JMLR:v26:25-1751,\n  author  = {Haolin Zou and Arnab Auddy and Yongchan Kwon and Kamiar Rahnama Rad and Arian Maleki},\n  title   = {Certified Machine Unlearning Under High Dimensional Regime},\n  journal = {Journal of Machine Learning Research},\n  year    = {2025},\n  volume  = {26},\n  number  = {308},\n  pages   = {1--58},\n  url     = {http://jmlr.org/papers/v26/25-1751.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": null
+  },
+  {
+   "id": "JMLR v26 #5",
+   "venue": "JMLR",
+   "label": "JMLR v26",
+   "pdf": "https://jmlr.org/papers/volume26/24-1523/24-1523.pdf",
+   "truthUrl": "https://jmlr.org/papers/v26/24-1523.bib",
+   "truthBibtex": "@article{JMLR:v26:24-1523,\n  author  = {Etienne Boursier and Nicolas Flammarion},\n  title   = {Early Alignment in Two-Layer Networks Training is a Two-Edged Sword},\n  journal = {Journal of Machine Learning Research},\n  year    = {2025},\n  volume  = {26},\n  number  = {183},\n  pages   = {1--75},\n  url     = {http://jmlr.org/papers/v26/24-1523.html}\n}",
+   "keywords": [
+    "journal of machine learning research"
+   ],
+   "arxiv": "2401.10791"
+  }
+ ]
+}
