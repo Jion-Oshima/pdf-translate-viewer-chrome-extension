@@ -255,6 +255,7 @@ test("title lookup falls back to arXiv, then reports no match or no connection",
   const none = titleService([
     ["https://api.crossref.org/", { message: { items: [] } }],
     ["https://api.datacite.org/", { data: [] }],
+    ["https://api.openalex.org/", { results: [] }],
   ]);
   await assert.rejects(
     none.service.resolve(citationQuery(title)),

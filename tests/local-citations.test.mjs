@@ -1,0 +1,400 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  bibtexFromRecord,
+  bibtexRecord,
+  extractVenueBibtex,
+  formatRecord,
+  latexText,
+  layoutBibtex,
+  openAlexRecord,
+  risFromRecord,
+  splitBibtex,
+  venueIdentifier,
+} from "../local-citations.js";
+import {
+  createCitationService,
+  detectCitationIdentifier,
+  matchingOpenAlexTitle,
+  titlesAgree,
+} from "../citations.js";
+
+// Official BibTeX as published by each site (PMLR and OpenReview shortened).
+const fixtures = JSON.parse(
+  readFileSync(new URL("./fixtures/venue-bibtex.json", import.meta.url))
+);
+
+test("PDF URLs map to the venue's official BibTeX source", () => {
+  const cases = [
+    [
+      "https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf",
+      "neurips",
+      "https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Bibtex.bib",
+    ],
+    [
+      "https://proceedings.neurips.cc/paper_files/paper/2023/file/a85b405ed65c6477a4fe8302b5e06ce7-Paper-Conference.pdf",
+      "neurips",
+      "https://proceedings.neurips.cc/paper_files/paper/2023/file/a85b405ed65c6477a4fe8302b5e06ce7-Bibtex-Conference.bib",
+    ],
+    [
+      "https://proceedings.mlr.press/v139/radford21a/radford21a.pdf",
+      "pmlr",
+      "https://proceedings.mlr.press/v139/radford21a.html",
+    ],
+    [
+      "https://openaccess.thecvf.com/content/CVPR2023/papers/Assran_Self-Supervised_CVPR_2023_paper.pdf",
+      "cvf",
+      "https://openaccess.thecvf.com/content/CVPR2023/html/Assran_Self-Supervised_CVPR_2023_paper.html",
+    ],
+    [
+      "https://openaccess.thecvf.com/content/CVPR2023W/CLVision/papers/Camuffo_Continual_CVPRW_2023_paper.pdf",
+      "cvf",
+      "https://openaccess.thecvf.com/content/CVPR2023W/CLVision/html/Camuffo_Continual_CVPRW_2023_paper.html",
+    ],
+    [
+      "https://openaccess.thecvf.com/content_cvpr_2018/papers/Hu_Squeeze-and-Excitation_Networks_CVPR_2018_paper.pdf",
+      "cvf",
+      "https://openaccess.thecvf.com/content_cvpr_2018/html/Hu_Squeeze-and-Excitation_Networks_CVPR_2018_paper.html",
+    ],
+    [
+      "https://aclanthology.org/N19-1423.pdf",
+      "acl",
+      "https://aclanthology.org/N19-1423.bib",
+    ],
+    [
+      "https://aclanthology.org/2023.acl-long.1v2.pdf",
+      "acl",
+      "https://aclanthology.org/2023.acl-long.1.bib",
+    ],
+    [
+      "https://openreview.net/pdf?id=YicbFdNTTy",
+      "openreview",
+      "https://api2.openreview.net/notes?id=YicbFdNTTy",
+    ],
+  ];
+  for (const [url, site, source] of cases) {
+    const id = venueIdentifier(url);
+    assert.equal(id?.site, site, url);
+    assert.equal(id.value, source, url);
+  }
+  for (const url of [
+    "https://arxiv.org/pdf/2301.08243",
+    "https://proceedings.mlr.press/v139/radford21a/radford21a-supp.pdf",
+    "https://openaccess.thecvf.com/content/CVPR2023/supplemental/x.pdf",
+    "file:///paper.pdf",
+    "not a url",
+  ])
+    assert.equal(venueIdentifier(url), null, url);
+});
+
+test("official BibTeX is extracted unchanged except the PMLR abstract", () => {
+  assert.equal(
+    extractVenueBibtex("neurips", fixtures.neurips),
+    fixtures.neurips.trim()
+  );
+  const pmlr = extractVenueBibtex("pmlr", fixtures.pmlrHtml);
+  assert.match(pmlr, /^@InProceedings\{pmlr-v139-radford21a,/);
+  assert.match(pmlr, /&amp;|& more/);
+  const cvf = extractVenueBibtex("cvf", fixtures.cvfHtml);
+  assert.doesNotMatch(cvf, /<br/);
+  assert.match(cvf, /^@InProceedings\{Hu_2018_CVPR,/);
+  assert.match(
+    extractVenueBibtex("openreview", fixtures.openreviewJson),
+    /dosovitskiy2021an/
+  );
+  assert.equal(extractVenueBibtex("openreview", "<html>challenge"), null);
+  assert.equal(extractVenueBibtex("pmlr", "<html>no bibtex</html>"), null);
+
+  // Every official field survives layout byte for byte, except a dropped abstract.
+  const fields = (text) =>
+    splitBibtex(text).fields.map((f) =>
+      f.replace(/^([A-Za-z][\w:-]*)\s*=\s*/, "$1 = ")
+    );
+  for (const source of [fixtures.neurips, pmlr, cvf, fixtures.acl]) {
+    const laid = layoutBibtex(source, ["abstract"]);
+    assert.deepEqual(
+      fields(laid),
+      fields(source).filter((f) => !f.startsWith("abstract = "))
+    );
+    assert.equal(splitBibtex(laid).key, splitBibtex(source).key);
+  }
+});
+
+test("LaTeX names and titles become readable text", () => {
+  assert.equal(latexText("Kaiser, \\L ukasz"), "Kaiser, Łukasz");
+  assert.equal(latexText("{BERT}: Pre-training"), "BERT: Pre-training");
+  assert.equal(latexText("{N}orth {A}merican"), "North American");
+  assert.equal(
+    latexText("Sch\\\"{o}lkopf and G\\'{e}ron"),
+    "Schölkopf and Géron"
+  );
+  assert.equal(
+    latexText("\\textit{Deep} Learning \\& More"),
+    "Deep Learning & More"
+  );
+});
+
+test("records keep official authors, venue, year and pages", () => {
+  const neurips = bibtexRecord(fixtures.neurips);
+  assert.equal(neurips.kind, "conference");
+  assert.equal(neurips.authors.length, 8);
+  assert.deepEqual(neurips.authors[6], { family: "Kaiser", given: "Łukasz" });
+  assert.equal(
+    neurips.container,
+    "Advances in Neural Information Processing Systems"
+  );
+  assert.equal(neurips.year, "2017");
+  assert.equal(neurips.pages, "");
+  const acl = bibtexRecord(fixtures.acl);
+  assert.equal(
+    acl.title,
+    "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+  );
+  assert.deepEqual(
+    acl.authors.map((a) => a.family),
+    ["Devlin", "Chang", "Lee", "Toutanova"]
+  );
+  assert.equal(acl.pages, "4171–4186");
+  assert.equal(acl.month, "June");
+  assert.equal(acl.doi, "10.18653/v1/N19-1423");
+  const openreview = bibtexRecord(
+    extractVenueBibtex("openreview", fixtures.openreviewJson)
+  );
+  assert.deepEqual(openreview.authors[0], {
+    family: "Dosovitskiy",
+    given: "Alexey",
+  });
+});
+
+test("styles and RIS are built from the official record", () => {
+  const r = bibtexRecord(fixtures.acl);
+  assert.equal(
+    formatRecord(r, "mla"),
+    "Devlin, Jacob, et al. “BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding.” Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics, 2019, pp. 4171–4186. https://doi.org/10.18653/v1/N19-1423."
+  );
+  assert.equal(
+    formatRecord(r, "apa"),
+    "Devlin, J., Chang, M.-W., Lee, K., & Toutanova, K. (2019). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. In Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics (pp. 4171–4186). Association for Computational Linguistics. https://doi.org/10.18653/v1/N19-1423"
+  );
+  assert.equal(
+    formatRecord(r, "iso"),
+    "DEVLIN, Jacob, CHANG, Ming-Wei, LEE, Kenton and TOUTANOVA, Kristina, 2019. BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. In: Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics. Association for Computational Linguistics. P. 4171–4186. DOI 10.18653/v1/N19-1423."
+  );
+  const ris = risFromRecord(r).split("\n");
+  assert.deepEqual(ris.slice(0, 2), ["TY  - CPAPER", "AU  - Devlin, Jacob"]);
+  assert.ok(ris.includes("SP  - 4171") && ris.includes("EP  - 4186"));
+  assert.equal(ris.at(-1), "ER  -");
+  assert.throws(() => formatRecord(r, "chicago"), /未対応/);
+});
+
+const openAlexWork = {
+  id: "https://openalex.org/W1",
+  doi: null,
+  display_name:
+    "Dropout: A Simple Way to Prevent Neural Networks from Overfitting",
+  publication_year: 2014,
+  type: "article",
+  authorships: [
+    { author: { display_name: "Nitish Srivastava" } },
+    { author: { display_name: "Geoffrey E. Hinton" } },
+  ],
+  primary_location: {
+    landing_page_url: "https://jmlr.org/papers/v15/srivastava14a.html",
+    source: {
+      display_name: "Journal of Machine Learning Research",
+      type: "journal",
+    },
+  },
+  biblio: { volume: "15", issue: "56", first_page: "1929", last_page: "1958" },
+};
+
+test("OpenAlex works become records and a valid generated BibTeX", () => {
+  const r = openAlexRecord(openAlexWork);
+  assert.equal(r.kind, "article");
+  assert.deepEqual(r.authors[1], { family: "Hinton", given: "Geoffrey E." });
+  assert.equal(r.pages, "1929–1958");
+  const bib = bibtexFromRecord(r);
+  const entry = splitBibtex(bib);
+  assert.equal(entry.type, "article");
+  assert.equal(entry.key, "srivastava2014dropout");
+  assert.deepEqual(bibtexRecord(bib), r);
+  assert.match(
+    formatRecord(r, "apa"),
+    /Journal of Machine Learning Research, 15\(56\), 1929–1958\./
+  );
+});
+
+test("OpenAlex matching prefers one published work and refuses ambiguity", () => {
+  const title = openAlexWork.display_name;
+  const preprint = { ...openAlexWork, id: "W2", type: "preprint" };
+  assert.equal(
+    matchingOpenAlexTitle([preprint, openAlexWork], title, "Nitish Srivastava")
+      .id,
+    openAlexWork.id
+  );
+  assert.equal(
+    matchingOpenAlexTitle([openAlexWork, { ...openAlexWork, id: "W3" }], title),
+    null
+  );
+  assert.equal(
+    matchingOpenAlexTitle([openAlexWork], title, "Someone Else"),
+    null
+  );
+});
+
+function service(routes) {
+  const calls = [];
+  return {
+    calls,
+    service: createCitationService({
+      fetch: async (url, options) => {
+        calls.push({ url, options });
+        for (const [prefix, body] of routes)
+          if (url.startsWith(prefix))
+            return body instanceof Response ? body : new Response(body);
+        throw new Error("offline " + url);
+      },
+    }),
+  };
+}
+
+test("venue PDFs use the official BibTeX, with styles built locally when there is no DOI", async () => {
+  const id = venueIdentifier(
+    "https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf"
+  );
+  const { service: s, calls } = service([
+    ["https://proceedings.neurips.cc/", fixtures.neurips],
+  ]);
+  const result = await s.resolve(id);
+  assert.equal(result.version, "NeurIPS公式");
+  assert.equal(result.doi, undefined);
+  assert.equal(result.title, "Attention is All you Need");
+  assert.equal(
+    await s.exported(result, "bibtex"),
+    layoutBibtex(fixtures.neurips)
+  );
+  assert.match(
+    await s.formatted(result, "mla"),
+    /^Vaswani, Ashish, et al\. “Attention is All you Need\.” Advances in Neural Information Processing Systems, 2017\./
+  );
+  assert.match(await s.exported(result, "ris"), /^TY {2}- CPAPER/);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.credentials, "omit");
+});
+
+test("PMLR drops only its abstract; CVF official BibTeX replaces the IEEE DOI path", async () => {
+  const pmlr = venueIdentifier(
+    "https://proceedings.mlr.press/v139/radford21a/radford21a.pdf"
+  );
+  const a = service([["https://proceedings.mlr.press/", fixtures.pmlrHtml]]);
+  const bib = await a.service.exported(await a.service.resolve(pmlr), "bibtex");
+  assert.doesNotMatch(bib, /abstract/);
+  assert.match(bib, /pages = \{8748--8763\}/);
+
+  const cvf = venueIdentifier(
+    "https://openaccess.thecvf.com/content_cvpr_2018/papers/Hu_Squeeze-and-Excitation_Networks_CVPR_2018_paper.pdf"
+  );
+  const b = service([["https://openaccess.thecvf.com/", fixtures.cvfHtml]]);
+  const result = await b.service.resolve(cvf);
+  assert.equal(result.version, "CVF公式");
+  assert.match(
+    await b.service.exported(result, "bibtex"),
+    /^@InProceedings\{Hu_2018_CVPR,/
+  );
+  assert.ok(
+    b.calls.every(
+      (c) => !c.url.includes("doi.org") && !c.url.includes("crossref")
+    )
+  );
+});
+
+test("a venue with a DOI keeps the official BibTeX but uses the DOI service for styles", async () => {
+  const id = venueIdentifier("https://aclanthology.org/N19-1423.pdf");
+  const { service: s } = service([
+    ["https://aclanthology.org/", fixtures.acl],
+    ["https://doi.org/", "Devlin, Jacob, et al. Official style."],
+  ]);
+  const result = await s.resolve(id);
+  assert.equal(result.doi, "10.18653/v1/N19-1423");
+  assert.equal(
+    await s.formatted(result, "mla"),
+    "Devlin, Jacob, et al. Official style."
+  );
+  assert.match(
+    await s.exported(result, "bibtex"),
+    /^@inproceedings\{devlin-etal-2019-bert,/
+  );
+});
+
+test("an unreachable venue falls back to the PDF's own identifier", async () => {
+  const pdf = {
+    getMetadata: async () => ({ info: {} }),
+    getPage: async () => ({
+      view: [0, 0, 612, 792],
+      getTextContent: async () => ({
+        items: [{ str: "arXiv:1706.03762v7 [cs.CL]" }],
+      }),
+    }),
+  };
+  const id = await detectCitationIdentifier(
+    "https://openreview.net/pdf?id=YicbFdNTTy",
+    pdf
+  );
+  assert.equal(id.site, "openreview");
+  assert.deepEqual(
+    { type: id.fallback.type, value: id.fallback.value },
+    { type: "arxiv", value: "1706.03762" }
+  );
+  const { service: s } = service([
+    ["https://api2.openreview.net/", new Response("<html>challenge</html>")],
+    ["https://api.openreview.net/", new Response("blocked", { status: 403 })],
+    ["https://arxiv.org/abs/", new Response("offline", { status: 503 })],
+    [
+      "https://doi.org/",
+      JSON.stringify({
+        DOI: "10.48550/arxiv.1706.03762",
+        title: "Attention Is All You Need",
+      }),
+    ],
+  ]);
+  const result = await s.resolve(id);
+  assert.equal(result.version, "arXiv版");
+  const offline = service([]);
+  await assert.rejects(
+    offline.service.resolve({ ...id, fallback: null }),
+    /公式の書誌情報/
+  );
+});
+
+test("title lookup reaches OpenAlex only when Crossref and DataCite find nothing", async () => {
+  const { service: s, calls } = service([
+    ["https://api.crossref.org/", JSON.stringify({ message: { items: [] } })],
+    ["https://api.datacite.org/", JSON.stringify({ data: [] })],
+    ["https://api.openalex.org/", JSON.stringify({ results: [openAlexWork] })],
+  ]);
+  const result = await s.resolve({
+    type: "title",
+    value: openAlexWork.display_name,
+    titles: [openAlexWork.display_name],
+    context: "secret Nitish Srivastava",
+  });
+  assert.equal(result.version, "題名から照合・OpenAlexから作成（要確認）");
+  assert.match(
+    await s.exported(result, "bibtex"),
+    /^@article\{srivastava2014dropout,/
+  );
+  const openalex = new URL(calls[2].url);
+  assert.equal(openalex.searchParams.get("search"), openAlexWork.display_name);
+  assert.equal(openalex.searchParams.get("api_key"), null);
+  assert.ok(calls.every((c) => !c.url.includes("secret")));
+});
+
+test("citations whose title differs from the PDF are flagged", () => {
+  const t =
+    "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture";
+  assert.equal(titlesAgree(t, []), true);
+  assert.equal(titlesAgree(t, [t.toUpperCase()]), true);
+  assert.equal(titlesAgree(t + " (Extended)", [t]), true);
+  assert.equal(titlesAgree("Attention Is All You Need", [t]), false);
+});

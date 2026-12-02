@@ -1,0 +1,567 @@
+// Official BibTeX from proceedings sites, and citations built from it without
+// a DOI. Only public bibliographic pages are requested; the PDF is not sent.
+
+const VENUES = {
+  neurips: "NeurIPS公式",
+  pmlr: "PMLR公式",
+  cvf: "CVF公式",
+  acl: "ACL Anthology公式",
+  openreview: "OpenReview公式",
+};
+export const venueLabel = (site) => VENUES[site];
+
+// PDF URL -> where its official BibTeX is published.
+export function venueIdentifier(value) {
+  let url;
+  try {
+    url = new URL(String(value || "").trim());
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(url.protocol)) return null;
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  const path = url.pathname;
+  const venue = (site, sources, page) => ({
+    type: "venue",
+    site,
+    value: sources[0],
+    sources,
+    page,
+  });
+  if (/(^|\.)(neurips|nips)\.cc$/.test(host)) {
+    // .../file/<hash>-Paper-Conference.pdf -> .../file/<hash>-Bibtex-Conference.bib
+    const m =
+      /^(.*)\/(?:file|hash)\/([0-9a-f]{32})-(?:Paper|Abstract)((?:-[A-Za-z_]+)*)\.(?:pdf|html)$/.exec(
+        path
+      );
+    if (m)
+      return venue(
+        "neurips",
+        [`${url.origin}${m[1]}/file/${m[2]}-Bibtex${m[3]}.bib`],
+        `${url.origin}${m[1]}/hash/${m[2]}-Abstract${m[3]}.html`
+      );
+  }
+  if (host === "proceedings.mlr.press") {
+    const m = /^\/(v\d+)\/([^/]+?)(?:\/\2(?:-supp)?\.pdf|\.html)$/.exec(path);
+    if (m && !path.endsWith("-supp.pdf")) {
+      const page = `${url.origin}/${m[1]}/${m[2]}.html`;
+      return venue("pmlr", [page], page);
+    }
+  }
+  if (host === "openaccess.thecvf.com") {
+    if (/\/papers\/[^/]+_paper\.pdf$/.test(path)) {
+      const page =
+        url.origin + path.replace(/\/papers\/([^/]+)\.pdf$/, "/html/$1.html");
+      return venue("cvf", [page], page);
+    }
+    if (/\/html\/[^/]+_paper\.html$/.test(path))
+      return venue("cvf", [url.origin + path], url.origin + path);
+  }
+  if (host === "aclanthology.org") {
+    const m =
+      /^\/([A-Za-z0-9][A-Za-z0-9.-]*?)(?:v\d+)?(?:\.pdf|\.bib|\/)?$/.exec(path);
+    if (m && /\d/.test(m[1]))
+      return venue(
+        "acl",
+        [`${url.origin}/${m[1]}.bib`],
+        `${url.origin}/${m[1]}/`
+      );
+  }
+  if (host === "openreview.net" && /^\/(pdf|forum)\/?$/.test(path)) {
+    const id = url.searchParams.get("id");
+    if (id && /^[A-Za-z0-9_-]{4,64}$/.test(id))
+      return venue(
+        "openreview",
+        [
+          `https://api2.openreview.net/notes?id=${id}`,
+          `https://api.openreview.net/notes?id=${id}`,
+        ],
+        `https://openreview.net/forum?id=${id}`
+      );
+  }
+  return null;
+}
+
+const ENTITIES = {
+  amp: "&",
+  quot: '"',
+  apos: "'",
+  lt: "<",
+  gt: ">",
+  nbsp: " ",
+};
+const decodeHtml = (text) =>
+  text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, key) => {
+    if (key[0] !== "#") return ENTITIES[key.toLowerCase()] ?? all;
+    const n =
+      key[1].toLowerCase() === "x"
+        ? parseInt(key.slice(2), 16)
+        : Number(key.slice(1));
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
+  });
+
+// The response body of a venue source -> one BibTeX entry, or null.
+export function extractVenueBibtex(site, body) {
+  let text = String(body || "");
+  if (site === "openreview") {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return null;
+    }
+    const bib = data?.notes?.[0]?.content?._bibtex;
+    text = typeof bib === "string" ? bib : bib?.value || "";
+  } else if (site === "pmlr") {
+    const m = /<code[^>]*\bid="bibtex"[^>]*>([\s\S]*?)<\/code>/i.exec(text);
+    text = m ? decodeHtml(m[1]) : "";
+  } else if (site === "cvf") {
+    const m =
+      /<div[^>]*class="[^"]*\bbibref\b[^"]*"[^>]*>([\s\S]*?)<\/div>/i.exec(
+        text
+      );
+    text = m
+      ? decodeHtml(m[1].replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, ""))
+      : "";
+  }
+  text = text.trim();
+  return /^@[a-z]+\s*[{(]/i.test(text) && splitBibtex(text) ? text : null;
+}
+
+// One BibTeX entry split at its top-level commas; null for anything else.
+export function splitBibtex(value) {
+  const text = String(value || "").trim();
+  const head = /^(@[a-z]+\s*)([{(])/i.exec(text);
+  if (!head || /^@(comment|string|preamble)\b/i.test(text)) return null;
+  const open = head[2],
+    close = open === "{" ? "}" : ")";
+  const base = open === "{" ? 1 : 0;
+  let depth = base,
+    quoted = false,
+    start = head[0].length,
+    end = -1;
+  const parts = [];
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "\\") {
+      i++;
+      continue;
+    }
+    if (ch === '"' && depth === base) quoted = !quoted;
+    if (!quoted && depth === base && ch === close) {
+      parts.push(text.slice(start, i).trim());
+      end = i;
+      break;
+    }
+    if (!quoted && depth === base && ch === ",") {
+      parts.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+    if (ch === "{") depth++;
+    if (ch === "}") depth--;
+  }
+  // 複数エントリや不完全なデータは、推測で書き換えない。
+  if (end < 0 || quoted || text.slice(end + 1).trim() || parts.length < 2)
+    return null;
+  const [key, ...fields] = parts;
+  return {
+    head: head[1],
+    type: head[1].slice(1).trim().toLowerCase(),
+    open,
+    close,
+    key,
+    fields: fields.filter(Boolean),
+  };
+}
+
+const fieldName = (raw) =>
+  /^([A-Za-z][\w:-]*)\s*=/.exec(raw)?.[1].toLowerCase();
+
+// Lay out one field per line; `omit` drops fields such as a long abstract.
+export function layoutBibtex(value, omit = []) {
+  const entry = splitBibtex(value);
+  if (!entry) return String(value || "").trim();
+  const fields = entry.fields
+    .filter((f) => !omit.includes(fieldName(f)))
+    .map((f) => f.replace(/^([A-Za-z][\w:-]*)\s*=\s*/, "$1 = "));
+  return `${entry.head}${entry.open}${entry.key},\n${fields
+    .map((f) => `  ${f}`)
+    .join(",\n")}\n${entry.close}`;
+}
+
+const MONTHS = {
+  jan: "January",
+  feb: "February",
+  mar: "March",
+  apr: "April",
+  may: "May",
+  jun: "June",
+  jul: "July",
+  aug: "August",
+  sep: "September",
+  oct: "October",
+  nov: "November",
+  dec: "December",
+};
+const ACCENTS = {
+  "'": "́",
+  "`": "̀",
+  "^": "̂",
+  '"': "̈",
+  "~": "̃",
+  "=": "̄",
+  ".": "̇",
+  u: "̆",
+  v: "̌",
+  H: "̋",
+  c: "̧",
+  k: "̨",
+  r: "̊",
+};
+const LETTERS = {
+  L: "Ł",
+  l: "ł",
+  o: "ø",
+  O: "Ø",
+  ss: "ß",
+  ae: "æ",
+  AE: "Æ",
+  oe: "œ",
+  OE: "Œ",
+  aa: "å",
+  AA: "Å",
+  i: "i",
+  j: "j",
+};
+
+// LaTeX in a BibTeX value -> plain Unicode text for people to read.
+export function latexText(value) {
+  let s = String(value || "");
+  s = s.replace(
+    /\\(L|l|o|O|ss|ae|AE|oe|OE|aa|AA|i|j)(?![A-Za-z])\s?/g,
+    (_, k) => LETTERS[k]
+  );
+  for (let i = 0; i < 3; i++)
+    s = s
+      .replace(
+        /\\(['`^"~=.])\s*\{?\s*([A-Za-z])\s*\}?/g,
+        (_, a, ch) => ch + ACCENTS[a]
+      )
+      .replace(
+        /\\([uvHckr])\s*\{\s*([A-Za-z])\s*\}|\\([uvHckr])\s+([A-Za-z])/g,
+        (_, a, ch, a2, ch2) => (ch || ch2) + ACCENTS[a || a2]
+      )
+      .replace(/\\[a-zA-Z]+\s*\{([^{}]*)\}/g, "$1");
+  return s
+    .replace(/\\([&%$#_{}])/g, "$1")
+    .replace(/\\[a-zA-Z]+\s*/g, "")
+    .replace(/``|''/g, '"')
+    .replace(/[{}]/g, "")
+    .replace(/~/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .normalize("NFC");
+}
+
+function fieldValue(raw) {
+  let v = raw.replace(/^[A-Za-z][\w:-]*\s*=\s*/, "").trim();
+  if (
+    (v.startsWith("{") && v.endsWith("}")) ||
+    (v.startsWith('"') && v.endsWith('"'))
+  )
+    v = v.slice(1, -1);
+  else if (/^[a-z]{3}$/i.test(v)) v = MONTHS[v.toLowerCase()] || v;
+  return v;
+}
+
+// Split "A and B and {C and D}" at top-level " and ".
+function splitAuthors(value) {
+  const names = [];
+  let depth = 0,
+    start = 0;
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === "{") depth++;
+    else if (value[i] === "}") depth--;
+    else if (
+      !depth &&
+      /^\s+and\s+/i.test(value.slice(i)) &&
+      /\s/.test(value[i])
+    ) {
+      names.push(value.slice(start, i));
+      i += /^\s+and\s+/i.exec(value.slice(i))[0].length - 1;
+      start = i + 1;
+    }
+  }
+  names.push(value.slice(start));
+  return names.map((n) => n.trim()).filter(Boolean);
+}
+
+export function parseName(raw) {
+  const name = raw.trim();
+  if (/^\{[^{}]*\}$/.test(name)) return { literal: latexText(name) };
+  const text = latexText(name);
+  if (name.includes(",")) {
+    const [family, ...rest] = text.split(",").map((s) => s.trim());
+    return { family, given: rest.reverse().join(" ").trim() };
+  }
+  const parts = text.split(" ");
+  return parts.length === 1
+    ? { family: parts[0], given: "" }
+    : { family: parts.pop(), given: parts.join(" ") };
+}
+
+// BibTeX -> the fields the citation styles need.
+export function bibtexRecord(value) {
+  const entry = splitBibtex(value);
+  if (!entry) return null;
+  const f = {};
+  for (const raw of entry.fields) {
+    const name = fieldName(raw);
+    if (name) f[name] = fieldValue(raw);
+  }
+  const kind = ["inproceedings", "conference", "incollection"].includes(
+    entry.type
+  )
+    ? "conference"
+    : entry.type === "article"
+      ? "article"
+      : "other";
+  const pages = latexText(f.pages || "").replace(/\s*-+\s*/g, "–");
+  return {
+    kind,
+    authors: splitAuthors(f.author || "").map(parseName),
+    title: latexText(f.title),
+    container: latexText(f.booktitle || f.journal || f.howpublished || ""),
+    year: latexText(f.year),
+    month: latexText(f.month),
+    volume: latexText(f.volume),
+    number: latexText(f.number),
+    pages,
+    publisher: latexText(f.publisher),
+    doi: latexText(f.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//i, ""),
+    url: latexText(f.url),
+  };
+}
+
+const initials = (given) =>
+  given
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) =>
+      w
+        .split("-")
+        .map((p) => (p[0] ? p[0].toUpperCase() + "." : ""))
+        .join("-")
+    )
+    .join(" ");
+const fullName = (a) =>
+  a.literal || [a.given, a.family].filter(Boolean).join(" ");
+const invertedName = (a) =>
+  a.literal || [a.family, a.given].filter(Boolean).join(", ");
+const end = (s) => (/[.?!]$/.test(s) ? s : s + ".");
+const link = (r) => (r.doi ? `https://doi.org/${r.doi}` : r.url);
+
+function mla(r) {
+  const a = r.authors;
+  const names =
+    a.length === 0
+      ? ""
+      : a.length === 1
+        ? invertedName(a[0])
+        : a.length === 2
+          ? `${invertedName(a[0])}, and ${fullName(a[1])}`
+          : `${invertedName(a[0])}, et al`;
+  const title = /[.?!]$/.test(r.title) ? `“${r.title}”` : `“${r.title}.”`;
+  const parts = [
+    r.container,
+    r.kind === "article" && r.volume ? `vol. ${r.volume}` : "",
+    r.kind === "article" && r.number ? `no. ${r.number}` : "",
+    r.year,
+    r.pages ? `pp. ${r.pages}` : "",
+  ].filter(Boolean);
+  return [
+    names && end(names),
+    title,
+    parts.length ? end(parts.join(", ")) : "",
+    link(r) ? end(link(r)) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function apa(r) {
+  const apaName = (x) =>
+    x.literal || [x.family, initials(x.given)].filter(Boolean).join(", ");
+  const a = r.authors.map(apaName);
+  const names =
+    a.length === 0
+      ? ""
+      : a.length === 1
+        ? a[0]
+        : a.length <= 20
+          ? `${a.slice(0, -1).join(", ")}, & ${a.at(-1)}`
+          : `${a.slice(0, 19).join(", ")}, . . . ${a.at(-1)}`;
+  const head = `${names ? names + " " : ""}(${r.year || "n.d."}). ${end(r.title)}`;
+  let body;
+  if (r.kind === "article") {
+    body = [
+      r.container,
+      [r.volume, r.number ? `(${r.number})` : ""].join(""),
+      r.pages,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    body = body ? end(body) : "";
+  } else if (r.kind === "conference") {
+    const inner = [
+      r.volume ? `Vol. ${r.volume}` : "",
+      r.pages ? `pp. ${r.pages}` : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+    body = r.container ? `In ${r.container}${inner ? ` (${inner})` : ""}.` : "";
+    if (r.publisher) body += ` ${end(r.publisher)}`;
+  } else body = r.container ? end(r.container) : "";
+  return [head, body, link(r)].filter(Boolean).join(" ").trim();
+}
+
+function iso(r) {
+  const isoName = (x) =>
+    x.literal || [x.family.toUpperCase(), x.given].filter(Boolean).join(", ");
+  const a = r.authors.map(isoName);
+  const names =
+    a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a.at(-1)}` : a[0] || "";
+  const parts = [
+    `${names}${names && r.year ? ", " : ""}${r.year}.`,
+    end(r.title),
+  ];
+  if (r.kind === "article") {
+    parts.push(end(r.container));
+    const loc = [
+      r.volume ? `Vol. ${r.volume}` : "",
+      r.number ? `no. ${r.number}` : "",
+      r.pages ? `p. ${r.pages}` : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+    if (loc) parts.push(end(loc));
+  } else {
+    if (r.container) parts.push(`In: ${end(r.container)}`);
+    if (r.publisher) parts.push(end(r.publisher));
+    if (r.pages) parts.push(`P. ${r.pages}.`);
+  }
+  if (r.doi) parts.push(`DOI ${r.doi}.`);
+  else if (r.url) parts.push(`Available from: ${r.url}`);
+  return parts.filter((p) => p && p !== ".").join(" ");
+}
+
+export function formatRecord(record, style) {
+  const format = { mla, apa, iso }[style];
+  if (!format) throw new Error("未対応の引用形式です");
+  return format(record);
+}
+
+export function risFromRecord(r) {
+  const lines = [
+    ["TY", { conference: "CPAPER", article: "JOUR" }[r.kind] || "GEN"],
+  ];
+  for (const a of r.authors) lines.push(["AU", invertedName(a)]);
+  lines.push(["TI", r.title]);
+  if (r.container)
+    lines.push([r.kind === "article" ? "JO" : "T2", r.container]);
+  if (r.year) lines.push(["PY", r.year]);
+  if (r.volume) lines.push(["VL", r.volume]);
+  if (r.number) lines.push(["IS", r.number]);
+  const [sp, ep] = r.pages.split("–");
+  if (sp) lines.push(["SP", sp]);
+  if (ep) lines.push(["EP", ep]);
+  if (r.publisher) lines.push(["PB", r.publisher]);
+  if (r.doi) lines.push(["DO", r.doi]);
+  if (r.url) lines.push(["UR", r.url]);
+  lines.push(["ER", ""]);
+  return lines.map(([k, v]) => `${k}  - ${v}`.trimEnd()).join("\n");
+}
+
+const bibEscape = (s) =>
+  String(s)
+    .replace(/[{}]/g, "")
+    .replace(/([&%$#_])/g, "\\$1");
+const ascii = (s) =>
+  String(s || "")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+export function bibtexFromRecord(r) {
+  const type =
+    { conference: "inproceedings", article: "article" }[r.kind] || "misc";
+  const first = r.authors[0];
+  const word =
+    r.title
+      .split(/\s+/)
+      .map(ascii)
+      .find((w) => w.length > 3) || "paper";
+  const key = `${ascii(first?.family || first?.literal) || "anon"}${r.year || ""}${word}`;
+  const fields = [
+    ["title", `{${bibEscape(r.title)}}`],
+    [
+      "author",
+      r.authors
+        .map((a) =>
+          a.literal ? `{${bibEscape(a.literal)}}` : bibEscape(invertedName(a))
+        )
+        .join(" and "),
+    ],
+    [
+      { conference: "booktitle", article: "journal" }[r.kind] || "howpublished",
+      bibEscape(r.container),
+    ],
+    ["year", r.year],
+    ["volume", r.volume],
+    ["number", r.number],
+    ["pages", r.pages.replace("–", "--")],
+    ["publisher", bibEscape(r.publisher)],
+    ["doi", r.doi],
+    ["url", r.url],
+  ].filter(([, v]) => v);
+  return `@${type}{${key},\n${fields.map(([k, v]) => `  ${k} = {${v.replace(/^\{(.*)\}$/, "{$1}")}}`).join(",\n")}\n}`;
+}
+
+// An OpenAlex work -> a record for citing a paper with no DOI.
+export function openAlexRecord(work) {
+  const source = work.primary_location?.source || {};
+  const kind =
+    ["conference-paper", "proceedings-article"].includes(work.type) ||
+    source.type === "conference"
+      ? "conference"
+      : source.type === "journal"
+        ? "article"
+        : "other";
+  const b = work.biblio || {};
+  const pages = [b.first_page, b.last_page !== b.first_page ? b.last_page : ""]
+    .filter(Boolean)
+    .join("–");
+  return {
+    kind,
+    authors: (work.authorships || [])
+      .map((x) => x.author?.display_name || x.raw_author_name || "")
+      .filter(Boolean)
+      .map((n) => {
+        const parts = n.trim().split(/\s+/);
+        return parts.length > 1
+          ? { family: parts.pop(), given: parts.join(" ") }
+          : { family: parts[0], given: "" };
+      }),
+    title: String(work.display_name || work.title || "").trim(),
+    container: String(source.display_name || "").trim(),
+    year: work.publication_year ? String(work.publication_year) : "",
+    month: "",
+    volume: b.volume || "",
+    number: b.issue || "",
+    pages,
+    publisher: "",
+    doi: "",
+    url: work.primary_location?.landing_page_url || work.id || "",
+  };
+}

@@ -685,6 +685,14 @@ button:disabled {
   font-weight: 600;
   margin: 12px 0 5px;
 }
+.citation-warning {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #d84a3a;
+}
+.citation-warning[hidden] {
+  display: none;
+}
 .citation-source {
   display: flex;
   flex-wrap: wrap;

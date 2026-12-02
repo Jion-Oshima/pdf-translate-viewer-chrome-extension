@@ -403,6 +403,12 @@
       <p id="citationStatus" role="status" aria-live="polite"></p>
       <div id="citationContent" hidden>
         <p id="citationPaperTitle"></p>
+        <p
+          id="citationWarning"
+          class="citation-warning"
+          role="alert"
+          hidden
+        ></p>
         <div class="citation-source">
           <a id="citationSource" target="_blank" rel="noopener noreferrer"></a
           ><button id="citationChange">変更</button
@@ -455,7 +461,7 @@
         <div>
           <input
             id="citationIdentifier"
-            placeholder="10.1109/…、2301.08243、または論文の題名"
+            placeholder="10.1109/…、2301.08243、論文集のURL、または論文の題名"
             autocomplete="off"
             spellcheck="false"
           /><button type="submit">取得</button>

@@ -5,6 +5,8 @@ import {
   citationIdentifier,
   citationQuery,
   detectCitationIdentifier,
+  titlesAgree,
+  venueIdentifier,
 } from "./citations.js";
 import { dismissOnOutsideClick } from "./dialog.js";
 
@@ -72,11 +74,23 @@ export function createCitationDialog({
       if (version !== generation || !dialog.open) return;
       source = result;
       text("#citationPaperTitle", result.title);
+      // 別の論文の引用を出していないか、PDF自体の題名と比べる。
+      const agrees = titlesAgree(result.title, identifier?.pdfTitles);
+      $("#citationWarning").hidden = agrees;
+      text(
+        "#citationWarning",
+        agrees
+          ? ""
+          : "PDFの題名と一致しません。別の論文の引用になっていないか確認してください"
+      );
       const link = $("#citationSource");
-      link.textContent = `${result.version} · DOI: ${result.doi}`;
-      link.href =
-        "https://doi.org/" +
-        result.doi.split("/").map(encodeURIComponent).join("/");
+      link.textContent = result.doi
+        ? `${result.version} · DOI: ${result.doi}`
+        : result.version;
+      link.href = result.doi
+        ? "https://doi.org/" +
+          result.doi.split("/").map(encodeURIComponent).join("/")
+        : result.sourceUrl || "";
       const scholar = new URL("https://scholar.google.com/scholar");
       scholar.searchParams.set("hl", "ja");
       scholar.searchParams.set("q", `"${result.title}"`);
@@ -95,7 +109,7 @@ export function createCitationDialog({
       await Promise.all(
         CITATION_STYLES.map(async (entry) => {
           try {
-            const value = await service.formatted(result.doi, entry.id);
+            const value = await service.formatted(result, entry.id);
             if (version !== generation || !dialog.open) return;
             text(`#citation-${entry.id}`, value);
             const button = $(`#copy-${entry.id}`);
@@ -137,10 +151,10 @@ export function createCitationDialog({
       if (!source) return;
       const version = generation,
         request = ++exportGeneration,
-        doi = source.doi;
+        current = source;
       status(`${format.label}形式を取得中…`);
       try {
-        const value = await service.exported(doi, format.format);
+        const value = await service.exported(current, format.format);
         if (
           version !== generation ||
           request !== exportGeneration ||
@@ -200,16 +214,14 @@ export function createCitationDialog({
     // Only recognized public identifiers in the URL are prefetched. Local and
     // unrecognized PDFs retain the explicit-click metadata lookup path.
     prefetch() {
-      const id = citationIdentifier(fileUrl);
+      const id = venueIdentifier(fileUrl) || citationIdentifier(fileUrl);
       if (!id || !/^https?:/i.test(fileUrl)) return Promise.resolve();
       return (prefetching ??= (async () => {
         try {
           const result = await service.resolve(id);
           onPaperTitle(result.title);
           await Promise.allSettled(
-            CITATION_STYLES.map((entry) =>
-              service.formatted(result.doi, entry.id)
-            )
+            CITATION_STYLES.map((entry) => service.formatted(result, entry.id))
           );
         } catch {
           /* Opening the panel can explicitly retry failed lookups. */

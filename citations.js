@@ -1,4 +1,17 @@
 // 公開された識別子と書誌情報だけを使う。PDF本文・APIキー・Cookieは送らない。
+import {
+  bibtexFromRecord,
+  bibtexRecord,
+  extractVenueBibtex,
+  formatRecord,
+  layoutBibtex,
+  openAlexRecord,
+  risFromRecord,
+  splitBibtex,
+  venueIdentifier,
+  venueLabel,
+} from "./local-citations.js";
+export { venueIdentifier };
 const ARXIV_ID = "(?:\\d{4}\\.\\d{4,5}|[a-z][a-z.-]+/\\d{7})(?:v\\d+)?";
 const plain = (s) =>
   String(s || "")
@@ -80,10 +93,12 @@ export function firstPageTitle(items, pageHeight, pageBottom = 0) {
   return null;
 }
 
-export async function detectCitationIdentifier(fileUrl, pdf) {
-  const fromUrl = citationIdentifier(fileUrl);
-  if (fromUrl) return fromUrl;
+// The PDF's own identifier and title. The title is also used to check that a
+// citation found from the URL is for this PDF.
+async function pdfIdentifier(pdf) {
   const titles = [];
+  let id = null,
+    context = "";
   try {
     const { info = {}, metadata } = await pdf.getMetadata();
     for (const value of [
@@ -93,10 +108,8 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
       metadata?.get("prism:doi"),
       metadata?.get("dc:identifier"),
     ]) {
-      for (const entry of Array.isArray(value) ? value : [value]) {
-        const id = citationIdentifier(entry);
-        if (id) return id;
-      }
+      for (const entry of Array.isArray(value) ? value : [value])
+        id ||= citationIdentifier(entry);
     }
     titles.push(metadata?.get("dc:title"), info.Title);
   } catch {
@@ -105,14 +118,14 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
   try {
     const page = await pdf.getPage(1);
     const content = await page.getTextContent();
-    const text = content.items.map((item) => item.str).join(" ");
+    context = content.items.map((item) => item.str).join(" ");
     // 本文中の任意の数字をDOIとみなさず、明示された識別子だけを見る。
-    const id =
-      new RegExp(`arxiv:\\s*(${ARXIV_ID})`, "i").exec(text)?.[0] ||
-      /(?:https?:\/\/(?:dx\.)?doi\.org\/|\bdoi:\s*)10\.\d{4,9}\/[^\s<>]+/i.exec(
-        text
-      )?.[0];
-    if (id) return citationIdentifier(id);
+    id ||= citationIdentifier(
+      new RegExp(`arxiv:\\s*(${ARXIV_ID})`, "i").exec(context)?.[0] ||
+        /(?:https?:\/\/(?:dx\.)?doi\.org\/|\bdoi:\s*)10\.\d{4,9}\/[^\s<>]+/i.exec(
+          context
+        )?.[0]
+    );
     const height = page.view?.[3] - page.view?.[1];
     titles.push(
       firstPageTitle(
@@ -121,12 +134,37 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
         height > 0 ? page.view[1] : 0
       )
     );
-    // 識別子がなければ、題名で公開の書誌データベースを照合する。
-    // 1ページ目の文字は著者の確認にだけ使い、外部へは送らない。
-    return titleIdentifier(titles, text);
   } catch {
-    return titleIdentifier(titles, "");
+    /* 文字情報のないPDFもある */
   }
+  // 識別子がなければ、題名で公開の書誌データベースを照合する。
+  // 1ページ目の文字は著者の確認にだけ使い、外部へは送らない。
+  const byTitle = titleIdentifier(titles, context);
+  return { id: id || byTitle, titles: byTitle?.titles || [] };
+}
+
+export async function detectCitationIdentifier(fileUrl, pdf) {
+  // 会議の論文集のPDFは、公式のBibTeXを優先する。取れなければ従来の方法に戻る。
+  const venue = venueIdentifier(fileUrl);
+  const fromUrl = citationIdentifier(fileUrl);
+  const local = pdf ? await pdfIdentifier(pdf) : { id: null, titles: [] };
+  const id = venue
+    ? { ...venue, fallback: fromUrl || local.id || null }
+    : fromUrl || local.id;
+  return id ? { ...id, pdfTitles: local.titles } : null;
+}
+
+// Does a citation's title match one of the PDF's own titles?
+export function titlesAgree(title, pdfTitles = []) {
+  const a = normalized(title);
+  return (
+    !pdfTitles.length ||
+    pdfTitles.some((t) => {
+      const b = normalized(t);
+      const [short, long] = a.length < b.length ? [a, b] : [b, a];
+      return short === long || (short.length >= 20 && long.includes(short));
+    })
+  );
 }
 
 function titleIdentifier(values, context) {
@@ -143,7 +181,11 @@ function titleIdentifier(values, context) {
 
 // 手入力の値。DOI・arXiv IDでなければ、十分な長さの題名として扱う。
 export function citationQuery(value) {
-  return citationIdentifier(value) || titleIdentifier([value], "");
+  return (
+    venueIdentifier(value) ||
+    citationIdentifier(value) ||
+    titleIdentifier([value], "")
+  );
 }
 
 function decodeEntities(text) {
@@ -293,6 +335,33 @@ export function matchingArxivTitle(items, title, context = "") {
   return uniqueTitleMatch(records, title, context)?.arxiv;
 }
 
+// OpenAlex lists preprints and published versions as separate works. Prefer a
+// unique published one; several published ones are ambiguous.
+export function matchingOpenAlexTitle(works, title, context = "") {
+  const records = works.map((work) => ({
+    work,
+    title: work.display_name || work.title,
+    family: words(work.authorships?.[0]?.author?.display_name).at(-1) || "",
+    preprint:
+      work.type === "preprint" ||
+      /arxiv/i.test(work.primary_location?.source?.display_name || ""),
+  }));
+  const published = titleMatches(
+    records.filter((r) => !r.preprint),
+    title,
+    context
+  );
+  if (published.length)
+    return published.length === 1 ? published[0].work : null;
+  return (
+    uniqueTitleMatch(
+      records.filter((r) => r.preprint),
+      title,
+      context
+    )?.work || null
+  );
+}
+
 export const CITATION_STYLES = [
   { id: "mla", label: "MLA", style: "modern-language-association" },
   { id: "apa", label: "APA", style: "apa" },
@@ -308,44 +377,15 @@ export const CITATION_EXPORTS = [
 // 値の中のカンマ、入れ子の波括弧、引用符は保持し、フィールドの区切りだけを改行する。
 export function formatBibtex(value) {
   const text = value.trim();
-  const head = /^(@[a-z]+\s*)([{(])/i.exec(text);
-  if (!head || /^@(comment|string|preamble)\b/i.test(text)) return text;
-  const open = head[2],
-    close = open === "{" ? "}" : ")";
-  const base = open === "{" ? 1 : 0;
-  let depth = base,
-    quoted = false,
-    start = head[0].length,
-    end = -1;
-  const parts = [];
-  for (let i = start; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === "\\") {
-      i++;
-      continue;
-    }
-    if (ch === '"' && depth === base) quoted = !quoted;
-    if (!quoted && depth === base && ch === close) {
-      parts.push(text.slice(start, i).trim());
-      end = i;
-      break;
-    }
-    if (!quoted && depth === base && ch === ",") {
-      parts.push(text.slice(start, i).trim());
-      start = i + 1;
-    }
-    if (ch === "{") depth++;
-    if (ch === "}") depth--;
-  }
+  const entry = splitBibtex(text);
   // 複数エントリや不完全なデータは、推測で書き換えない。
-  if (end < 0 || quoted || text.slice(end + 1).trim() || parts.length < 2)
-    return text;
-  const [key, ...fields] = parts;
-  return `${head[1]}${open}${key},\n${fields
-    .filter(Boolean)
+  if (!entry) return text;
+  return `${entry.head}${entry.open}${entry.key},\n${entry.fields
     .map((field) => `  ${field}`)
-    .join(",\n")}\n${close}`;
+    .join(",\n")}\n${entry.close}`;
 }
+
+const ARXIV_DOI = /^10\.48550\/arxiv\.(.+)$/i;
 
 export function createCitationService({
   fetch: fetcher = globalThis.fetch,
@@ -431,14 +471,85 @@ export function createCitationService({
     } catch {
       failed++;
     }
-    // 片方でも失敗していれば「一致なし」とは言えない。
+    // DOIもarXiv版もない論文（会議の論文集だけにある論文など）。APIキーは使わない。
+    const openalex = new URL("https://api.openalex.org/works");
+    openalex.searchParams.set("search", title);
+    openalex.searchParams.set("per-page", "10");
+    openalex.searchParams.set(
+      "select",
+      "id,doi,display_name,publication_year,type,authorships,primary_location,biblio"
+    );
+    try {
+      const result = JSON.parse(
+        await request(openalex.href, "application/json")
+      );
+      const work = matchingOpenAlexTitle(result.results || [], title, context);
+      if (work) {
+        const doi = citationIdentifier(work.doi);
+        const arxiv = ARXIV_DOI.exec(doi?.value || "")?.[1];
+        if (arxiv) return { type: "arxiv", value: arxiv };
+        if (doi?.type === "doi") return doi;
+        return { type: "local", record: openAlexRecord(work) };
+      }
+    } catch {
+      failed++;
+    }
+    // どれかが失敗していれば「一致なし」とは言えない。
     if (failed)
       throw new Error(
-        failed === 2
+        failed === 3
           ? "書誌情報サービスから応答を得られませんでした。しばらくして再試行してください"
           : "一部の書誌情報サービスから応答を得られず、照合を完了できませんでした。しばらくして再試行してください"
       );
     return null;
+  }
+
+  // 会議の論文集が配る公式のBibTeX。取れなければ、URL・PDFから分かる識別子に戻る。
+  function resolveVenue(id) {
+    return cached(`venue:${id.value}:${id.fallback ? "f" : ""}`, async () => {
+      let bibtex = null;
+      for (const url of id.sources || [id.value]) {
+        try {
+          const accept =
+            id.site === "openreview"
+              ? "application/json"
+              : url.endsWith(".bib")
+                ? "application/x-bibtex, text/plain;q=0.9, */*;q=0.5"
+                : "text/html";
+          bibtex = extractVenueBibtex(id.site, await request(url, accept));
+          if (bibtex) break;
+        } catch {
+          /* 次の取得先を試す */
+        }
+      }
+      const record = bibtex && bibtexRecord(bibtex);
+      if (record?.title) {
+        const doi = citationIdentifier(record.doi);
+        return {
+          title: record.title,
+          version: venueLabel(id.site),
+          sourceUrl: id.page,
+          record,
+          // 公式の内容はそのまま。長い要旨だけを外し、1項目1行にそろえる。
+          bibtex: layoutBibtex(bibtex, ["abstract"]),
+          ...(doi?.type === "doi" && { doi: doi.value }),
+        };
+      }
+      if (id.fallback) return resolve(id.fallback);
+      throw new Error(
+        "論文集の公式の書誌情報を取得できませんでした。しばらくして再試行するか、DOI・arXiv ID・題名を入力してください"
+      );
+    });
+  }
+
+  function localResult(record) {
+    return {
+      title: record.title,
+      version: "OpenAlexから作成（要確認）",
+      sourceUrl: record.url,
+      record,
+      bibtex: formatBibtex(bibtexFromRecord(record)),
+    };
   }
 
   async function resolveTitle({ titles, value, context = "" }) {
@@ -463,6 +574,9 @@ export function createCitationService({
 
   async function resolve(identifier) {
     if (identifier?.type === "title") return resolveTitle(identifier);
+    if (identifier?.type === "venue") return resolveVenue(identifier);
+    if (identifier?.type === "local" && identifier.record?.title)
+      return localResult(identifier.record);
     const parsed = citationIdentifier(
       typeof identifier === "string" ? identifier : identifier?.value
     );
@@ -536,9 +650,29 @@ export function createCitationService({
     });
   }
 
-  function formatted(doi, style) {
+  // `source` is a DOI or a resolved result. Without a DOI, the styles are built
+  // from the official or OpenAlex record; with one, the DOI service is used.
+  const sourceParts = (source) =>
+    typeof source === "string"
+      ? { doi: source, record: null, bibtex: null }
+      : {
+          doi: source?.doi,
+          record: source?.record || null,
+          bibtex: source?.bibtex || null,
+        };
+  function formatted(source, style) {
     const entry = CITATION_STYLES.find((item) => item.id === style);
     if (!entry) return Promise.reject(new Error("未対応の引用形式です"));
+    const { doi, record } = sourceParts(source);
+    const local = () => formatRecord(record, style);
+    if (!doi)
+      return record
+        ? Promise.resolve().then(local)
+        : Promise.reject(new Error("引用情報がありません"));
+    const remote = remoteFormatted(doi, entry, style);
+    return record ? remote.catch(local) : remote;
+  }
+  function remoteFormatted(doi, entry, style) {
     return cached(`style:${doi.toLowerCase()}:${style}`, async () => {
       let text = await request(
         doiUrl(doi),
@@ -564,17 +698,29 @@ export function createCitationService({
       return text;
     });
   }
-  function exported(doi, format) {
+  function exported(source, format) {
     const accepts = {
       bibtex: "application/x-bibtex",
       ris: "application/x-research-info-systems",
     };
     if (!accepts[format])
       return Promise.reject(new Error("未対応の出力形式です"));
-    return cached(`export:${doi.toLowerCase()}:${format}`, async () => {
+    const { doi, record, bibtex } = sourceParts(source);
+    // 論文集の公式BibTeXがあれば、DOIの登録情報より優先する。
+    if (format === "bibtex" && bibtex) return Promise.resolve(bibtex);
+    const local = () =>
+      format === "bibtex"
+        ? formatBibtex(bibtexFromRecord(record))
+        : risFromRecord(record);
+    if (!doi)
+      return record
+        ? Promise.resolve().then(local)
+        : Promise.reject(new Error("引用情報がありません"));
+    const remote = cached(`export:${doi.toLowerCase()}:${format}`, async () => {
       const text = await request(doiUrl(doi), accepts[format]);
       return format === "bibtex" ? formatBibtex(text) : text;
     });
+    return record ? remote.catch(local) : remote;
   }
   return { resolve, formatted, exported };
 }
