@@ -125,8 +125,24 @@ function compare(truth, got, keywords) {
   return fields;
 }
 
+// Samples frozen before the sampler decoded numeric HTML entities keep
+// "&#x27;" in BibTeX read from the PMLR and CVF pages. Decode it here; a .bib
+// file (NeurIPS, ACL, JMLR) is used exactly as the venue published it.
+const fromHtml = (paper) =>
+  /proceedings\.mlr\.press|openaccess\.thecvf\.com/.test(paper.truthUrl);
+const decodeHtml = (s) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+);/gi, (all, k) => {
+    const n =
+      k[1].toLowerCase() === "x"
+        ? parseInt(k.slice(2), 16)
+        : Number(k.slice(1));
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
+  });
+
 async function evaluate({ paper, scenario }) {
-  const truth = bibtexRecord(paper.truthBibtex);
+  const truth = bibtexRecord(
+    fromHtml(paper) ? decodeHtml(paper.truthBibtex) : paper.truthBibtex
+  );
   const base = {
     id: paper.id,
     venue: paper.venue,

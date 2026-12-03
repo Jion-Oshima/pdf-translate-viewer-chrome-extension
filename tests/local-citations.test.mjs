@@ -847,3 +847,173 @@ test("IEEE CVPR/ICCV DOIs and NeurIPS DOIs are replaced by the official BibTeX",
   assert.equal(result.doi, undefined);
   assert.ok(calls.some((u) => u.includes("/Li_Learning_Something_Useful_")));
 });
+
+test("an arXiv paper with no venue is found in the JMLR volumes after it", async () => {
+  const { arxivYear } = await import("../citations.js");
+  assert.equal(arxivYear("1802.10254"), 2018);
+  assert.equal(arxivYear("math/0701001"), 2007);
+  assert.equal(arxivYear("2301.08243v2"), null);
+
+  const title = "Semi-Analytic Resampling in Lasso";
+  const service = (author) => {
+    const calls = [];
+    return {
+      calls,
+      service: createCitationService({
+        fetch: async (url) => {
+          calls.push(url);
+          if (url.startsWith("https://api.openalex.org/"))
+            return new Response("{}", { status: 404 });
+          if (url.startsWith("https://arxiv.org/abs/"))
+            return new Response(
+              `<meta name="citation_title" content="${title}"><meta name="citation_author" content="${author}">`
+            );
+          if (url.startsWith("https://api.crossref.org/"))
+            return new Response(JSON.stringify({ message: { items: [] } }));
+          if (url === "https://jmlr.org/papers/v20/")
+            return new Response(
+              `<dl><dt>${title}</dt><dd><a href="/papers/v20/18-109.html">abs</a> <a href="/papers/v20/18-109.bib">bib</a></dd></dl>`
+            );
+          if (/^https:\/\/jmlr\.org\/papers\/v\d+\/$/.test(url))
+            return new Response("<dl></dl>");
+          if (url === "https://jmlr.org/papers/v20/18-109.bib")
+            return new Response(
+              `@article{JMLR:v20:18-109, author = {Tomoyuki Obuchi and Yoshiyuki Kabashima}, title = {${title}}, journal = {Journal of Machine Learning Research}, year = {2019}, volume = {20}, number = {70}, pages = {1--33}}`
+            );
+          if (url.startsWith("https://doi.org/"))
+            return new Response(
+              JSON.stringify({ DOI: "10.48550/arXiv.1802.10254", title })
+            );
+          return new Response("", { status: 404 });
+        },
+      }),
+    };
+  };
+  const found = service("Obuchi, Tomoyuki");
+  const result = await found.service.resolve({
+    type: "arxiv",
+    value: "1802.10254",
+  });
+  assert.equal(result.version, "JMLR公式（arXiv版から照合）");
+  assert.match(result.bibtex, /JMLR:v20:18-109/);
+  // Only the volumes from the arXiv year to five years later are read.
+  const volumes = found.calls
+    .filter((u) => /^https:\/\/jmlr\.org\/papers\/v\d+\/$/.test(u))
+    .map((u) => Number(/v(\d+)/.exec(u)[1]));
+  assert.deepEqual(volumes, [19, 20, 21, 22, 23, 24]);
+
+  // A different first author is not the same paper.
+  const other = service("Someone, Else");
+  const fallback = await other.service.resolve({
+    type: "arxiv",
+    value: "1802.10254",
+  });
+  assert.equal(fallback.version, "arXiv版");
+});
+
+test("PMLR PDFs kept on GitHub map to the PMLR paper page", () => {
+  const id = venueIdentifier(
+    "https://raw.githubusercontent.com/mlresearch/v235/main/assets/abe24a/abe24a.pdf"
+  );
+  assert.equal(id.site, "pmlr");
+  assert.equal(id.value, "https://proceedings.mlr.press/v235/abe24a.html");
+  // Supplementary files and other GitHub files are not papers.
+  assert.equal(
+    venueIdentifier(
+      "https://raw.githubusercontent.com/mlresearch/v235/main/assets/abe24a/abe24a-supp.pdf"
+    ),
+    null
+  );
+  assert.equal(
+    venueIdentifier(
+      "https://raw.githubusercontent.com/someone/repo/main/paper.pdf"
+    ),
+    null
+  );
+});
+
+test("JMLR volumes are read from letter-spaced headers and short titles from the first page", async () => {
+  assert.equal(
+    jmlrVolume(
+      "J o u r n a l   o f   M a c h i n e   L e a r n i n g   R e s e a r c h   2 5   ( 2 0 2 4 )   1 - 3 5"
+    ),
+    25
+  );
+  const head =
+    "Journal of Machine Learning Research 25 (2024) 1-77 Submitted 11/21 Kernel Thinning Raaz Dwivedi dwivedi@cornell.edu";
+  const service = (bibAuthor) =>
+    createCitationService({
+      fetch: async (url) => {
+        if (url === "https://jmlr.org/papers/v25/")
+          return new Response(
+            `<dl><dt>Kernel Thinning</dt><dd><a href="/papers/v25/21-1334.bib">bib</a></dd><dt>Another Paper on Kernels</dt><dd><a href="/papers/v25/22-1.bib">bib</a></dd></dl>`
+          );
+        if (url === "https://jmlr.org/papers/v25/21-1334.bib")
+          return new Response(
+            `@article{JMLR:v25:21-1334, author = {${bibAuthor}}, title = {Kernel Thinning}, journal = {Journal of Machine Learning Research}, year = {2024}, volume = {25}}`
+          );
+        return new Response("", { status: 404 });
+      },
+    });
+  const id = {
+    type: "jmlr",
+    value: "25",
+    volume: 25,
+    titles: ["Raaz Dwivedi dwivedi@cornell.edu"],
+    head,
+  };
+  const found = await service("Raaz Dwivedi and Lester Mackey").resolve(id);
+  assert.equal(found.version, "JMLR公式");
+  // The first author must also be on the first page.
+  await assert.rejects(
+    service("Someone Else").resolve(id),
+    /JMLRの公式の書誌情報を取得できませんでした/
+  );
+});
+
+test("a missing space after a colon in a PDF title is restored before searching", async () => {
+  const id = await detectCitationIdentifier("", {
+    getMetadata: async () => ({
+      info: {
+        Title:
+          "No Task Left Behind:Isotropic Model Merging with Common and Task-Specific Subspaces",
+      },
+    }),
+    getPage: async () => {
+      throw new Error("no text");
+    },
+  });
+  assert.equal(
+    id.value,
+    "No Task Left Behind: Isotropic Model Merging with Common and Task-Specific Subspaces"
+  );
+});
+
+test("a Crossref title with an HTML entity still finds the NeurIPS paper", async () => {
+  const hash = "ea3f85a33f9ba072058e3df233cf6cca";
+  const service = createCitationService({
+    fetch: async (url) => {
+      if (url.startsWith("https://doi.org/"))
+        return new Response(
+          JSON.stringify({
+            DOI: "10.52202/079017-4120",
+            title: "SaulLM-54B &amp; SaulLM-141B: Scaling Up Domain Adaptation",
+            "container-title":
+              "Advances in Neural Information Processing Systems 37",
+            issued: { "date-parts": [[2024]] },
+          })
+        );
+      if (url === "https://proceedings.neurips.cc/paper_files/paper/2024")
+        return new Response(
+          `<a title="paper title" href="/paper_files/paper/2024/hash/${hash}-Abstract-Conference.html">SaulLM-54B &amp; SaulLM-141B: Scaling Up Domain Adaptation</a>`
+        );
+      if (url.endsWith(`${hash}-Bibtex-Conference.bib`))
+        return new Response(
+          "@inproceedings{NEURIPS2024_ea3f85a3, author = {Colombo, Pierre}, title = {SaulLM-54B \\& SaulLM-141B: Scaling Up Domain Adaptation}, booktitle = {Advances in Neural Information Processing Systems}, volume = {37}, year = {2024}}"
+        );
+      return new Response("", { status: 404 });
+    },
+  });
+  const result = await service.resolve("10.52202/079017-4120");
+  assert.equal(result.version, "NeurIPS公式（DOIから照合）");
+});

@@ -52,6 +52,17 @@ export function venueIdentifier(value) {
       return venue("pmlr", [page], page);
     }
   }
+  if (host === "raw.githubusercontent.com") {
+    // Newer PMLR volumes keep their PDFs on GitHub:
+    // /mlresearch/v235/main/assets/abe24a/abe24a.pdf
+    const m = /^\/mlresearch\/(v\d+)\/[^/]+\/assets\/([^/]+)\/\2\.pdf$/.exec(
+      path
+    );
+    if (m) {
+      const page = `https://proceedings.mlr.press/${m[1]}/${m[2]}.html`;
+      return venue("pmlr", [page], page);
+    }
+  }
   if (host === "openaccess.thecvf.com") {
     if (/\/papers\/[^/]+_paper\.pdf$/.test(path)) {
       const page =
@@ -654,6 +665,10 @@ export function jmlrVolume(text) {
   const m =
     /journal of machine learning research,?\s+(?:vol(?:ume)?\.?\s*)?(\d{1,3})\s*[:(,]/i.exec(
       String(text || "")
+    ) ||
+    // 字間を空けた見出しは「J o u r n a l   o f …」と1字ずつに分かれて読める。
+    /journalofmachinelearningresearch,?(?:vol(?:ume)?\.?)?(\d{1,3})[:(,]/i.exec(
+      String(text || "").replace(/\s+/g, "")
     );
   return m ? Number(m[1]) : null;
 }

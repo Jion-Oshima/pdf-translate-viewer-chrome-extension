@@ -3,9 +3,10 @@
 // record for PLOS, which has no other official BibTeX). The arXiv ID, when the
 // paper has one, is looked up here so the evaluation can open the arXiv PDF.
 //
-//   node scripts/evaluation/bibliography-sample.mjs --output sample.json [--seed N]
+//   node scripts/evaluation/bibliography-sample.mjs --output sample.json [--seed N] [--set recent]
 //
 // The fixed seed makes the sample reproducible; the index pages can change.
+// `--set recent` draws from 2024 and 2025 proceedings instead of 2018-2023.
 import { writeFile } from "node:fs/promises";
 import { bibtexRecord } from "../../local-citations.js";
 
@@ -21,7 +22,8 @@ const SEED = Number(
 
 // Each source: index pages, how to read paper links from them, how to get the
 // official BibTeX, the venue words a correct citation must contain, and count.
-const NEURIPS = (year) => ({
+const SET = args.includes("--set") ? args[args.indexOf("--set") + 1] : "main";
+const NEURIPS = (year, count = 6) => ({
   venue: "NeurIPS",
   label: `NeurIPS ${year}`,
   index: [`https://proceedings.neurips.cc/paper_files/paper/${year}`],
@@ -35,9 +37,10 @@ const NEURIPS = (year) => ({
       truth: `https://proceedings.neurips.cc/paper_files/paper/${year}/file/${m[2]}-Bibtex${m[3] || ""}.bib`,
     })),
   keywords: ["neural information processing systems"],
-  count: 6,
+  count,
 });
-const PMLR = (volume, year) => ({
+// Newer PMLR volumes keep the PDFs on GitHub (raw.githubusercontent.com).
+const PMLR = (volume, year, count = 5) => ({
   venue: "ICML",
   label: `ICML ${year} (PMLR v${volume})`,
   index: [`https://proceedings.mlr.press/v${volume}/`],
@@ -45,19 +48,24 @@ const PMLR = (volume, year) => ({
     [
       ...html.matchAll(
         new RegExp(
-          `href="https?://proceedings\\.mlr\\.press/v${volume}/([^"/]+)/\\1\\.pdf"`,
+          `href="(https?://proceedings\\.mlr\\.press/v${volume}/([^"/]+)/\\2\\.pdf|https://raw\\.githubusercontent\\.com/mlresearch/v${volume}/main/assets/([^"/]+)/\\3\\.pdf)"`,
           "g"
         )
       ),
-    ].map((m) => ({
-      pdf: `https://proceedings.mlr.press/v${volume}/${m[1]}/${m[1]}.pdf`,
-      truth: `https://proceedings.mlr.press/v${volume}/${m[1]}.html`,
-      truthKind: "pmlr-html",
-    })),
+    ].map((m) => {
+      const key = m[2] || m[3];
+      return {
+        pdf: m[2]
+          ? `https://proceedings.mlr.press/v${volume}/${key}/${key}.pdf`
+          : m[1],
+        truth: `https://proceedings.mlr.press/v${volume}/${key}.html`,
+        truthKind: "pmlr-html",
+      };
+    }),
   keywords: ["international conference on machine learning"],
-  count: 5,
+  count,
 });
-const CVF = (conf, year, index) => ({
+const CVF = (conf, year, index, count = 4) => ({
   venue: conf,
   label: `${conf} ${year} (CVF)`,
   index,
@@ -75,9 +83,9 @@ const CVF = (conf, year, index) => ({
     conf === "CVPR"
       ? ["computer vision and pattern recognition"]
       : ["international conference on computer vision"],
-  count: 4,
+  count,
 });
-const ACL = (volume, label, keywords) => ({
+const ACL = (volume, label, keywords, count = 4) => ({
   venue: "ACL",
   label,
   index: [`https://aclanthology.org/volumes/${volume}/`],
@@ -97,7 +105,7 @@ const ACL = (volume, label, keywords) => ({
         truth: `https://aclanthology.org/${id}.bib`,
       })),
   keywords,
-  count: 4,
+  count,
 });
 const JMLR = (volume) => ({
   venue: "JMLR",
@@ -137,7 +145,7 @@ const PLOS = {
   count: 16,
 };
 
-const SOURCES = [
+const MAIN = [
   NEURIPS(2019),
   NEURIPS(2021),
   NEURIPS(2023),
@@ -177,6 +185,30 @@ const SOURCES = [
   PLOS,
 ];
 
+const ACL_MAIN = [
+  "annual meeting of the association for computational linguistics",
+];
+const RECENT = [
+  NEURIPS(2024, 10),
+  PMLR(235, 2024, 6),
+  PMLR(267, 2025, 6),
+  CVF("CVPR", 2024, ["https://openaccess.thecvf.com/CVPR2024?day=all"], 6),
+  CVF("CVPR", 2025, ["https://openaccess.thecvf.com/CVPR2025?day=all"], 6),
+  CVF("ICCV", 2025, ["https://openaccess.thecvf.com/ICCV2025?day=all"], 6),
+  ACL("2024.acl-long", "ACL 2024", ACL_MAIN, 5),
+  ACL("2025.acl-long", "ACL 2025", ACL_MAIN, 5),
+  ACL(
+    "2024.emnlp-main",
+    "EMNLP 2024",
+    ["empirical methods in natural language processing"],
+    5
+  ),
+  ACL("2025.naacl-long", "NAACL 2025", ["north american chapter"], 5),
+  JMLR(25),
+  JMLR(26),
+];
+const SOURCES = SET === "recent" ? RECENT : MAIN;
+
 let state = SEED;
 const random = () => {
   state = (state + 0x6d2b79f5) | 0;
@@ -201,11 +233,19 @@ async function get(url, accept = "*/*") {
   if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
   return res.text();
 }
+// HTML entities in the PMLR and CVF pages, including numeric ones (&#x27;).
 const decode = (s) =>
-  s.replace(
-    /&(amp|lt|gt|quot|#39);/g,
-    (_, k) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[k]
-  );
+  s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (all, k) => {
+    if (k[0] !== "#")
+      return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[
+        k.toLowerCase()
+      ];
+    const n =
+      k[1].toLowerCase() === "x"
+        ? parseInt(k.slice(2), 16)
+        : Number(k.slice(1));
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
+  });
 
 async function truthBibtex(link) {
   if (link.truthKind === "doi")

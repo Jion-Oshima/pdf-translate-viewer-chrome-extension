@@ -13,3 +13,4 @@ dist/
 # Frozen evaluation sample (kept byte for byte)
 scripts/evaluation/bibliography-sample.json
 scripts/evaluation/bibliography-sample-heldout.json
+scripts/evaluation/bibliography-sample-recent.json

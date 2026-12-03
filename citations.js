@@ -33,6 +33,23 @@ const normalized = (s) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
 const baseArxiv = (s) => s.replace(/v\d+$/i, "");
+// arXivに出た年。新しいIDは「2301.08243」、古いIDは「math/0701001」の形。
+export function arxivYear(id) {
+  const m =
+    /^(\d{2})(\d{2})\.\d{4,5}$/.exec(id) || /\/(\d{2})(\d{2})\d{3}$/.exec(id);
+  if (!m || +m[2] < 1 || +m[2] > 12) return null;
+  return +m[1] >= 91 ? 1900 + +m[1] : 2000 + +m[1];
+}
+// arXivの著者名（「姓, 名」または「名 姓」）の姓。
+const familyOf = (name) =>
+  normalized(
+    String(name || "").includes(",")
+      ? String(name).split(",")[0]
+      : String(name || "")
+          .trim()
+          .split(/\s+/)
+          .pop()
+  );
 
 export function citationIdentifier(value) {
   let text = String(value || "").trim();
@@ -64,7 +81,9 @@ export function citationIdentifier(value) {
 // タイトル照合に使える長さか。短い語句は別の論文と一致しやすい。
 const MIN_TITLE = 15;
 const titleCandidate = (value) => {
-  const title = plain(value);
+  // PDFの文字では「Behind:Isotropic」のように記号の後ろの空白が抜けることがある。
+  // 語のまとまりで探すサービスでも一致するよう、空白を補う。
+  const title = plain(value).replace(/([:;?!])(?=[A-Za-z])/g, "$1 ");
   return normalized(title).length >= MIN_TITLE &&
     title.length <= 500 &&
     !/\.(pdf|docx?|tex|dvi|ps)$/i.test(title) &&
@@ -194,6 +213,8 @@ async function pdfIdentifier(pdf) {
     id: id || pageDoi || byTitle,
     titles: byTitle?.titles || [],
     jmlrVolume: jmlrVolume(context.slice(0, 3000)),
+    // JMLRの巻の一覧と照らし合わせるためだけに使う。外へは送らない。
+    head: context.slice(0, 1500),
   };
 }
 
@@ -204,12 +225,13 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
   const local = pdf ? await pdfIdentifier(pdf) : { id: null, titles: [] };
   // JMLRのPDFは1ページ目に巻数がある。巻の一覧から題名で公式BibTeXを探す。
   const jmlr =
-    !venue && local.jmlrVolume && local.titles.length
+    !venue && local.jmlrVolume && (local.titles.length || local.head)
       ? {
           type: "jmlr",
           value: String(local.jmlrVolume),
           volume: local.jmlrVolume,
           titles: local.titles,
+          head: local.head,
           fallback: fromUrl || local.id || null,
         }
       : null;
@@ -694,28 +716,75 @@ export function createCitationService({
   }
 
   // JMLRの巻の一覧から、題名が完全に一致する論文の公式BibTeXを探す。
-  async function jmlrVenue(volume, titles) {
+  // 題名で見つからなければ、1ページ目の先頭に出てくる一覧の題名を探す（短い題名や、
+  // 題名を読み取れなかったPDFのため）。このときは第一著者の姓も1ページ目にあることを確かめる。
+  async function jmlrVenue(volume, titles, head = "") {
     try {
       const html = await cached(`jmlr-index:${volume}`, () =>
         request(`https://jmlr.org/papers/v${volume}/`, "text/html")
       );
+      const entries = jmlrIndexEntries(html);
       const wanted = titles.map(normalized);
-      const hits = jmlrIndexEntries(html).filter((e) =>
-        wanted.includes(normalized(e.title))
-      );
+      let hits = entries.filter((e) => wanted.includes(normalized(e.title)));
+      const page = normalized(head);
+      const fromHead = !hits.length && page.length > 0;
+      if (fromHead)
+        hits = entries.filter((e) => {
+          const t = normalized(e.title);
+          return t.length >= 8 && page.includes(t);
+        });
       if (hits.length !== 1) return null;
-      return officialVenue({
+      const official = await officialVenue({
         ...venueIdentifier(
           `https://jmlr.org/papers/v${hits[0].volume}/${hits[0].key}.html`
         ),
         expectTitle: hits[0].title,
       });
+      const family = normalized(official.record?.authors?.[0]?.family);
+      return !fromHead || (family && page.includes(family)) ? official : null;
+    } catch {
+      return null;
+    }
+  }
+  // JMLRの論文は、arXivのページに掲載誌が書かれていないことが多い。arXivに出た年から
+  // 5年後までの巻の一覧を見て、題名が完全に一致し、第一著者の姓も同じ論文の公式BibTeXを使う。
+  async function jmlrNearArxiv(arxivId, arxiv) {
+    const year = arxivYear(arxivId);
+    if (!year || !arxiv.title || !arxiv.authors?.length) return null;
+    const first = Math.max(1, year - 1999); // 第1巻は2000年
+    const lists = await Promise.all(
+      Array.from({ length: 6 }, (_, i) => first + i).map((volume) =>
+        cached(`jmlr-index:${volume}`, () =>
+          request(`https://jmlr.org/papers/v${volume}/`, "text/html")
+        ).catch(() => "")
+      )
+    );
+    const wanted = normalized(arxiv.title);
+    const hits = lists
+      .flatMap(jmlrIndexEntries)
+      .filter((e) => normalized(e.title) === wanted);
+    if (hits.length !== 1) return null;
+    try {
+      const official = await officialVenue({
+        ...venueIdentifier(
+          `https://jmlr.org/papers/v${hits[0].volume}/${hits[0].key}.html`
+        ),
+        expectTitle: hits[0].title,
+      });
+      const family = official.record?.authors?.[0]?.family;
+      return family && normalized(family) === familyOf(arxiv.authors[0])
+        ? official
+        : null;
     } catch {
       return null;
     }
   }
   async function resolveJmlr(id) {
-    const official = await jmlrVenue(id.volume, id.titles || [id.value]);
+    const official = await jmlrVenue(
+      id.volume,
+      id.titles || [id.value],
+      id.head
+    );
     if (official) return official;
     if (id.fallback) return resolve(id.fallback);
     throw new Error(
@@ -727,7 +796,8 @@ export function createCitationService({
   // DOIの登録は巻の書き方が公式と違う。DOIから会議と年を読み、会議の論文一覧で
   // 題名が完全に一致する論文の公式BibTeXに置き換える。見つからなければnull。
   async function proceedingsVenue(metadata) {
-    const title = plain(metadata?.title);
+    // Crossrefの題名には「&amp;」のような書き方のまま登録されたものがある。
+    const title = plain(decodeEntities(plain(metadata?.title)));
     if (!title) return null;
     try {
       const cvf = cvfConference(metadata.DOI);
@@ -879,6 +949,11 @@ export function createCitationService({
               // Human-readable styles and exports still come from the DOI service.
               metadata = { ...match, title: plain(match.title[0]) };
             }
+          }
+          if (version === "arXiv版") {
+            const near = await jmlrNearArxiv(baseArxiv(id.value), arxiv);
+            if (near)
+              return { ...near, version: `${near.version}（arXiv版から照合）` };
           }
         } catch {
           /* 出版版を照合できなければ、識別子の確かなarXiv版を引用する */
