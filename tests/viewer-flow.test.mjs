@@ -3256,3 +3256,122 @@ test("local AI translations are saved and reused without translating again", asy
     "ローカル訳: Paragraph on page 3"
   );
 });
+
+function keyedReply(request, label) {
+  const keys = Object.keys(request.response_format.schema.properties);
+  return Response.json({
+    status: "completed",
+    steps: [
+      {
+        type: "model_output",
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              Object.fromEntries(
+                keys.map((key, i) => [key, `${label} ${i + 1}`])
+              )
+            ),
+          },
+        ],
+      },
+    ],
+  });
+}
+
+test("pressing Gemini again after a finished translation translates the whole document again", async (t) => {
+  const store = createTranslationStore(memoryBackend());
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const request = JSON.parse(init.body);
+    requests.push(Object.keys(request.response_format.schema.properties));
+    return keyedReply(request, requests.length === 1 ? "初回" : "再訳");
+  });
+  const api = await savingViewer(t, store);
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(api.state.rows[0].blocks[0].ja, "初回 1");
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].length, 3);
+  await api.translateAll();
+  assert.deepEqual(
+    api.state.rows.map((r) => r.blocks[0].ja),
+    ["再訳 1", "再訳 2", "再訳 3"]
+  );
+  // The new translation replaces the saved one.
+  api.flushSavedTranslations();
+  let texts;
+  for (
+    let i = 0;
+    i < 100 && texts?.get("Paragraph on page 1") !== "再訳 1";
+    i++
+  ) {
+    [{ texts }] = (await store.load("document-hash")).values();
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  assert.equal(texts.get("Paragraph on page 1"), "再訳 1");
+});
+
+test("pressing Gemini on an unfinished saved translation sends only the missing paragraphs", async (t) => {
+  const store = createTranslationStore(memoryBackend());
+  await store.save(
+    "document-hash",
+    JSON.stringify(["gemini-3.5-flash-lite", "en", "ja"]),
+    [["Paragraph on page 1", "保存訳 1"]],
+    { complete: true }
+  );
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const request = JSON.parse(init.body);
+    requests.push(Object.keys(request.response_format.schema.properties));
+    return keyedReply(request, "補完");
+  });
+  const api = await savingViewer(t, store);
+  api.state.settings.geminiModel = "gemini-3.5-flash-lite";
+  await api.autoTranslateOnOpen();
+  await idle(api);
+  assert.equal(requests.length, 0);
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].length, 2);
+  assert.equal(api.state.rows[0].blocks[0].ja, "保存訳 1");
+});
+
+test("pressing the local AI again translates again instead of reusing the saved text", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("local translation must not call the API")
+  );
+  let round = 0;
+  const api = await viewer(
+    "chrome",
+    {
+      create: async () => {
+        round++;
+        const label = `ローカル${round}回目`;
+        return { translate: async (text) => `${label}: ${text}` };
+      },
+    },
+    null,
+    1,
+    null,
+    createKeyedGeminiTranslator,
+    createTranslationStore(memoryBackend())
+  );
+  api.state.pdf.getData = async () => new Uint8Array([1, 2, 3]);
+  api.reloadSaved();
+  await api.localButton.onclick();
+  await idle(api);
+  assert.equal(
+    api.state.rows[0].blocks[0].ja,
+    "ローカル1回目: Paragraph on page 1"
+  );
+  await api.localButton.onclick();
+  await idle(api);
+  assert.equal(
+    api.state.rows[0].blocks[0].ja,
+    "ローカル2回目: Paragraph on page 1"
+  );
+});
