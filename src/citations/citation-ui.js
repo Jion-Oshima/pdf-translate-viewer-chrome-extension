@@ -214,24 +214,40 @@ export function createCitationDialog({
     $("#cite").setAttribute("aria-expanded", "false");
   };
 
+  // Only recognized public identifiers in the URL are prefetched. Local and
+  // unrecognized PDFs retain the explicit-click metadata lookup path.
+  // Opening a PDF looks up only the record, which also names the tab. The
+  // formatted styles (one request each for a DOI) wait until the pointer or
+  // focus reaches the citation button.
+  function prefetch() {
+    const id = venueIdentifier(fileUrl) || citationIdentifier(fileUrl);
+    if (!id || !/^https?:/i.test(fileUrl)) return Promise.resolve(null);
+    return (prefetching ??= service.resolve(id).then(
+      (result) => {
+        onPaperTitle(result.title);
+        return result;
+      },
+      () => null // Opening the panel can explicitly retry failed lookups.
+    ));
+  }
+  let formatsPrefetched;
+  function prefetchFormats() {
+    return (formatsPrefetched ??= prefetch().then(
+      (result) =>
+        result &&
+        Promise.allSettled(
+          CITATION_STYLES.map((entry) => service.formatted(result, entry.id))
+        )
+    ));
+  }
+  for (const event of ["pointerenter", "focus"])
+    $("#cite")?.addEventListener(event, prefetchFormats, { once: true });
+
   return {
-    // Only recognized public identifiers in the URL are prefetched. Local and
-    // unrecognized PDFs retain the explicit-click metadata lookup path.
-    prefetch() {
-      const id = venueIdentifier(fileUrl) || citationIdentifier(fileUrl);
-      if (!id || !/^https?:/i.test(fileUrl)) return Promise.resolve();
-      return (prefetching ??= (async () => {
-        try {
-          const result = await service.resolve(id);
-          onPaperTitle(result.title);
-          await Promise.allSettled(
-            CITATION_STYLES.map((entry) => service.formatted(result, entry.id))
-          );
-        } catch {
-          /* Opening the panel can explicitly retry failed lookups. */
-        }
-      })());
+    async prefetch() {
+      await prefetch();
     },
+    prefetchFormats,
     async open() {
       if (!getPdf()) return;
       if (dialog.open) return;

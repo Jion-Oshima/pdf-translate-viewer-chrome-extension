@@ -12,14 +12,15 @@ const deferred = () => {
 function fixture(
   fileUrl = "https://doi.org/10.1234/paper",
   overrides = {},
-  onPaperTitle = () => {}
+  onPaperTitle = () => {},
+  prepare = () => {}
 ) {
   const elements = new Map(),
     copied = [],
     downloads = [],
     calls = [];
   const $ = (id) => {
-    if (!elements.has(id))
+    if (!elements.has(id)) {
       elements.set(id, {
         hidden: true,
         open: false,
@@ -40,6 +41,8 @@ function fixture(
           this.onclose?.();
         },
       });
+      prepare(elements.get(id), id);
+    }
     return elements.get(id);
   };
   const service = {
@@ -231,7 +234,7 @@ test("late formats from a previous identifier cannot overwrite a newly selected 
   assert.deepEqual(f.copied, ["mla new"]);
 });
 
-test("public identifier prefetch prepares all formats without opening or changing the panel", async () => {
+test("opening a PDF looks up only the record; the formats wait for the citation button", async () => {
   const formats = [];
   const f = fixture(undefined, {
     formatted: async (doi, style) => {
@@ -241,9 +244,54 @@ test("public identifier prefetch prepares all formats without opening or changin
   });
   await Promise.all([f.controller.prefetch(), f.controller.prefetch()]);
   assert.equal(f.calls.length, 1);
+  assert.deepEqual(formats, []);
+  await Promise.all([
+    f.controller.prefetchFormats(),
+    f.controller.prefetchFormats(),
+  ]);
+  assert.equal(f.calls.length, 1);
   assert.deepEqual(formats, ["mla", "apa", "iso"]);
   assert.equal(f.$("#citations").open, false);
   assert.equal(f.$("#citationContent").hidden, true);
+});
+
+test("pointer or focus on the citation button starts the format prefetch once", async () => {
+  const listeners = [];
+  const formats = [];
+  const f = fixture(
+    undefined,
+    {
+      formatted: async (doi, style) => {
+        formats.push(style);
+        return style;
+      },
+    },
+    () => {},
+    (element, id) => {
+      if (id === "#cite")
+        element.addEventListener = (event, listener, options) =>
+          listeners.push({ event, listener, options });
+    }
+  );
+  assert.deepEqual(
+    listeners.map(({ event, options }) => [event, options.once]),
+    [
+      ["pointerenter", true],
+      ["focus", true],
+    ]
+  );
+  await listeners[0].listener();
+  await listeners[1].listener();
+  assert.deepEqual(formats, ["mla", "apa", "iso"]);
+  assert.equal(f.calls.length, 1);
+});
+
+test("format prefetch for a local or unidentified PDF sends nothing", async () => {
+  const f = fixture("file:///paper.pdf", {
+    formatted: async () => assert.fail("no format lookup"),
+  });
+  await f.controller.prefetchFormats();
+  assert.equal(f.calls.length, 0);
 });
 
 test("prefetch does not inspect local or unidentified PDF metadata or send it externally", async () => {
