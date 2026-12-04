@@ -35,7 +35,8 @@ async function saveSettings(s) {
 const $ = (s) => document.querySelector(s);
 
 // 設定ダイアログを開く。保存されたら新しい設定、キャンセルなら null を返す
-export function openSettings(current) {
+// savedTranslations: 保存した翻訳の { count(), clear() }（使えない環境では null）
+export function openSettings(current, { savedTranslations = null } = {}) {
   const dlg = $("#settings");
   dismissOnOutsideClick(dlg);
   const form = dlg.querySelector("form");
@@ -79,6 +80,7 @@ export function openSettings(current) {
     previousPreset = modelPreset.value;
   };
   testOut.textContent = "";
+  showSavedTranslations(savedTranslations);
 
   $("#toggleKey").onclick = () => {
     keyInput.type = keyInput.type === "password" ? "text" : "password";
@@ -157,4 +159,34 @@ export function openSettings(current) {
       resolve(next);
     };
   });
+}
+
+function showSavedTranslations(saved) {
+  const button = $("#clearSavedTranslations"),
+    info = $("#savedTranslationsInfo");
+  if (!button || !info) return;
+  button.disabled = !saved;
+  info.textContent = saved ? "" : "この環境では保存できません";
+  if (!saved) return;
+  const refresh = () =>
+    saved.count().then(
+      (n) => {
+        info.textContent = `${n}文書`;
+        button.disabled = n === 0;
+      },
+      () => {
+        info.textContent = "読み込めませんでした";
+      }
+    );
+  refresh();
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      await saved.clear();
+      info.textContent = "削除しました";
+    } catch {
+      info.textContent = "削除できませんでした";
+      button.disabled = false;
+    }
+  };
 }

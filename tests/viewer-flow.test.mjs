@@ -21,6 +21,8 @@ import { createPaperTitle } from "../src/viewer/paper-title.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 import { protectedRuns, mathImage } from "../src/pdf/protected-spans.js";
 import { toRuns } from "../src/pdf/math.js";
+import { createTranslationStore } from "../src/translation/translation-store.js";
+import { memoryBackend } from "./helpers/memory-store.mjs";
 import { createProtectedGeminiTranslator } from "../scripts/evaluation/formats/protected-translator.js";
 
 const viewerSource = await readFile(
@@ -70,7 +72,8 @@ async function viewer(
   nextSettings = null,
   savedZoom = 1,
   sourceOverride = null,
-  geminiFactory = createGeminiTranslator
+  geminiFactory = createGeminiTranslator,
+  translationStore = null
 ) {
   const elements = new Map();
   const createdElements = [];
@@ -128,6 +131,7 @@ async function viewer(
     savedFiles,
     placedBlocks,
     self: {
+      indexedDB: translationStore ? {} : undefined,
       chrome: {
         tabs,
         runtime: {
@@ -202,6 +206,8 @@ async function viewer(
     // Existing numeric-wire fixtures test shared orchestration; keyed tests inject the new codec below.
     createGeminiTranslator: geminiFactory,
     createDocumentTranslator,
+    createTranslationStore: () => translationStore,
+    documentKey: async () => "document-hash",
     resolvePdfSource: sourceOverride
       ? async () => sourceOverride
       : resolvePdfSource,
@@ -258,7 +264,7 @@ async function viewer(
     };
     fillBlock = (el, b, text) => { b.ja = text; el.textContent = text; el.classList.remove('pending'); };
     saveFile = (bytes, name) => { savedFiles.push({bytes, name}); };
-    return { state, buildRows, autoTranslateOnOpen, start, enqueue, enqueueVisiblePages, translateAll, redoBlock, translateBlockWithGemini, cancelBlockGemini, showTools, blockGeminiButton:blockGeminiBtn, redoButton:redoBtn, tools, createdElements, savedFiles, document, element: $, resize: dispatchResize, headerResize: dispatchHeaderResize, scroll: dispatchScroll, key: dispatchKey, wheel: dispatchWheel, flushPageFrames: dispatchPageFrames, scrollCalls, scrollY: () => scrollY, goToPage, updatePageNavigation, status: () => $('#status').textContent, startButton: $('#startGemini'), localButton: $('#startLocal'), settingsButton: $('#openSettings'), beginTranslation, finishZoomGesture, rendering, window, viewSelect: viewSel };
+    return { reloadSaved: () => (savedTranslations = loadSavedTranslations()), flushSavedTranslations, state, buildRows, autoTranslateOnOpen, start, enqueue, enqueueVisiblePages, translateAll, redoBlock, translateBlockWithGemini, cancelBlockGemini, showTools, blockGeminiButton:blockGeminiBtn, redoButton:redoBtn, tools, createdElements, savedFiles, document, element: $, resize: dispatchResize, headerResize: dispatchHeaderResize, scroll: dispatchScroll, key: dispatchKey, wheel: dispatchWheel, flushPageFrames: dispatchPageFrames, scrollCalls, scrollY: () => scrollY, goToPage, updatePageNavigation, status: () => $('#status').textContent, startButton: $('#startGemini'), localButton: $('#startLocal'), settingsButton: $('#openSettings'), beginTranslation, finishZoomGesture, rendering, window, viewSelect: viewSel };
   `
     );
   context.elementStub = element;
@@ -3124,4 +3130,106 @@ test("pixel sampling reads a dedicated surface and releases it without changing 
   assert.equal(copy.width, 0);
   assert.equal(copy.height, 0);
   assert.equal(source.width, 40);
+});
+
+async function savingViewer(t, store) {
+  const api = await viewer(
+    "gemini",
+    {},
+    null,
+    1,
+    null,
+    createKeyedGeminiTranslator,
+    store
+  );
+  api.state.pdf.getData = async () => new Uint8Array([1, 2, 3]);
+  api.reloadSaved();
+  return api;
+}
+
+test("finished Gemini translations are saved and shown on reopening without a request", async (t) => {
+  const store = createTranslationStore(memoryBackend());
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const request = JSON.parse(init.body);
+    requests.push(request);
+    const keys = Object.keys(request.response_format.schema.properties);
+    return Response.json({
+      status: "completed",
+      steps: [
+        {
+          type: "model_output",
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                Object.fromEntries(keys.map((key, i) => [key, `訳文 ${i + 1}`]))
+              ),
+            },
+          ],
+        },
+      ],
+    });
+  });
+  const first = await savingViewer(t, store);
+  await first.start("gemini");
+  await idle(first);
+  let record;
+  for (let i = 0; i < 100 && !record?.complete; i++) {
+    [record] = (await store.load("document-hash")).values();
+    if (!record?.complete) await new Promise((r) => setTimeout(r, 10));
+  }
+  assert.equal(record.complete, true);
+  assert.deepEqual(
+    [...record.texts].sort(),
+    [1, 2, 3].map((n) => [`Paragraph on page ${n}`, `訳文 ${n}`])
+  );
+  assert.equal(requests.length, 1);
+
+  // Opening the same PDF again shows the saved translation with no request.
+  const second = await savingViewer(t, store);
+  await second.autoTranslateOnOpen();
+  await idle(second);
+  assert.equal(requests.length, 1);
+  assert.equal(second.state.engine, "gemini");
+  assert.equal(second.state.rows[0].blocks[0].ja, "訳文 1");
+  assert.match(second.status(), /保存した翻訳を表示しました/);
+});
+
+test("a saved translation that misses some paragraphs sends nothing until a repair", async (t) => {
+  const store = createTranslationStore(memoryBackend());
+  const setting = JSON.stringify(["gemini-3.5-flash-lite", "en", "ja"]);
+  await store.save(
+    "document-hash",
+    setting,
+    [["Paragraph on page 1", "保存訳 1"]],
+    { complete: true }
+  );
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("no request without an explicit repair")
+  );
+  const api = await savingViewer(t, store);
+  api.state.settings.geminiModel = "gemini-3.5-flash-lite";
+  await api.autoTranslateOnOpen();
+  await idle(api);
+  assert.equal(api.state.rows[0].blocks[0].ja, "保存訳 1");
+  assert.match(api.status(), /保存した訳がない段落が2/);
+  assert.equal(api.state.translator.missingCount, 2);
+});
+
+test("an unfinished saved translation does not replace the automatic local translation", async (t) => {
+  const store = createTranslationStore(memoryBackend());
+  await store.save(
+    "document-hash",
+    JSON.stringify(["gemini-3.5-flash-lite", "en", "ja"]),
+    [["Paragraph on page 1", "保存訳 1"]]
+  );
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("automatic translation must stay local")
+  );
+  const api = await savingViewer(t, store);
+  api.state.settings.geminiModel = "gemini-3.5-flash-lite";
+  await api.autoTranslateOnOpen();
+  await idle(api);
+  assert.equal(api.state.engine, "chrome");
 });

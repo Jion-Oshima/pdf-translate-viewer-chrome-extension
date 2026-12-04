@@ -396,6 +396,17 @@
           </p>
         </div>
 
+        <h3>保存した翻訳</h3>
+        <div class="field">
+          <button type="button" id="clearSavedTranslations">
+            保存した翻訳を削除
+          </button>
+          <span id="savedTranslationsInfo"></span>
+        </div>
+        <p class="note">
+          Geminiの訳は、PDFごとにこのブラウザの中（この拡張機能専用の保存領域）に保存し、同じPDFを開き直したときにAPIを呼ばずに表示します。新しい順に100文書まで残します。外部には送りません。
+        </p>
+
         <menu>
           <button value="cancel" formnovalidate>キャンセル</button>
           <button value="save" class="primary">保存</button>
