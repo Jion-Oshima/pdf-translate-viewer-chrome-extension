@@ -19,7 +19,6 @@ import {
 } from "../src/viewer/pdf-source.js";
 import { createPaperTitle } from "../src/viewer/paper-title.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
-import { protectedRuns, mathImage } from "../src/pdf/protected-spans.js";
 import { toRuns } from "../src/pdf/math.js";
 import { createProtectedGeminiTranslator } from "../scripts/evaluation/formats/protected-translator.js";
 
@@ -211,8 +210,6 @@ async function viewer(
     createPdfLoadProgress,
     horizontalZoomShift,
     verticalZoomShift,
-    protectedRuns,
-    mathImage,
     toRuns,
     createCitationDialog: () => ({ open() {}, position() {} }),
     loadSettings: async () => ({
@@ -292,36 +289,6 @@ async function idle(api) {
   // WebCrypto can outlive a fixed number of event-loop turns on a busy runner.
   await until(() => !api.state.working);
 }
-
-test("protected math keeps original glyph pixels and baseline proportions in translated text", async () => {
-  const api = await viewer();
-  const span = {
-    id: "m_abcd",
-    text: "sx",
-    x0: 10,
-    x1: 22,
-    top: 10,
-    bottom: 23,
-    base: 20,
-    h: 10,
-    imageUrl: "data:image/png;base64,fixture",
-    imageScale: 2,
-  };
-  const el = element();
-  el._row = { scale: 1 };
-  api.rendering.renderRuns(el, "ベクトル<m_abcd/>を使う", {
-    mathSpans: [span],
-  });
-  assert.equal(el.children.length, 3);
-  assert.equal(el.children[0].textContent, "ベクトル");
-  const image = el.children[1];
-  assert.equal(image.tagName, "img");
-  assert.equal(image.src, span.imageUrl);
-  assert.equal(image.style.width, "1.2em");
-  assert.equal(image.style.height, "1.3em");
-  assert.equal(image.style.verticalAlign, "-0.3em");
-  assert.equal(image.alt, "sx");
-});
 
 test("protected original fallback replaces an existing local overlay and is counted in completion status", async (t) => {
   t.mock.method(globalThis, "fetch", async (_url, init) => {

@@ -11,7 +11,6 @@ import { disableNativeZoom } from "./native-zoom.js";
 import { createCitationDialog } from "../citations/citation-ui.js";
 import { createSourceTextLayer } from "./source-text.js";
 import { resolvePdfSource, viewerDestinationUrl } from "./pdf-source.js";
-import { protectedRuns, mathImage } from "../pdf/protected-spans.js";
 import { createPaperTitle } from "./paper-title.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -826,8 +825,6 @@ function renderPage(r) {
         }
         fillBlock(blockElement(r, block), block, block.ja);
       }
-    for (const [block, el] of r.blockEls || [])
-      if (block.ja?.includes("<m_")) renderRuns(el, block.ja, block);
     r.sourceText ??= createSourceTextLayer(r, pdfjsLib.TextLayer, document);
     // Text extraction failure must not hide an otherwise readable PDF.
     try {
@@ -1073,7 +1070,7 @@ function fillBlock(el, b, text) {
   el.style.background = `rgb(${b.colors.bg})`;
   el.style.color = `rgb(${b.colors.fg})`;
   el.classList.toggle("off", !!b.hidden);
-  renderRuns(el, text, b);
+  renderRuns(el, text);
   fitText(el, b);
 }
 
@@ -1085,32 +1082,15 @@ function markFailed(el, b) {
 }
 
 // 訳文を描く。$…$ の数式は記号に直し、下付き・上付きは小さい文字にする
-function renderRuns(el, text, block) {
-  const nodes = [];
-  for (const part of protectedRuns(text, block?.mathSpans)) {
-    if (part.math) {
-      const span = part.math,
-        img = document.createElement("img");
-      img.className = "protected-math";
-      img.src = mathImage(el._row, span, document);
-      img.alt = span.text;
-      img.title = "原文の数式: " + span.text;
-      img.style.width = (span.x1 - span.x0) / span.h + "em";
-      img.style.height = (span.bottom - span.top) / span.h + "em";
-      img.style.verticalAlign = -(span.bottom - span.base) / span.h + "em";
-      nodes.push(img);
-      continue;
-    }
-    nodes.push(
-      ...toRuns(part.text).map((run) => {
-        if (!run.s) return document.createTextNode(run.t);
-        const e = document.createElement(run.s); // <sub> / <sup>
-        e.textContent = run.t;
-        return e;
-      })
-    );
-  }
-  el.replaceChildren(...nodes);
+function renderRuns(el, text) {
+  el.replaceChildren(
+    ...toRuns(text).map((run) => {
+      if (!run.s) return document.createTextNode(run.t);
+      const e = document.createElement(run.s); // <sub> / <sup>
+      e.textContent = run.t;
+      return e;
+    })
+  );
 }
 
 // ---------- 段落ごとの操作（訳し直す・原文を見る） ----------

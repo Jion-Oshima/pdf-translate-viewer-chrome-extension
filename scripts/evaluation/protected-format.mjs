@@ -20,7 +20,8 @@ const options = {
 };
 const implementationFiles = [
   "scripts/evaluation/formats/protected-translator.js",
-  "src/pdf/protected-spans.js",
+  "src/pdf/math-spans.js",
+  "scripts/evaluation/formats/protected-tags.js",
   "src/pdf/pdf-layout.js",
   "src/translation/gemini.js",
   "src/translation/keyed-translations.js",

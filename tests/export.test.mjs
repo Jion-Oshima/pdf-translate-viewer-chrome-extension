@@ -12,10 +12,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "../src/lib/pdf.worker.min.mjs",
   import.meta.url
 ).href;
-const png =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jM1kAAAAASUVORK5CYII=";
-
-test("saved protected math crops do not duplicate unrelated source-page text or leak marker syntax", async (t) => {
+test("a saved translation covers the block once and keeps the rest of the source page", async (t) => {
   t.mock.method(
     globalThis,
     "fetch",
@@ -27,18 +24,6 @@ test("saved protected math crops do not duplicate unrelated source-page text or 
   const font = await doc.embedFont(StandardFonts.TimesRoman);
   page.drawText("UNRELATED_SOURCE_SENTENCE", { x: 10, y: 250, size: 10, font });
   page.drawText("x", { x: 10, y: 200, size: 10, font });
-  const span = {
-    id: "m_abcd",
-    text: "x",
-    x0: 10,
-    x1: 18,
-    top: 90,
-    bottom: 102,
-    base: 100,
-    h: 10,
-    imageUrl: png,
-    imageScale: 3,
-  };
   const block = {
     x0: 10,
     x1: 200,
@@ -46,8 +31,7 @@ test("saved protected math crops do not duplicate unrelated source-page text or 
     bottom: 120,
     h: 10,
     colors: { bg: [255, 255, 255], fg: [0, 0, 0] },
-    ja: "TEST <m_abcd/> AGAIN <m_abcd/> END",
-    mathSpans: [span],
+    ja: "TEST $x_{1}$ AGAIN END",
   };
   const viewport = { scale: 1, convertToPdfPoint: (x, y) => [x, 300 - y] };
   const result = await exportPdf("ja", await doc.save(), [
@@ -65,7 +49,8 @@ test("saved protected math crops do not duplicate unrelated source-page text or 
         .join(" ");
     assert.equal(text.match(/UNRELATED_SOURCE_SENTENCE/g)?.length, 1);
     assert.ok(text.includes("TEST"));
-    assert.ok(!text.includes("m_abcd"));
+    assert.ok(text.includes("AGAIN"));
+    assert.ok(!text.includes("_{"));
   } finally {
     await pdf.destroy();
   }
