@@ -12,7 +12,7 @@ import {
   keyedPrompt,
   blockIssue,
 } from "../../../src/translation/keyed-translations.js";
-import { protectedTagPattern } from "../../../src/pdf/protected-spans.js";
+import { protectedTagPattern } from "./protected-tags.js";
 import { jsonMembers } from "./json-members.js";
 
 const identifiers = () => /\b[A-Za-z][A-Za-z0-9]*(?:[-/][A-Za-z0-9]+)*\b/g;
