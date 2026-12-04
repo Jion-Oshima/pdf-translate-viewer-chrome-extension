@@ -206,3 +206,29 @@ test("the settings dialog shows the loaded version and links to its release", as
   showVersion(link, undefined);
   assert.equal(link.hidden, true);
 });
+
+test("a saved Gemini 4 Argon setting moves to Gemini 4 Neon before Argon is retired", async () => {
+  const saved = { geminiKey: "key", geminiModel: "gemini-4-argon" },
+    writes = [];
+  const f = fixture(async (next) => writes.push(next), saved);
+  const settings = await f.loadSettings();
+  assert.equal(settings.geminiModel, "gemini-4-neon");
+  assert.equal(settings.geminiKey, "key");
+  assert.equal(saved.geminiModel, "gemini-4-neon");
+  assert.equal(writes.length, 1);
+  await f.loadSettings();
+  assert.equal(writes.length, 1); // Current models are not rewritten.
+});
+
+test("the model list offers Hydrogen and Neon and no longer offers Argon", async () => {
+  const html = await readFile(
+    new URL("../src/viewer.html", import.meta.url),
+    "utf8"
+  );
+  const options = [...html.matchAll(/<option value="([^"]+)"/g)].map(
+    ([, value]) => value
+  );
+  assert.ok(options.includes("gemini-4-hydrogen"));
+  assert.ok(options.includes("gemini-4-neon"));
+  assert.ok(!options.includes("gemini-4-argon"));
+});

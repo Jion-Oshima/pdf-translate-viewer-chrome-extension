@@ -15,7 +15,20 @@ const DEFAULTS = {
 // 拡張機能の保存領域（この拡張だけが読める）に保存する。拡張の外で開いたとき（開発用）は localStorage
 const area = self.chrome?.storage?.local;
 
+// 廃止されたモデル → 代わりのモデル。Gemini 4 Argonは2026年12月15日に廃止され、
+// それ以降はGemini 4 Carbonへ（Carbonの料金で）回されるため、勧められているNeonにする
+const RETIRED_MODELS = { "gemini-4-argon": "gemini-4-neon" };
+
 export async function loadSettings() {
+  const settings = await readSettings();
+  const replacement = RETIRED_MODELS[settings.geminiModel];
+  if (!replacement) return settings;
+  const next = { ...settings, geminiModel: replacement };
+  await saveSettings(next).catch(() => {});
+  return next;
+}
+
+async function readSettings() {
   if (area) return { ...DEFAULTS, ...(await area.get(DEFAULTS)) };
   try {
     return {
