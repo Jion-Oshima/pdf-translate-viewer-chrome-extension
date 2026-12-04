@@ -8,11 +8,7 @@ import {
 import { MissingTranslationsError } from "../src/translation/gemini.js";
 import { createDocumentTranslator } from "../src/translation/document-translator.js";
 import { taskIssue } from "../src/translation/keyed-translations.js";
-import {
-  protectedRuns,
-  mathImage,
-  ensureMathImages,
-} from "../src/pdf/protected-spans.js";
+import { protectedRuns } from "../scripts/evaluation/formats/protected-tags.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 
 const text = "A vector sx uses a model [4,5] and prior work [18].";
@@ -121,60 +117,6 @@ test("the protected prompt removes the instruction to reconstruct extracted form
   assert.ok(!prompt.includes("as inline LaTeX"));
   assert.match(prompt, /Never emit LaTeX/);
   assert.match(prompt, /less\/fewer means a smaller amount, not none/);
-});
-
-test("original math images use source glyph coordinates and can survive release of the page canvas", () => {
-  const draws = [],
-    canvas = {
-      getContext: () => ({ drawImage: (...args) => draws.push(args) }),
-      toDataURL: () => "data:image/png;base64,fixture",
-    };
-  const span = { x0: 10, x1: 22, top: 10, bottom: 23 };
-  const row = { srcCanvas: {}, scale: 2 };
-  const url = mathImage(row, span, { createElement: () => canvas });
-  assert.deepEqual(draws[0].slice(1), [20, 20, 24, 26, 0, 0, 24, 26]);
-  assert.equal(canvas.width, 0);
-  assert.equal(mathImage({ srcCanvas: null, scale: 0 }, span, {}), url);
-});
-
-test("saving refreshes low-zoom math crops at a fixed density without changing the visible page", async () => {
-  const rendered = [],
-    canvases = [];
-  const document = {
-    createElement() {
-      const canvas = {
-        getContext: () => ({ drawImage() {} }),
-        toDataURL: () => "data:image/png;base64,export",
-      };
-      canvases.push(canvas);
-      return canvas;
-    },
-  };
-  const span = {
-    x0: 10,
-    x1: 22,
-    top: 10,
-    bottom: 23,
-    imageUrl: "tiny",
-    imageScale: 0.15,
-  };
-  const row = {
-    scale: 0.15,
-    vp: { width: 612, height: 792, scale: 1 },
-    page: {
-      render: (options) => {
-        rendered.push(options);
-        return { promise: Promise.resolve() };
-      },
-    },
-  };
-  await ensureMathImages(row, [span], document);
-  assert.equal(span.imageScale, 3);
-  assert.equal(row.scale, 0.15);
-  assert.equal(rendered[0].transform[0], 3);
-  assert.ok(canvases.every((c) => c.width === 0 && c.height === 0));
-  await ensureMathImages(row, [span], document);
-  assert.equal(rendered.length, 1);
 });
 
 test("the real client withholds invalid tags during streaming and retains only validated results", async (t) => {
