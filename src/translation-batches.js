@@ -2,7 +2,7 @@ import { buildKeyedTask } from "./keyed-translations.js";
 
 // Operational budgets, not published Gemini limits. A schema-specific 400 can
 // still require a smaller batch. Keep ordinary papers in a single request.
-export const DEFAULT_BATCH_LIMITS = {
+const DEFAULT_BATCH_LIMITS = {
   maxTargets: 128,
   maxSchemaBytes: 80000,
   maxSchemaSplits: 2,

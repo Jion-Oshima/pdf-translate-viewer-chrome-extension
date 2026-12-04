@@ -236,12 +236,6 @@ export function toRuns(text) {
   return runs;
 }
 
-// 表示用の平文（下付き・上付きの区別をなくしたもの）
-export const toPlain = (text) =>
-  toRuns(text)
-    .map((r) => r.t)
-    .join("");
-
 function push(runs, t, s) {
   if (!t) return;
   const prev = runs.at(-1);
