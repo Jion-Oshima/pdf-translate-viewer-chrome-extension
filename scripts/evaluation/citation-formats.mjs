@@ -6,7 +6,10 @@ import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { captureCurrent } from "./reproduce-current.mjs";
 import { generate } from "./compare-formats.mjs";
-import { buildKeyedTask, taskIssue } from "../../src/keyed-translations.js";
+import {
+  buildKeyedTask,
+  taskIssue,
+} from "../../src/translation/keyed-translations.js";
 const exec = promisify(execFile);
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 const referencePattern = () =>

@@ -2,8 +2,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import * as pdfjsLib from "../../src/lib/pdf.min.mjs";
-import { extractBlocks } from "../../src/pdf-layout.js";
-import { excludeReferences } from "../../src/translation-scope.js";
+import { extractBlocks } from "../../src/pdf/pdf-layout.js";
+import { excludeReferences } from "../../src/pdf/translation-scope.js";
 
 export async function extractPages(path) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(

@@ -2,13 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFile } from "node:fs/promises";
-import { resolvePdfSource, viewerDestinationUrl } from "../src/pdf-source.js";
+import {
+  resolvePdfSource,
+  viewerDestinationUrl,
+} from "../src/viewer/pdf-source.js";
 
 const background = (
   await readFile(new URL("../src/background.js", import.meta.url), "utf8")
 ).replace(/^setUp\(\);$/m, "");
 const popup = await readFile(
-  new URL("../src/popup.js", import.meta.url),
+  new URL("../src/popup/popup.js", import.meta.url),
   "utf8"
 );
 const VIEWER = "chrome-extension://test/viewer.html";

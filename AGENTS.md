@@ -6,6 +6,10 @@
 
 - ビルドはない。拡張機能は素のESモジュールで、`src/`（`manifest.json`のあるフォルダー）をそのまま読み込む。
   拡張機能が読み込むファイルは`src/`に置き、ルートには開発用のもの（テスト、スクリプト、設定、記録）だけを置く。
+- `src/`の直下には入口（`manifest.json`、`background.js`、`viewer.html`、`popup.html`）だけを置き、モジュールは機能ごとのフォルダー
+  （`viewer/`、`translation/`、`citations/`、`pdf/`、`popup/`、`content/`）に入れる。
+  `viewer.html`は直下から動かさない（URLが変わると、開いたままのタブや履歴のリンクが壊れる）。
+  `fetch("fonts/…")`のようにページのURLを基準にするパスは、モジュールの場所ではなく`src/`の直下から数える。
 - コミットの前に`npm run check`（lint・整形・テスト）を通す。GitHub ActionsもPRとmainへのpushで同じものを回す。
 - 外部に送ってよいのは、論文の識別子・題名・論文のページのURLだけ。PDF本文、Gemini APIキーは送らない。CookieはOpenReview自身への問い合わせにだけ付ける。
 
@@ -23,7 +27,7 @@ GitHubのReleaseに付ける配布用のzipは、次の手順で作る。
 
 ## 引用（BibTeX）のコードを変えたとき
 
-対象: `src/`の`citations.js`、`local-citations.js`、`citation-ui.js`、PDFの題名や識別子の読み取り。
+対象: `src/citations/`の`citations.js`、`local-citations.js`、`citation-ui.js`、PDFの題名や識別子の読み取り。
 
 CIのテストは保存した応答で動くので、会議のサイトや書誌サービスに実際に問い合わせたときの正しさは確かめられない。次の順で確かめ、結果をユーザーに報告する。
 

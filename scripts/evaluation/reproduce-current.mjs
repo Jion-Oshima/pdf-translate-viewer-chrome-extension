@@ -8,7 +8,7 @@ import {
   createGeminiTranslator,
   createKeyedGeminiTranslator,
   DEFAULT_MODEL,
-} from "../../src/gemini.js";
+} from "../../src/translation/gemini.js";
 import { generate } from "./compare-formats.mjs";
 const exec = promisify(execFile);
 const sha = (value) => createHash("sha256").update(value).digest("hex");

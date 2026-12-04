@@ -9,8 +9,8 @@ import {
   strictJson,
   jsonMembers,
 } from "../scripts/evaluation/formats/json-members.js";
-import { MissingTranslationsError } from "../src/gemini.js";
-import { protectedRuns } from "../src/protected-spans.js";
+import { MissingTranslationsError } from "../src/translation/gemini.js";
+import { protectedRuns } from "../src/pdf/protected-spans.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 
 const pages = () => [

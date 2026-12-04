@@ -3,7 +3,7 @@
 import {
   createGeminiTranslator,
   MissingTranslationsError,
-} from "../../../src/gemini.js";
+} from "../../../src/translation/gemini.js";
 import { buildNodeTask, originalAtomPrompt } from "./node-translations.js";
 import { withOriginalFallback } from "./protected-translator.js";
 import { jsonMembers } from "./json-members.js";

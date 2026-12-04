@@ -7,7 +7,7 @@ import * as pdfjs from "../src/lib/pdf.min.mjs";
 globalThis.self = globalThis;
 const fontkit = await import("../src/lib/fontkit.umd.min.js");
 globalThis.fontkit = fontkit.default ?? globalThis.fontkit;
-const { exportPdf } = await import("../src/export.js");
+const { exportPdf } = await import("../src/pdf/export.js");
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "../src/lib/pdf.worker.min.mjs",
   import.meta.url

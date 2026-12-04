@@ -5,11 +5,11 @@ import {
   pushGraphicsState,
   popGraphicsState,
   setCharacterSpacing,
-} from "./lib/pdf-lib.esm.min.js";
+} from "../lib/pdf-lib.esm.min.js";
 // self.fontkit を定義する。
 // 注意：lib/fontkit.umd.min.js は1か所だけ手を入れてある（サブセットの loca を常に long 形式にする
 // `this.loca={offsets:[],version:1}`）。元のままだと奇数長のグリフで位置がずれ、一部の文字が消える。
-import "./lib/fontkit.umd.min.js";
+import "../lib/fontkit.umd.min.js";
 import { toRuns } from "./math.js";
 import { protectedRuns, ensureMathImages } from "./protected-spans.js";
 

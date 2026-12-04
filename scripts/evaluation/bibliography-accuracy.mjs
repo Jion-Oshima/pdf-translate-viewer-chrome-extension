@@ -7,8 +7,8 @@ import {
   createCitationService,
   detectCitationIdentifier,
   titlesAgree,
-} from "../../src/citations.js";
-import { bibtexRecord } from "../../src/local-citations.js";
+} from "../../src/citations/citations.js";
+import { bibtexRecord } from "../../src/citations/local-citations.js";
 
 const root = new URL("../../", import.meta.url);
 const golden = JSON.parse(

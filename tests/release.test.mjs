@@ -29,14 +29,20 @@ function references(file) {
         /\bimport\s+"(\.{1,2}\/[^"]+)"/g,
         /\bimport\(\s*"(\.{1,2}\/[^"]+)"\s*\)/g,
         /new URL\(\s*"(\.{1,2}\/[^"]+)"/g,
-        /"((?:fonts|lib|icons)\/[^"]+)"/g,
-        /getURL\("([^"]+)"\)/g,
       ];
   for (const pattern of patterns) {
     for (const [, path] of text.matchAll(pattern)) {
       found.push(posix.normalize(posix.join(posix.dirname(file), path)));
     }
   }
+  // Paths that the page resolves against its own URL (viewer.html and
+  // popup.html sit at the top), such as fetch("fonts/...") and getURL().
+  if (!file.endsWith(".html"))
+    for (const pattern of [
+      /"((?:fonts|lib|icons)\/[^"]+)"/g,
+      /getURL\("([^"]+)"\)/g,
+    ])
+      for (const [, path] of text.matchAll(pattern)) found.push(path);
   return found;
 }
 

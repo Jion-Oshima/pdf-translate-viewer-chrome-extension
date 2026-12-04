@@ -1,13 +1,13 @@
 import {
   createGeminiTranslator,
   MissingTranslationsError,
-} from "../../../src/gemini.js";
+} from "../../../src/translation/gemini.js";
 import {
   buildKeyedTask,
   keyedPrompt,
   blockIssue,
-} from "../../../src/keyed-translations.js";
-import { protectedTagPattern } from "../../../src/protected-spans.js";
+} from "../../../src/translation/keyed-translations.js";
+import { protectedTagPattern } from "../../../src/pdf/protected-spans.js";
 
 const citations = () =>
   /\[\d+(?:\s*[-–—]\s*\d+)?(?:\s*,\s*\d+(?:\s*[-–—]\s*\d+)?)*\]/g;

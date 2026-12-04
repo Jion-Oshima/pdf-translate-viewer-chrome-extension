@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { nearbyContext } from "../src/block-context.js";
-import { createDocumentTranslator } from "../src/document-translator.js";
+import { nearbyContext } from "../src/translation/block-context.js";
+import { createDocumentTranslator } from "../src/translation/document-translator.js";
 import {
   createKeyedGeminiTranslator,
   MissingTranslationsError,
-} from "../src/gemini.js";
-import { buildKeyedTask } from "../src/keyed-translations.js";
+} from "../src/translation/gemini.js";
+import { buildKeyedTask } from "../src/translation/keyed-translations.js";
 
 const options = {
   apiKey: "fixture-key",

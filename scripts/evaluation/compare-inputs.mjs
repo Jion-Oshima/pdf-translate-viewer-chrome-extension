@@ -4,7 +4,10 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { createGeminiTranslator, DEFAULT_MODEL } from "../../src/gemini.js";
+import {
+  createGeminiTranslator,
+  DEFAULT_MODEL,
+} from "../../src/translation/gemini.js";
 import { legacyRequest } from "./legacy-format.mjs";
 import { generate } from "./compare-formats.mjs";
 const sha = (value) => createHash("sha256").update(value).digest("hex");

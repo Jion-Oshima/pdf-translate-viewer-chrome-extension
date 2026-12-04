@@ -5,7 +5,10 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { createProtectedGeminiTranslator } from "./formats/protected-translator.js";
-import { MissingTranslationsError, DEFAULT_MODEL } from "../../src/gemini.js";
+import {
+  MissingTranslationsError,
+  DEFAULT_MODEL,
+} from "../../src/translation/gemini.js";
 import { generate } from "./compare-formats.mjs";
 const exec = promisify(execFile);
 const sha = (value) => createHash("sha256").update(value).digest("hex");
@@ -17,17 +20,17 @@ const options = {
 };
 const implementationFiles = [
   "scripts/evaluation/formats/protected-translator.js",
-  "src/protected-spans.js",
-  "src/pdf-layout.js",
-  "src/gemini.js",
-  "src/keyed-translations.js",
-  "src/document-translator.js",
-  "src/translation-stream.js",
-  "src/api-error.js",
-  "src/viewer.js",
-  "src/viewer.css",
-  "src/export.js",
-  "src/math.js",
+  "src/pdf/protected-spans.js",
+  "src/pdf/pdf-layout.js",
+  "src/translation/gemini.js",
+  "src/translation/keyed-translations.js",
+  "src/translation/document-translator.js",
+  "src/translation/translation-stream.js",
+  "src/translation/api-error.js",
+  "src/viewer/viewer.js",
+  "src/viewer/viewer.css",
+  "src/pdf/export.js",
+  "src/pdf/math.js",
   "scripts/evaluation/protected-format.mjs",
   "scripts/evaluation/compare-formats.mjs",
 ];

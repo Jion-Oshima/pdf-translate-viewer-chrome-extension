@@ -4,7 +4,7 @@ import {
   buildAtomTagTask,
   createAtomTagGeminiTranslator,
 } from "../scripts/evaluation/formats/atom-tag-translations.js";
-import { MissingTranslationsError } from "../src/gemini.js";
+import { MissingTranslationsError } from "../src/translation/gemini.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 const options = {
   apiKey: "fixture",

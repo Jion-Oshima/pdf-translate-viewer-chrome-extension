@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readApiError } from "../src/api-error.js";
-import { createKeyedGeminiTranslator } from "../src/gemini.js";
+import { readApiError } from "../src/translation/api-error.js";
+import { createKeyedGeminiTranslator } from "../src/translation/gemini.js";
 import { generate } from "../scripts/evaluation/compare-formats.mjs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

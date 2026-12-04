@@ -17,8 +17,8 @@ import {
   createCitationService,
   detectCitationIdentifier,
   titlesAgree,
-} from "../../src/citations.js";
-import { bibtexRecord } from "../../src/local-citations.js";
+} from "../../src/citations/citations.js";
+import { bibtexRecord } from "../../src/citations/local-citations.js";
 
 const args = process.argv.slice(2);
 const opt = (name) =>

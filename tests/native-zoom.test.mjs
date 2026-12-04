@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { disableNativeZoom } from "../src/native-zoom.js";
+import { disableNativeZoom } from "../src/viewer/native-zoom.js";
 
 test("Chrome zoom is disabled only for the current viewer tab without sending zoom factors", async () => {
   const calls = [];

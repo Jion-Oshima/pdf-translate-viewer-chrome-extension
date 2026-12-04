@@ -1,5 +1,5 @@
 // Use PDF drawing geometry plus nearby captions. No OCR or model calls.
-import { OPS, Util } from "./lib/pdf.min.mjs";
+import { OPS, Util } from "../lib/pdf.min.mjs";
 
 const IMAGE_OPS = new Set([
   OPS.paintImageXObject,

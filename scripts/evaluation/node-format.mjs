@@ -9,7 +9,10 @@ import { createNodeGeminiTranslator } from "./formats/node-translations.js";
 import { createFlatNodeGeminiTranslator } from "./formats/flat-node-translations.js";
 import { createCompactNodeGeminiTranslator } from "./formats/compact-node-translations.js";
 import { strictJson } from "./formats/json-members.js";
-import { MissingTranslationsError, DEFAULT_MODEL } from "../../src/gemini.js";
+import {
+  MissingTranslationsError,
+  DEFAULT_MODEL,
+} from "../../src/translation/gemini.js";
 import { mapPanel } from "./protected-format.mjs";
 import { generate } from "./compare-formats.mjs";
 const exec = promisify(execFile),
@@ -26,17 +29,17 @@ const files = [
   "scripts/evaluation/formats/compact-node-translations.js",
   "scripts/evaluation/formats/json-members.js",
   "scripts/evaluation/formats/protected-translator.js",
-  "src/protected-spans.js",
-  "src/pdf-layout.js",
-  "src/gemini.js",
-  "src/api-error.js",
-  "src/keyed-translations.js",
-  "src/document-translator.js",
-  "src/translation-stream.js",
-  "src/viewer.js",
-  "src/viewer.css",
-  "src/export.js",
-  "src/math.js",
+  "src/pdf/protected-spans.js",
+  "src/pdf/pdf-layout.js",
+  "src/translation/gemini.js",
+  "src/translation/api-error.js",
+  "src/translation/keyed-translations.js",
+  "src/translation/document-translator.js",
+  "src/translation/translation-stream.js",
+  "src/viewer/viewer.js",
+  "src/viewer/viewer.css",
+  "src/pdf/export.js",
+  "src/pdf/math.js",
   "scripts/evaluation/node-format.mjs",
   "scripts/evaluation/protected-format.mjs",
   "scripts/evaluation/compare-formats.mjs",

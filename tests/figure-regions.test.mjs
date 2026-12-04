@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { OPS } from "../src/lib/pdf.min.mjs";
-import { drawingGeometry, excludeFigureText } from "../src/figure-regions.js";
+import {
+  drawingGeometry,
+  excludeFigureText,
+} from "../src/pdf/figure-regions.js";
 const b = (text, x0, top, x1, bottom, kind = "paragraph") => ({
   text,
   x0,

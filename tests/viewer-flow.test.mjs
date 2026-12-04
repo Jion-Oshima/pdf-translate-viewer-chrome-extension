@@ -5,20 +5,26 @@ import vm from "node:vm";
 import {
   createGeminiTranslator,
   createKeyedGeminiTranslator,
-} from "../src/gemini.js";
-import { createDocumentTranslator } from "../src/document-translator.js";
-import { disableNativeZoom } from "../src/native-zoom.js";
-import { createPdfLoadProgress } from "../src/pdf-load-progress.js";
-import { horizontalZoomShift, verticalZoomShift } from "../src/zoom-anchor.js";
-import { resolvePdfSource, viewerDestinationUrl } from "../src/pdf-source.js";
-import { createPaperTitle } from "../src/paper-title.js";
+} from "../src/translation/gemini.js";
+import { createDocumentTranslator } from "../src/translation/document-translator.js";
+import { disableNativeZoom } from "../src/viewer/native-zoom.js";
+import { createPdfLoadProgress } from "../src/viewer/pdf-load-progress.js";
+import {
+  horizontalZoomShift,
+  verticalZoomShift,
+} from "../src/viewer/zoom-anchor.js";
+import {
+  resolvePdfSource,
+  viewerDestinationUrl,
+} from "../src/viewer/pdf-source.js";
+import { createPaperTitle } from "../src/viewer/paper-title.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
-import { protectedRuns, mathImage } from "../src/protected-spans.js";
-import { toRuns } from "../src/math.js";
+import { protectedRuns, mathImage } from "../src/pdf/protected-spans.js";
+import { toRuns } from "../src/pdf/math.js";
 import { createProtectedGeminiTranslator } from "../scripts/evaluation/formats/protected-translator.js";
 
 const viewerSource = await readFile(
-  new URL("../src/viewer.js", import.meta.url),
+  new URL("../src/viewer/viewer.js", import.meta.url),
   "utf8"
 );
 const element = () => {
@@ -230,7 +236,7 @@ async function viewer(
     .replace(/^import\s[\s\S]*?;\r?\n/gm, "")
     .replaceAll(
       "import.meta.url",
-      JSON.stringify(new URL("../src/viewer.js", import.meta.url).href)
+      JSON.stringify(new URL("../src/viewer/viewer.js", import.meta.url).href)
     )
     .replace(
       /\nload\(\);\s*$/,

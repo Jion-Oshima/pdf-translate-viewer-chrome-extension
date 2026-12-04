@@ -285,7 +285,7 @@ URLからarXiv／DOIや論文集を特定できる公開PDFは、読み込み後
 
 | 場所 | 中身 |
 | --- | --- |
-| `src/` | 拡張機能そのもの（`manifest.json`、各ページとモジュール、`lib/`・`fonts/`・`icons/`）。ブラウザにはこのフォルダを読み込みます |
+| `src/` | 拡張機能そのもの。ブラウザにはこのフォルダを読み込みます。直下に入口（`manifest.json`・`background.js`・`viewer.html`・`popup.html`）、機能ごとのフォルダ（`viewer/`・`translation/`・`citations/`・`pdf/`・`popup/`・`content/`）、第三者のライブラリ・フォント・アイコン（`lib/`・`fonts/`・`icons/`）があります |
 | `tests/` | オフラインテスト |
 | `scripts/` | 配布用ZIPとSafariアプリの作成、評価ツール（`scripts/evaluation/`） |
 | `reports/` | 評価・実験の記録 |

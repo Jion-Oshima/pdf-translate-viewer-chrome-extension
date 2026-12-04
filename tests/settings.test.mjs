@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
-import { dismissOnOutsideClick } from "../src/dialog.js";
-import { showVersion } from "../src/app-version.js";
+import { dismissOnOutsideClick } from "../src/viewer/dialog.js";
+import { showVersion } from "../src/viewer/app-version.js";
 
 const source = (
-  await readFile(new URL("../src/settings.js", import.meta.url), "utf8")
+  await readFile(new URL("../src/viewer/settings.js", import.meta.url), "utf8")
 )
   .replace(/^import\s[\s\S]*?;\r?\n/gm, "")
   .replace(/export /g, "");

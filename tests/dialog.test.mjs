@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dismissOnOutsideClick } from "../src/dialog.js";
+import { dismissOnOutsideClick } from "../src/viewer/dialog.js";
 
 test("outside clicks dismiss a dialog but inside clicks and text-selection drags do not", () => {
   const handlers = new Map();

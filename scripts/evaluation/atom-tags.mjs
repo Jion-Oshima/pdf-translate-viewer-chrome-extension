@@ -5,7 +5,10 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { createAtomTagGeminiTranslator } from "./formats/atom-tag-translations.js";
-import { MissingTranslationsError, DEFAULT_MODEL } from "../../src/gemini.js";
+import {
+  MissingTranslationsError,
+  DEFAULT_MODEL,
+} from "../../src/translation/gemini.js";
 import { generate, analyze } from "./compare-formats.mjs";
 const exec = promisify(execFile),
   sha = (x) => createHash("sha256").update(x).digest("hex");
@@ -19,12 +22,12 @@ const files = [
   "scripts/evaluation/formats/atom-tag-translations.js",
   "scripts/evaluation/formats/node-translations.js",
   "scripts/evaluation/formats/protected-translator.js",
-  "src/protected-spans.js",
-  "src/keyed-translations.js",
-  "src/gemini.js",
-  "src/api-error.js",
+  "src/pdf/protected-spans.js",
+  "src/translation/keyed-translations.js",
+  "src/translation/gemini.js",
+  "src/translation/api-error.js",
   "scripts/evaluation/formats/json-members.js",
-  "src/translation-stream.js",
+  "src/translation/translation-stream.js",
   "scripts/evaluation/compare-formats.mjs",
   "scripts/evaluation/atom-tags.mjs",
 ];

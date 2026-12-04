@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
-import { createPdfLoadProgress } from "../src/pdf-load-progress.js";
-import { createPaperTitle } from "../src/paper-title.js";
+import { createPdfLoadProgress } from "../src/viewer/pdf-load-progress.js";
+import { createPaperTitle } from "../src/viewer/paper-title.js";
 const source = await readFile(
-  new URL("../src/viewer.js", import.meta.url),
+  new URL("../src/viewer/viewer.js", import.meta.url),
   "utf8"
 );
 const loadSource = source.slice(

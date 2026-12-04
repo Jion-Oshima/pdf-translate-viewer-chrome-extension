@@ -8,7 +8,7 @@ import {
   titlesAgree,
   venueIdentifier,
 } from "./citations.js";
-import { dismissOnOutsideClick } from "./dialog.js";
+import { dismissOnOutsideClick } from "../viewer/dialog.js";
 
 export function createCitationDialog({
   document,

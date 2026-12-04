@@ -1,21 +1,21 @@
-import * as pdfjsLib from "./lib/pdf.min.mjs";
+import * as pdfjsLib from "../lib/pdf.min.mjs";
 import { loadSettings, openSettings } from "./settings.js";
-import { createKeyedGeminiTranslator as createGeminiTranslator } from "./gemini.js";
-import { createDocumentTranslator } from "./document-translator.js";
-import { extractBlocks } from "./pdf-layout.js";
-import { loadTranslationBlocks } from "./translation-scope.js";
+import { createKeyedGeminiTranslator as createGeminiTranslator } from "../translation/gemini.js";
+import { createDocumentTranslator } from "../translation/document-translator.js";
+import { extractBlocks } from "../pdf/pdf-layout.js";
+import { loadTranslationBlocks } from "../pdf/translation-scope.js";
 import { createPdfLoadProgress } from "./pdf-load-progress.js";
 import { horizontalZoomShift, verticalZoomShift } from "./zoom-anchor.js";
-import { toRuns } from "./math.js";
+import { toRuns } from "../pdf/math.js";
 import { disableNativeZoom } from "./native-zoom.js";
-import { createCitationDialog } from "./citation-ui.js";
+import { createCitationDialog } from "../citations/citation-ui.js";
 import { createSourceTextLayer } from "./source-text.js";
 import { resolvePdfSource, viewerDestinationUrl } from "./pdf-source.js";
-import { protectedRuns, mathImage } from "./protected-spans.js";
+import { protectedRuns, mathImage } from "../pdf/protected-spans.js";
 import { createPaperTitle } from "./paper-title.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  "./lib/pdf.worker.min.mjs",
+  "../lib/pdf.worker.min.mjs",
   import.meta.url
 ).href;
 
@@ -2019,7 +2019,7 @@ async function download(mode) {
       mode === "orig"
         ? original
         : await (
-            await import("./export.js")
+            await import("../pdf/export.js")
           ).exportPdf(mode, original, state.rows, setStatus);
     const base = state.name.replace(/\.pdf$/i, "");
     const suffix = { orig: "", ja: "_ja", both: "_対訳" }[mode];
