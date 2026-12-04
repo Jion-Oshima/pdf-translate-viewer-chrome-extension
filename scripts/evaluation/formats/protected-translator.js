@@ -7,7 +7,7 @@ import {
   keyedPrompt,
   blockIssue,
 } from "../../../src/translation/keyed-translations.js";
-import { protectedTagPattern } from "../../../src/pdf/protected-spans.js";
+import { protectedTagPattern } from "./protected-tags.js";
 
 const citations = () =>
   /\[\d+(?:\s*[-–—]\s*\d+)?(?:\s*,\s*\d+(?:\s*[-–—]\s*\d+)?)*\]/g;

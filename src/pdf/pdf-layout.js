@@ -1,5 +1,5 @@
 import * as pdfjsLib from "../lib/pdf.min.mjs";
-import { sourceMathSpans } from "./protected-spans.js";
+import { sourceMathSpans } from "./math-spans.js";
 import { isReferenceHeading } from "./translation-scope.js";
 import { drawingGeometry, excludeFigureText } from "./figure-regions.js";
 

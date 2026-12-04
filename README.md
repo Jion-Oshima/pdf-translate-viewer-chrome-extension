@@ -317,7 +317,7 @@ GitHub Actionsはmainへのpushとmain向けPRで `npm ci`・lint・整形確認
 
 - [従来方式の再現](reports/translation-current-reproduction.md)：別IDへの内容の代入を確認。
 - [短いキーによる方式の検証](reports/keyed-translation-evaluation.md)：確認した36箇所の対応ずれは改善。ただし、この検証では引用の欠落が残り、1回の手動補完でも全対象の有効な完成には未到達。
-- [原文数式・引用を保護する候補](reports/protected-translation.md)：タグ欠落とモデル名の誤変換が残り不採用。表示・保存処理は検証用として残し、既定の翻訳には未適用。
+- [原文数式・引用を保護する候補](reports/protected-translation.md)：タグ欠落とモデル名の誤変換が残り不採用。原文の数式を画像で差し込む表示・保存の処理は削除し、翻訳方式は `scripts/evaluation/formats/` に残している。
 - [構造化ノード方式](reports/node-translation.md)：最初のリクエストがHTTP 400で拒否され、翻訳品質は未評価・未採用。数式の上線と本体の分断、上付き文字の配置基準は別途修正。
 - [改行・順位を文字列に埋める方式](reports/compact-node-translation.md)、[本文中のタグから原文を復元する候補](reports/atom-tag-translation.md)：内容の欠落などが残り不採用。試験用の方式は既定の翻訳には未適用。
 - [引用番号の指定・目印方式の比較](reports/citation-experiments.md)：引用の欠落や順序・書式の不一致が残り不採用。数式の分断やJSONエスケープによる破損も記録。
