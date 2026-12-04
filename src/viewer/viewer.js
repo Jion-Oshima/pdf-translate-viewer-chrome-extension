@@ -676,6 +676,11 @@ function geminiCacheKey(model, sourceLanguage, targetLanguage) {
   return JSON.stringify([model || "", sourceLanguage, targetLanguage]);
 }
 
+// ローカルAI（Translator API）の訳を保存する鍵。Geminiのモデル名とは重ならない
+function localCacheKey(sourceLanguage, targetLanguage) {
+  return JSON.stringify(["local-translator", sourceLanguage, targetLanguage]);
+}
+
 async function buildRows() {
   const cs = getComputedStyle(pagesEl);
   const inner =
@@ -1531,10 +1536,13 @@ async function start(engine = state.engine, { savedOnly = false } = {}) {
         rememberTranslations(saved, cacheKey, [], true);
       translator.savedOnly = savedOnly;
     } else {
+      const saved = await savedTranslations;
+      if (version !== state.translationVersion) return;
       translator = await createChromeTranslator(
         sourceLanguage,
         targetLanguage,
-        controller.signal
+        controller.signal,
+        { saved, cacheKey: localCacheKey(sourceLanguage, targetLanguage) }
       );
       if (!translator) return; // 理由はステータスに表示済み
     }
@@ -1629,7 +1637,13 @@ async function start(engine = state.engine, { savedOnly = false } = {}) {
 }
 
 // ブラウザ内蔵の Translator API（1段落ずつ順に訳す。Chrome・Edge）
-async function createChromeTranslator(sourceLanguage, targetLanguage, signal) {
+// saved, cacheKey: 保存したローカルAIの訳。ある段落は訳さずにそれを使い、新しい訳は保存する
+async function createChromeTranslator(
+  sourceLanguage,
+  targetLanguage,
+  signal,
+  { saved = null, cacheKey = "" } = {}
+) {
   if (!("Translator" in self)) {
     setStatus(
       "このブラウザはローカルAI（Translator API）に未対応です。Chrome 138以降かEdge 148以降で使えます。Geminiは利用できます"
@@ -1672,8 +1686,13 @@ async function createChromeTranslator(sourceLanguage, targetLanguage, signal) {
       async translateBatch(texts, onEach) {
         for (let i = 0; i < texts.length; i++) {
           signal?.throwIfAborted();
-          const text = await tr.translate(texts[i], { signal });
-          signal?.throwIfAborted();
+          const block = { text: texts[i] };
+          let text = savedText(saved, cacheKey, block);
+          if (typeof text !== "string") {
+            text = await tr.translate(texts[i], { signal });
+            signal?.throwIfAborted();
+            rememberTranslations(saved, cacheKey, [{ block, text }]);
+          }
           if (onEach(i, text) === false) return;
         }
       },
@@ -2143,12 +2162,16 @@ function rememberTranslations(saved, cacheKey, entries, complete = false) {
     }
   record.complete ||= complete;
   pending.complete ||= complete;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(flushSavedTranslations, complete ? 0 : 1000);
+  // 訳が続けて届いても書き込みを先送りし続けないよう、最初の訳から1秒後に書く
+  if (complete) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSavedTranslations, 0);
+  } else saveTimer ??= setTimeout(flushSavedTranslations, 1000);
 }
 
 function flushSavedTranslations() {
   clearTimeout(saveTimer);
+  saveTimer = null;
   for (const p of pendingSaves.values())
     translationStore
       .save(p.doc, p.cacheKey, [...p.texts], { complete: p.complete })

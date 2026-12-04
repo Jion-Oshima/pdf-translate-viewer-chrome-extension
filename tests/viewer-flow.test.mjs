@@ -3200,3 +3200,59 @@ test("an unfinished saved translation does not replace the automatic local trans
   await idle(api);
   assert.equal(api.state.engine, "chrome");
 });
+
+test("local AI translations are saved and reused without translating again", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("local translation must not call the API")
+  );
+  const store = createTranslationStore(memoryBackend());
+  const translated = [];
+  const local = {
+    create: async () => ({
+      translate: async (text) => {
+        translated.push(text);
+        return "ローカル訳: " + text;
+      },
+    }),
+  };
+  const open = async () => {
+    const api = await viewer(
+      "chrome",
+      local,
+      null,
+      1,
+      null,
+      createKeyedGeminiTranslator,
+      store
+    );
+    api.state.pdf.getData = async () => new Uint8Array([1, 2, 3]);
+    api.reloadSaved();
+    return api;
+  };
+  const first = await open();
+  await first.start("chrome");
+  await idle(first);
+  await first.translateAll();
+  first.flushSavedTranslations();
+  const count = translated.length;
+  assert.ok(count >= 3);
+  let record;
+  for (let i = 0; i < 100 && !record; i++) {
+    [record] = (await store.load("document-hash")).values();
+    if (!record) await new Promise((r) => setTimeout(r, 10));
+  }
+  assert.equal(
+    record.texts.get("Paragraph on page 1"),
+    "ローカル訳: Paragraph on page 1"
+  );
+
+  const second = await open();
+  await second.start("chrome");
+  await idle(second);
+  await second.translateAll();
+  assert.equal(translated.length, count);
+  assert.equal(
+    second.state.rows[2].blocks[0].ja,
+    "ローカル訳: Paragraph on page 3"
+  );
+});
