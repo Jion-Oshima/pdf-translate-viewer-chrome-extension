@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { createAtomTagGeminiTranslator } from "../../src/atom-tag-translations.js";
+import { createAtomTagGeminiTranslator } from "./formats/atom-tag-translations.js";
 import { MissingTranslationsError, DEFAULT_MODEL } from "../../src/gemini.js";
 import { generate, analyze } from "./compare-formats.mjs";
 const exec = promisify(execFile),
@@ -16,15 +16,15 @@ const options = {
   targetLanguage: "ja",
 };
 const files = [
-  "atom-tag-translations.js",
-  "node-translations.js",
-  "protected-translator.js",
-  "protected-spans.js",
-  "keyed-translations.js",
-  "gemini.js",
-  "api-error.js",
-  "json-members.js",
-  "translation-stream.js",
+  "scripts/evaluation/formats/atom-tag-translations.js",
+  "scripts/evaluation/formats/node-translations.js",
+  "scripts/evaluation/formats/protected-translator.js",
+  "src/protected-spans.js",
+  "src/keyed-translations.js",
+  "src/gemini.js",
+  "src/api-error.js",
+  "scripts/evaluation/formats/json-members.js",
+  "src/translation-stream.js",
   "scripts/evaluation/compare-formats.mjs",
   "scripts/evaluation/atom-tags.mjs",
 ];
@@ -36,7 +36,7 @@ async function implementationHash() {
           async (f) =>
             f +
             "\n" +
-            (await readFile(new URL("../../src/" + f, import.meta.url), "utf8"))
+            (await readFile(new URL("../../" + f, import.meta.url), "utf8"))
         )
       )
     ).join("\n")

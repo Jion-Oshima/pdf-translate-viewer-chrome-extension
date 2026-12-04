@@ -4,7 +4,7 @@ import {
   buildProtectedTask,
   protectedPrompt,
   createProtectedGeminiTranslator,
-} from "../src/protected-translator.js";
+} from "../scripts/evaluation/formats/protected-translator.js";
 import { MissingTranslationsError } from "../src/gemini.js";
 import { createDocumentTranslator } from "../src/document-translator.js";
 import { taskIssue } from "../src/keyed-translations.js";

@@ -15,7 +15,7 @@ import { createPaperTitle } from "../src/paper-title.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 import { protectedRuns, mathImage } from "../src/protected-spans.js";
 import { toRuns } from "../src/math.js";
-import { createProtectedGeminiTranslator } from "../src/protected-translator.js";
+import { createProtectedGeminiTranslator } from "../scripts/evaluation/formats/protected-translator.js";
 
 const viewerSource = await readFile(
   new URL("../src/viewer.js", import.meta.url),

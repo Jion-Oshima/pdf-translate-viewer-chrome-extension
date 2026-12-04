@@ -16,7 +16,7 @@ export default [
   },
   js.configs.recommended,
   {
-    files: ["src/**/*.js"],
+    files: ["src/**/*.js", "scripts/evaluation/formats/*.js"],
     languageOptions: {
       globals: { ...globals.browser, chrome: "readonly", pdfjsLib: "readonly" },
     },

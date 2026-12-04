@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { createProtectedGeminiTranslator } from "../../src/protected-translator.js";
+import { createProtectedGeminiTranslator } from "./formats/protected-translator.js";
 import { MissingTranslationsError, DEFAULT_MODEL } from "../../src/gemini.js";
 import { generate } from "./compare-formats.mjs";
 const exec = promisify(execFile);
@@ -16,18 +16,18 @@ const options = {
   apiKey: "offline-placeholder",
 };
 const implementationFiles = [
-  "protected-translator.js",
-  "protected-spans.js",
-  "pdf-layout.js",
-  "gemini.js",
-  "keyed-translations.js",
-  "document-translator.js",
-  "translation-stream.js",
-  "api-error.js",
-  "viewer.js",
-  "viewer.css",
-  "export.js",
-  "math.js",
+  "scripts/evaluation/formats/protected-translator.js",
+  "src/protected-spans.js",
+  "src/pdf-layout.js",
+  "src/gemini.js",
+  "src/keyed-translations.js",
+  "src/document-translator.js",
+  "src/translation-stream.js",
+  "src/api-error.js",
+  "src/viewer.js",
+  "src/viewer.css",
+  "src/export.js",
+  "src/math.js",
   "scripts/evaluation/protected-format.mjs",
   "scripts/evaluation/compare-formats.mjs",
 ];
@@ -39,10 +39,7 @@ async function implementationHash() {
           async (path) =>
             path +
             "\n" +
-            (await readFile(
-              new URL("../../src/" + path, import.meta.url),
-              "utf8"
-            ))
+            (await readFile(new URL("../../" + path, import.meta.url), "utf8"))
         )
       )
     ).join("\n")

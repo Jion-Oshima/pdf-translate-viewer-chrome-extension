@@ -4,8 +4,11 @@ import {
   buildNodeTask,
   createNodeGeminiTranslator,
   nodePrompt,
-} from "../src/node-translations.js";
-import { strictJson, jsonMembers } from "../src/json-members.js";
+} from "../scripts/evaluation/formats/node-translations.js";
+import {
+  strictJson,
+  jsonMembers,
+} from "../scripts/evaluation/formats/json-members.js";
 import { MissingTranslationsError } from "../src/gemini.js";
 import { protectedRuns } from "../src/protected-spans.js";
 import { streamFixture, until } from "./helpers/stream.mjs";

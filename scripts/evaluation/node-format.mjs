@@ -5,10 +5,10 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { createNodeGeminiTranslator } from "../../src/node-translations.js";
-import { createFlatNodeGeminiTranslator } from "../../src/flat-node-translations.js";
-import { createCompactNodeGeminiTranslator } from "../../src/compact-node-translations.js";
-import { strictJson } from "../../src/json-members.js";
+import { createNodeGeminiTranslator } from "./formats/node-translations.js";
+import { createFlatNodeGeminiTranslator } from "./formats/flat-node-translations.js";
+import { createCompactNodeGeminiTranslator } from "./formats/compact-node-translations.js";
+import { strictJson } from "./formats/json-members.js";
 import { MissingTranslationsError, DEFAULT_MODEL } from "../../src/gemini.js";
 import { mapPanel } from "./protected-format.mjs";
 import { generate } from "./compare-formats.mjs";
@@ -21,22 +21,22 @@ const options = {
   model: DEFAULT_MODEL,
 };
 const files = [
-  "node-translations.js",
-  "flat-node-translations.js",
-  "compact-node-translations.js",
-  "json-members.js",
-  "protected-translator.js",
-  "protected-spans.js",
-  "pdf-layout.js",
-  "gemini.js",
-  "api-error.js",
-  "keyed-translations.js",
-  "document-translator.js",
-  "translation-stream.js",
-  "viewer.js",
-  "viewer.css",
-  "export.js",
-  "math.js",
+  "scripts/evaluation/formats/node-translations.js",
+  "scripts/evaluation/formats/flat-node-translations.js",
+  "scripts/evaluation/formats/compact-node-translations.js",
+  "scripts/evaluation/formats/json-members.js",
+  "scripts/evaluation/formats/protected-translator.js",
+  "src/protected-spans.js",
+  "src/pdf-layout.js",
+  "src/gemini.js",
+  "src/api-error.js",
+  "src/keyed-translations.js",
+  "src/document-translator.js",
+  "src/translation-stream.js",
+  "src/viewer.js",
+  "src/viewer.css",
+  "src/export.js",
+  "src/math.js",
   "scripts/evaluation/node-format.mjs",
   "scripts/evaluation/protected-format.mjs",
   "scripts/evaluation/compare-formats.mjs",
@@ -49,7 +49,7 @@ async function implementationHash() {
           async (f) =>
             f +
             "\n" +
-            (await readFile(new URL("../../src/" + f, import.meta.url), "utf8"))
+            (await readFile(new URL("../../" + f, import.meta.url), "utf8"))
         )
       )
     ).join("\n")

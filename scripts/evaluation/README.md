@@ -2,6 +2,8 @@
 
 This standalone experiment compares the frozen sequential-ID/flat response at commit `51e7ec1` with opaque IDs and page-grouped responses. It does not change extension behavior.
 
+The translators of the rejected formats (node, flat node, compact node, atom tag and protected spans) live in `scripts/evaluation/formats/`. The extension does not load them, so they are kept out of `src/` and out of the release zip. They still import the shared code from `src/`.
+
 Use the production PDF extraction functions to prepare a JSON array of pages. Each page has `page` and `blocks`; each block needs its original `id`, `text` and `translate` flag. Keep extracted source and generated responses outside Git.
 
 Preparation makes no remote calls:

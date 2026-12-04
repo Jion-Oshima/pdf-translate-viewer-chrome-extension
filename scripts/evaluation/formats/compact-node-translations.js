@@ -1,6 +1,9 @@
 // One service-required string per source block. Atom records are positional
 // source slots within that block, with independently validated Japanese ranks.
-import { createGeminiTranslator, MissingTranslationsError } from "./gemini.js";
+import {
+  createGeminiTranslator,
+  MissingTranslationsError,
+} from "../../../src/gemini.js";
 import { buildNodeTask, originalAtomPrompt } from "./node-translations.js";
 import { parseRankField } from "./flat-node-translations.js";
 import { withOriginalFallback } from "./protected-translator.js";

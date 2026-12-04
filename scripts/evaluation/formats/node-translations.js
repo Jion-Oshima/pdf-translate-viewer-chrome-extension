@@ -1,12 +1,15 @@
 // Experimental output codec. The schema owns atom identity; model prose cannot
 // delete or rename a reference, formula, or alphanumeric model identifier.
-import { createGeminiTranslator, MissingTranslationsError } from "./gemini.js";
+import {
+  createGeminiTranslator,
+  MissingTranslationsError,
+} from "../../../src/gemini.js";
 import {
   buildProtectedTask,
   withOriginalFallback,
 } from "./protected-translator.js";
-import { keyedPrompt, blockIssue } from "./keyed-translations.js";
-import { protectedTagPattern } from "./protected-spans.js";
+import { keyedPrompt, blockIssue } from "../../../src/keyed-translations.js";
+import { protectedTagPattern } from "../../../src/protected-spans.js";
 import { jsonMembers } from "./json-members.js";
 
 const identifiers = () => /\b[A-Za-z][A-Za-z0-9]*(?:[-/][A-Za-z0-9]+)*\b/g;

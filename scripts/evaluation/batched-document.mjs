@@ -21,16 +21,16 @@ const options = {
   targetLanguage: "ja",
 };
 const files = [
-  "gemini.js",
-  "translation-batches.js",
-  "keyed-translations.js",
-  "api-error.js",
-  "translation-stream.js",
-  "document-translator.js",
-  "viewer.js",
-  "pdf-layout.js",
-  "translation-scope.js",
-  "figure-regions.js",
+  "src/gemini.js",
+  "src/translation-batches.js",
+  "src/keyed-translations.js",
+  "src/api-error.js",
+  "src/translation-stream.js",
+  "src/document-translator.js",
+  "src/viewer.js",
+  "src/pdf-layout.js",
+  "src/translation-scope.js",
+  "src/figure-regions.js",
   "scripts/evaluation/batched-document.mjs",
 ];
 async function implementationHash() {
@@ -41,7 +41,7 @@ async function implementationHash() {
           async (f) =>
             f +
             "\n" +
-            (await readFile(new URL("../../src/" + f, import.meta.url), "utf8"))
+            (await readFile(new URL("../../" + f, import.meta.url), "utf8"))
         )
       )
     ).join("\n")

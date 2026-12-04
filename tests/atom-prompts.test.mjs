@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createNodeGeminiTranslator } from "../src/node-translations.js";
-import { createFlatNodeGeminiTranslator } from "../src/flat-node-translations.js";
-import { createCompactNodeGeminiTranslator } from "../src/compact-node-translations.js";
+import { createNodeGeminiTranslator } from "../scripts/evaluation/formats/node-translations.js";
+import { createFlatNodeGeminiTranslator } from "../scripts/evaluation/formats/flat-node-translations.js";
+import { createCompactNodeGeminiTranslator } from "../scripts/evaluation/formats/compact-node-translations.js";
 
 test("complete generated prompts do not tell the model to copy registered originals into prose", async (t) => {
   for (const factory of [

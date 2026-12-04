@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildAtomTagTask,
   createAtomTagGeminiTranslator,
-} from "../src/atom-tag-translations.js";
+} from "../scripts/evaluation/formats/atom-tag-translations.js";
 import { MissingTranslationsError } from "../src/gemini.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 const options = {
