@@ -124,7 +124,8 @@ const ENTITIES = {
   gt: ">",
   nbsp: " ",
 };
-const decodeHtml = (text) =>
+// HTML character references -> text. Unknown named references stay as they are.
+export const decodeHtml = (text) =>
   text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, key) => {
     if (key[0] !== "#") return ENTITIES[key.toLowerCase()] ?? all;
     const n =

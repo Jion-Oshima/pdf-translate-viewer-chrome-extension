@@ -18,6 +18,7 @@ import {
   neuripsIndexEntries,
   venueFromLocations,
   venueLabel,
+  decodeHtml,
 } from "./local-citations.js";
 export { venueIdentifier };
 const ARXIV_ID = "(?:\\d{4}\\.\\d{4,5}|[a-z][a-z.-]+/\\d{7})(?:v\\d+)?";
@@ -244,11 +245,11 @@ export async function detectCitationIdentifier(fileUrl, pdf) {
 // Does a citation's title match one of the PDF's own titles?
 export function titlesAgree(title, pdfTitles = []) {
   // Crossrefなどの題名は「&amp;」のような実体参照を含むことがある。
-  const a = normalized(decodeEntities(String(title || "")));
+  const a = normalized(decodeHtml(String(title || "")));
   return (
     !pdfTitles.length ||
     pdfTitles.some((t) => {
-      const b = normalized(decodeEntities(String(t || "")));
+      const b = normalized(decodeHtml(String(t || "")));
       const [short, long] = a.length < b.length ? [a, b] : [b, a];
       // 後ろに副題が付いただけなら同じ論文。「Reply to」「Correction:」のように
       // 前に語が付くものは、その論文についての別の記事なので一致としない。
@@ -278,30 +279,6 @@ export function citationQuery(value) {
   );
 }
 
-function decodeEntities(text) {
-  const entities = {
-    amp: "&",
-    quot: '"',
-    apos: "'",
-    lt: "<",
-    gt: ">",
-    nbsp: " ",
-  };
-  return text.replace(
-    /&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt|nbsp);/gi,
-    (original, key) => {
-      if (key[0] !== "#") return entities[key.toLowerCase()] || original;
-      const number =
-        key[1].toLowerCase() === "x"
-          ? parseInt(key.slice(2), 16)
-          : Number(key.slice(1));
-      return number > 0 && number <= 0x10ffff
-        ? String.fromCodePoint(number)
-        : original;
-    }
-  );
-}
-
 export function parseArxivMetadata(html) {
   const meta = new Map();
   for (const tag of html.match(/<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi) ||
@@ -309,7 +286,7 @@ export function parseArxivMetadata(html) {
     const attributes = Object.fromEntries(
       [...tag.matchAll(/([\w:-]+)\s*=\s*(["'])(.*?)\2/gs)].map((m) => [
         m[1].toLowerCase(),
-        decodeEntities(m[3]),
+        decodeHtml(m[3]),
       ])
     );
     const key = attributes.name?.toLowerCase();
@@ -322,7 +299,7 @@ export function parseArxivMetadata(html) {
     doi: meta.get("citation_doi")?.[0],
     year: Number((meta.get("citation_date")?.[0] || "").slice(0, 4)),
     // 著者が書く掲載誌の欄（Journal reference）。
-    journalRef: decodeEntities(
+    journalRef: decodeHtml(
       plain(/class="tablecell jref"[^>]*>([\s\S]*?)<\/td>/i.exec(html)?.[1])
     ),
   };
@@ -353,7 +330,7 @@ export function matchingPublication(items, arxiv) {
 
 // 名前の照合用に、文字だけの単語の列にする（数字の上付きや記号は区切りとして扱う）。
 const words = (s) =>
-  decodeEntities(plain(s))
+  decodeHtml(plain(s))
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
@@ -368,7 +345,7 @@ function titleMatches(records, title, context) {
     page = context ? words(context) : null;
   return records.filter(
     (record) =>
-      normalized(decodeEntities(plain(record.title))) === want &&
+      normalized(decodeHtml(plain(record.title))) === want &&
       (!page || containsWords(page, words(record.family)))
   );
 }
@@ -797,7 +774,7 @@ export function createCitationService({
   // 題名が完全に一致する論文の公式BibTeXに置き換える。見つからなければnull。
   async function proceedingsVenue(metadata) {
     // Crossrefの題名には「&amp;」のような書き方のまま登録されたものがある。
-    const title = plain(decodeEntities(plain(metadata?.title)));
+    const title = plain(decodeHtml(plain(metadata?.title)));
     if (!title) return null;
     try {
       const cvf = cvfConference(metadata.DOI);
@@ -1023,9 +1000,9 @@ export function createCitationService({
       );
       const metadata = records.get(doi.toLowerCase());
       // DOIサービスは同じAcceptでもHTMLを返すことがある。画面・コピーとも本文だけに揃える。
-      text = decodeEntities(plain(text.replace(/<\/(?:div|p|li)>/gi, " ")));
+      text = decodeHtml(plain(text.replace(/<\/(?:div|p|li)>/gi, " ")));
       // 一部のISOスタイルは書誌情報のabstractも末尾へ出力する。既知の要旨だけを除く。
-      const abstract = decodeEntities(plain(metadata?.abstract));
+      const abstract = decodeHtml(plain(metadata?.abstract));
       if (abstract.length > 40) text = text.replace(abstract, "").trim();
       // Crossrefの空のeditorレコードが生む、名前のない編集者表記だけを除く。
       if (
