@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   excludeReferences,
   loadTranslationBlocks,
+  mayHaveReferenceHeading,
 } from "../src/pdf/translation-scope.js";
 const block = (text, kind = "paragraph") => ({ text, kind, translate: true });
 
@@ -121,5 +122,113 @@ test("an extraction failure can be retried without caching an incomplete referen
   assert.equal(
     (await loadTranslationBlocks(rows[0], rows, extract))[0].translate,
     false
+  );
+});
+
+test("pages before any reference heading are read as text, not laid out", async () => {
+  const pages = [
+    [block("Introduction", "heading"), block("We study models.")],
+    [block("Method.")],
+    [block("References", "heading"), block("[1] A. Author. Title.")],
+    [block("[2] B. Author. Another title.")],
+  ];
+  const rows = pages.map((_, i) => ({ index: i + 1 })),
+    extracted = [],
+    texts = [];
+  const extract = async (row) => {
+    extracted.push(row.index);
+    return pages[row.index - 1].map((b) => ({ ...b }));
+  };
+  const pageText = async (row) => {
+    texts.push(row.index);
+    return pages[row.index - 1].map((b) => b.text);
+  };
+  const last = await loadTranslationBlocks(rows[3], rows, extract, pageText);
+  assert.equal(last[0].translate, false);
+  assert.deepEqual(texts.sort(), [1, 2, 3]);
+  assert.deepEqual(extracted.sort(), [3, 4]);
+  assert.equal(rows[0].blocks, undefined);
+  // A later request for a skipped page lays it out normally.
+  const first = await loadTranslationBlocks(rows[0], rows, extract, pageText);
+  assert.ok(first.every((b) => b.translate));
+});
+
+test("a reference heading split into pieces still counts as a possible heading", () => {
+  assert.equal(mayHaveReferenceHeading(["We cite", "prior work."]), false);
+  assert.equal(
+    mayHaveReferenceHeading(["R", "E", "F", "E", "R", "E", "N", "C", "E", "S"]),
+    true
+  );
+  assert.equal(mayHaveReferenceHeading(["ences", "Refer"]), true);
+  assert.equal(mayHaveReferenceHeading(["参考", "文献"]), true);
+  assert.equal(mayHaveReferenceHeading(["Ｂｉｂｌｉｏｇｒａｐｈｙ"]), true);
+});
+
+test("the text shortcut gives the same exclusions as laying out every page", async () => {
+  const pool = [
+    () => block("Results are good."),
+    () => block("These references to prior work help."),
+    () => block("References", "heading"),
+    () => block("7 Bibliography", "heading"),
+    () => block("A. Proofs", "heading"),
+    () => block("Appendix", "heading"),
+    () => block("[3] C. Author. A title. In Proc., 2020."),
+    () => block("3.2 Ablations", "heading"),
+    () => block("参考文献", "heading"),
+  ];
+  // mulberry32: a small deterministic generator with 32-bit integer steps
+  let seed = 7;
+  const random = (n) => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) % n;
+  };
+  let shortcuts = 0;
+  for (let doc = 0; doc < 300; doc++) {
+    const pages = Array.from({ length: 1 + random(8) }, () =>
+      Array.from({ length: 1 + random(4) }, () => pool[random(pool.length)]())
+    );
+    const run = async (withText) => {
+      const rows = pages.map((_, i) => ({ index: i + 1 }));
+      const extract = async (row) =>
+        pages[row.index - 1].map((b) => ({ ...b }));
+      const pageText = withText
+        ? async (row) => {
+            shortcuts++;
+            return pages[row.index - 1].map((b) => b.text);
+          }
+        : undefined;
+      const target = random(rows.length);
+      const out = [];
+      for (const i of [target, ...rows.keys()])
+        out[i] = (
+          await loadTranslationBlocks(rows[i], rows, extract, pageText)
+        ).map((b) => b.translate);
+      return out;
+    };
+    const s0 = seed;
+    const full = await run(false);
+    seed = s0;
+    assert.deepEqual(await run(true), full, `document ${doc}`);
+  }
+  assert.ok(shortcuts > 300, `text reads: ${shortcuts}`);
+});
+
+test("a text read failure can be retried", async () => {
+  const rows = [{ index: 1 }, { index: 2 }];
+  let fail = true;
+  const extract = async () => [block("Text.")];
+  const pageText = async () => {
+    if (fail) throw new Error("temporary");
+    return ["Text."];
+  };
+  await assert.rejects(
+    loadTranslationBlocks(rows[1], rows, extract, pageText),
+    /temporary/
+  );
+  fail = false;
+  assert.ok(
+    (await loadTranslationBlocks(rows[1], rows, extract, pageText))[0].translate
   );
 });
