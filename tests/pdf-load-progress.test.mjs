@@ -142,6 +142,8 @@ function loader({
       tabTitle: createPaperTitle({ document, label }),
       console: { error() {} },
       citationDialog: { prefetch() {} },
+      // Saved translations are covered in viewer-flow; none exist here.
+      loadSavedTranslations: async () => null,
       openNativeViewer: async () => {
         nativeCalls.push("native");
       },
