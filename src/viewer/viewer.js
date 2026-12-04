@@ -1433,8 +1433,14 @@ function chooseTranslation(engine) {
     const stopOnly = state.engine === engine;
     stopTranslation(stopOnly);
     if (stopOnly) return;
+    return start(engine);
   }
-  return start(engine);
+  // 訳が出ている状態で同じボタンをもう一度押したら、保存を使わずに訳し直す。
+  // Geminiは全文が完了しているときだけ（中断・不足のあとは残りだけを送る）
+  const again =
+    state.engine === engine &&
+    (engine === "gemini" ? !!state.translator?.completed : !!state.translator);
+  return start(engine, { fresh: again });
 }
 
 function completionMessage(translator) {
@@ -1446,7 +1452,11 @@ function completionMessage(translator) {
 }
 
 // savedOnly: Geminiでは保存した訳だけを表示し、訳のない段落は不足として残す（送信しない）
-async function start(engine = state.engine, { savedOnly = false } = {}) {
+// fresh: 保存（とタブ内の記憶）にある訳を使わずに全文を訳し直す。新しい訳で保存を上書きする
+async function start(
+  engine = state.engine,
+  { savedOnly = false, fresh = false } = {}
+) {
   if (state.exporting) {
     setStatus("PDFの保存が終わってから翻訳を切り替えてください");
     return;
@@ -1498,9 +1508,11 @@ async function start(engine = state.engine, { savedOnly = false } = {}) {
         rows: state.rows,
         getBlocks: getPageBlocks,
         getCached: (b) =>
-          b.geminiTranslation?.key === cacheKey
-            ? b.geminiTranslation.text
-            : savedText(saved, cacheKey, b),
+          fresh
+            ? undefined
+            : b.geminiTranslation?.key === cacheKey
+              ? b.geminiTranslation.text
+              : savedText(saved, cacheKey, b),
         savedOnly,
         onCommit: (entries) => {
           if (translator !== state.translator) return;
@@ -1542,7 +1554,11 @@ async function start(engine = state.engine, { savedOnly = false } = {}) {
         sourceLanguage,
         targetLanguage,
         controller.signal,
-        { saved, cacheKey: localCacheKey(sourceLanguage, targetLanguage) }
+        {
+          saved,
+          cacheKey: localCacheKey(sourceLanguage, targetLanguage),
+          reuse: !fresh,
+        }
       );
       if (!translator) return; // 理由はステータスに表示済み
     }
@@ -1642,7 +1658,7 @@ async function createChromeTranslator(
   sourceLanguage,
   targetLanguage,
   signal,
-  { saved = null, cacheKey = "" } = {}
+  { saved = null, cacheKey = "", reuse = true } = {}
 ) {
   if (!("Translator" in self)) {
     setStatus(
@@ -1687,7 +1703,7 @@ async function createChromeTranslator(
         for (let i = 0; i < texts.length; i++) {
           signal?.throwIfAborted();
           const block = { text: texts[i] };
-          let text = savedText(saved, cacheKey, block);
+          let text = reuse ? savedText(saved, cacheKey, block) : undefined;
           if (typeof text !== "string") {
             text = await tr.translate(texts[i], { signal });
             signal?.throwIfAborted();
