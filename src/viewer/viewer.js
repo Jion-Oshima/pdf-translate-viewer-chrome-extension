@@ -1439,7 +1439,7 @@ function chooseTranslation(engine) {
 
 function completionMessage(translator) {
   if (translator.savedOnly && !translator.repaired)
-    return "保存した翻訳を表示しました（Gemini APIは呼んでいません）";
+    return "保存した翻訳を表示しました";
   return translator.originalCount
     ? `翻訳が完了しました（数式の読み取りが不確かな${translator.originalCount}ブロックは原文で保持）`
     : "全文の翻訳が完了しました";
