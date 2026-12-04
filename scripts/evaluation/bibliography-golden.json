@@ -104,22 +104,22 @@
     "name": "arXiv with a published version",
     "pdf": "https://arxiv.org/pdf/2301.08243",
     "expect": {
-      "source": "出版版",
+      "source": "CVF公式",
       "title": "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture",
       "firstAuthor": "Assran",
       "year": "2023",
-      "doi": "10.1109/cvpr52729.2023.01499"
+      "venue": "Computer Vision and Pattern Recognition"
     }
   },
   {
     "name": "arXiv without a DOI-registered publication",
     "pdf": "https://arxiv.org/pdf/1706.03762",
     "expect": {
-      "source": "arXiv版",
+      "source": "NeurIPS公式",
       "title": "Attention Is All You Need",
       "firstAuthor": "Vaswani",
       "year": "2017",
-      "doi": "10.48550/arXiv.1706.03762"
+      "venue": "Advances in Neural Information Processing Systems"
     }
   },
   {
@@ -137,7 +137,7 @@
     "name": "JMLR 2014 (no DOI, no arXiv)",
     "pdf": "https://www.jmlr.org/papers/volume15/srivastava14a/srivastava14a.pdf",
     "expect": {
-      "source": "OpenAlex",
+      "source": "JMLR公式",
       "title": "Dropout: A Simple Way to Prevent Neural Networks from Overfitting",
       "firstAuthor": "Srivastava",
       "year": "2014",
