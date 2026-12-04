@@ -860,10 +860,18 @@ function releasePage(r) {
 // ---------- レイアウト解析（文字 → 行 → ブロック） ----------
 function getPageBlocks(r) {
   // 全文を先に読む場合も、フォント情報を読み込んでから段落を判定する。
-  return loadTranslationBlocks(r, state.rows, (row) =>
-    row.page
-      .getOperatorList()
-      .then((operators) => extractBlocks(row, operators))
+  return loadTranslationBlocks(
+    r,
+    state.rows,
+    (row) =>
+      row.page
+        .getOperatorList()
+        .then((operators) => extractBlocks(row, operators)),
+    // 前のページは、参考文献の見出しがありうるときだけレイアウトを解析する
+    (row) =>
+      row.page
+        .getTextContent()
+        .then((content) => content.items.map((item) => item.str ?? ""))
   );
 }
 

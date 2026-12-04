@@ -42,7 +42,48 @@ export function excludeReferences(blocks, continued = false) {
   return active;
 }
 
-export function loadTranslationBlocks(row, rows, extract) {
+const HEADING_WORDS = ["references", "bibliography", "参考文献", "引用文献"];
+const squash = (text) =>
+  text.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+
+// False only when no block of the page can be a reference heading. Block text
+// is built from these strings with spaces added, so a heading's word shows up
+// in their concatenation. Pieces of a heading's word in another order are also
+// treated as a possible heading.
+export function mayHaveReferenceHeading(strings) {
+  const all = squash(strings.join(""));
+  if (HEADING_WORDS.some((word) => all.includes(word))) return true;
+  return strings.some((text) => {
+    const piece = squash(text);
+    return piece.length >= 3 && HEADING_WORDS.some((w) => w.includes(piece));
+  });
+}
+
+// Whether the references section is still open after this page. A page that
+// starts outside the references and has no reference heading ends outside
+// them as well, so its layout is not analysed: only its text strings are read.
+function referencesOpenAfter(row, rows, extract, pageText) {
+  if (row.blocks) return Promise.resolve(row.referencesOpen);
+  row.referencesP ??= (async () => {
+    const index = rows.indexOf(row),
+      previous = index > 0 ? rows[index - 1] : null;
+    const before = previous
+      ? await referencesOpenAfter(previous, rows, extract, pageText)
+      : false;
+    if (!before && pageText && !mayHaveReferenceHeading(await pageText(row)))
+      return false;
+    await loadTranslationBlocks(row, rows, extract, pageText);
+    return row.referencesOpen;
+  })().catch((error) => {
+    row.referencesP = null;
+    throw error;
+  });
+  return row.referencesP;
+}
+
+// pageText(row) -> the page's text strings. Without it, every preceding page
+// is fully extracted.
+export function loadTranslationBlocks(row, rows, extract, pageText) {
   if (row.blocks) return Promise.resolve(row.blocks);
   if (row.blocksP) return row.blocksP;
   // A jump to a bibliography continuation still needs the preceding section
@@ -50,12 +91,11 @@ export function loadTranslationBlocks(row, rows, extract) {
   row.blocksP = (async () => {
     const index = rows.indexOf(row),
       previous = index > 0 ? rows[index - 1] : null;
-    if (previous) await loadTranslationBlocks(previous, rows, extract);
-    const blocks = await extract(row);
-    row.referencesOpen = excludeReferences(
-      blocks,
-      previous?.referencesOpen || false
-    );
+    const [before, blocks] = await Promise.all([
+      previous ? referencesOpenAfter(previous, rows, extract, pageText) : false,
+      extract(row),
+    ]);
+    row.referencesOpen = excludeReferences(blocks, before);
     row.blocks = blocks;
     return blocks;
   })().catch((error) => {
