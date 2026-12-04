@@ -20,13 +20,13 @@ import {
   cvfIndexEntries,
   cvfPaperPage,
   neuripsIndexEntries,
-} from "../local-citations.js";
+} from "../src/local-citations.js";
 import {
   createCitationService,
   detectCitationIdentifier,
   matchingOpenAlexTitle,
   titlesAgree,
-} from "../citations.js";
+} from "../src/citations.js";
 
 // Official BibTeX as published by each site (PMLR and OpenReview shortened).
 const fixtures = JSON.parse(
@@ -849,7 +849,7 @@ test("IEEE CVPR/ICCV DOIs and NeurIPS DOIs are replaced by the official BibTeX",
 });
 
 test("an arXiv paper with no venue is found in the JMLR volumes after it", async () => {
-  const { arxivYear } = await import("../citations.js");
+  const { arxivYear } = await import("../src/citations.js");
   assert.equal(arxivYear("1802.10254"), 2018);
   assert.equal(arxivYear("math/0701001"), 2007);
   assert.equal(arxivYear("2301.08243v2"), null);

@@ -12,11 +12,11 @@ bundle_id=${SAFARI_BUNDLE_ID:-io.github.murakawatakuya.PDFTranslateViewer}
 rm -rf "$out"
 mkdir -p "$out/extension"
 
-# Copy only the files the extension loads at runtime.
+# Copy the extension (src/) and the third-party licenses.
+cd "$root/src"
+git ls-files -z . | xargs -0 -I{} rsync -R "{}" "$out/extension/"
 cd "$root"
-git ls-files -z |
-  grep -zvE '^(tests|scripts|docs|reports|\.github)/|^\.|^package(-lock)?\.json$|^eslint\.config\.mjs$|^README\.md$' |
-  xargs -0 -I{} rsync -R "{}" "$out/extension/"
+git ls-files -z LICENSES | xargs -0 -I{} rsync -R "{}" "$out/extension/"
 
 xcrun safari-web-extension-converter "$out/extension" \
   --project-location "$out" \

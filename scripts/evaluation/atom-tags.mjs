@@ -4,8 +4,8 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { createAtomTagGeminiTranslator } from "../../atom-tag-translations.js";
-import { MissingTranslationsError, DEFAULT_MODEL } from "../../gemini.js";
+import { createAtomTagGeminiTranslator } from "../../src/atom-tag-translations.js";
+import { MissingTranslationsError, DEFAULT_MODEL } from "../../src/gemini.js";
 import { generate, analyze } from "./compare-formats.mjs";
 const exec = promisify(execFile),
   sha = (x) => createHash("sha256").update(x).digest("hex");
@@ -36,7 +36,7 @@ async function implementationHash() {
           async (f) =>
             f +
             "\n" +
-            (await readFile(new URL("../../" + f, import.meta.url), "utf8"))
+            (await readFile(new URL("../../src/" + f, import.meta.url), "utf8"))
         )
       )
     ).join("\n")

@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { PDFDocument, StandardFonts } from "../lib/pdf-lib.esm.min.js";
-import * as pdfjs from "../lib/pdf.min.mjs";
+import { PDFDocument, StandardFonts } from "../src/lib/pdf-lib.esm.min.js";
+import * as pdfjs from "../src/lib/pdf.min.mjs";
 
 globalThis.self = globalThis;
-const fontkit = await import("../lib/fontkit.umd.min.js");
+const fontkit = await import("../src/lib/fontkit.umd.min.js");
 globalThis.fontkit = fontkit.default ?? globalThis.fontkit;
-const { exportPdf } = await import("../export.js");
+const { exportPdf } = await import("../src/export.js");
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  "../lib/pdf.worker.min.mjs",
+  "../src/lib/pdf.worker.min.mjs",
   import.meta.url
 ).href;
 const png =
@@ -20,7 +20,7 @@ test("saved protected math crops do not duplicate unrelated source-page text or 
     globalThis,
     "fetch",
     async (path) =>
-      new Response(await readFile(new URL("../" + path, import.meta.url)))
+      new Response(await readFile(new URL("../src/" + path, import.meta.url)))
   );
   const doc = await PDFDocument.create(),
     page = doc.addPage([300, 300]);

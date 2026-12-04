@@ -7,7 +7,7 @@ import {
   firstPageTitle,
   matchingArxivTitle,
   matchingCrossrefTitle,
-} from "../citations.js";
+} from "../src/citations.js";
 
 const title =
   "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture";

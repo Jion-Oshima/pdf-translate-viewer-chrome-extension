@@ -4,8 +4,8 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { createProtectedGeminiTranslator } from "../../protected-translator.js";
-import { MissingTranslationsError, DEFAULT_MODEL } from "../../gemini.js";
+import { createProtectedGeminiTranslator } from "../../src/protected-translator.js";
+import { MissingTranslationsError, DEFAULT_MODEL } from "../../src/gemini.js";
 import { generate } from "./compare-formats.mjs";
 const exec = promisify(execFile);
 const sha = (value) => createHash("sha256").update(value).digest("hex");
@@ -39,7 +39,10 @@ async function implementationHash() {
           async (path) =>
             path +
             "\n" +
-            (await readFile(new URL("../../" + path, import.meta.url), "utf8"))
+            (await readFile(
+              new URL("../../src/" + path, import.meta.url),
+              "utf8"
+            ))
         )
       )
     ).join("\n")

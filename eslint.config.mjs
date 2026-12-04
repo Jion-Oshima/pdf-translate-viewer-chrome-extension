@@ -5,9 +5,9 @@ import prettier from "eslint-config-prettier/flat";
 export default [
   {
     ignores: [
-      "lib/**",
-      "fonts/**",
-      "icons/**",
+      "src/lib/**",
+      "src/fonts/**",
+      "src/icons/**",
       "LICENSES/**",
       "reports/**",
       "node_modules/**",
@@ -16,7 +16,7 @@ export default [
   },
   js.configs.recommended,
   {
-    files: ["*.js"],
+    files: ["src/**/*.js"],
     languageOptions: {
       globals: { ...globals.browser, chrome: "readonly", pdfjsLib: "readonly" },
     },

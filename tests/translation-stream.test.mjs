@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readTranslationStream } from "../translation-stream.js";
-import { createGeminiTranslator } from "../gemini.js";
-import { createDocumentTranslator } from "../document-translator.js";
+import { readTranslationStream } from "../src/translation-stream.js";
+import { createGeminiTranslator } from "../src/gemini.js";
+import { createDocumentTranslator } from "../src/document-translator.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 
 const options = {

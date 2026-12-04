@@ -5,13 +5,16 @@ import test from "node:test";
 
 import { releaseFiles } from "../scripts/build-release.mjs";
 
-const files = releaseFiles();
+// Paths inside the zip; each is read from src/ (or LICENSES/) in the repository.
+const entries = releaseFiles();
+const files = entries.map(([file]) => file);
 const listed = new Set(files);
+const source = new Map(entries);
 
 // Local paths a runtime file refers to: imports, <script>/<link>/<img>,
 // files fetched by path, and the paths in the manifest.
 function references(file) {
-  const text = readFileSync(file, "utf8");
+  const text = readFileSync(source.get(file), "utf8");
   const found = [];
   if (file === "manifest.json") {
     for (const [, path] of text.matchAll(/"([\w./-]+\.(?:js|html|png))"/g)) {
@@ -59,7 +62,7 @@ test("the release zip leaves out development files", () => {
     )
   );
   assert.deepEqual(development, []);
-  for (const file of files) assert.ok(existsSync(file), file);
+  for (const [file, path] of entries) assert.ok(existsSync(path), file);
 });
 
 test("the README in the zip takes the version from the manifest", () => {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCitationDialog } from "../citation-ui.js";
+import { createCitationDialog } from "../src/citation-ui.js";
 
 const deferred = () => {
   let resolve;
@@ -275,7 +275,8 @@ test("local PDF titles are shown for confirmation before any lookup", async () =
   ];
   const f = fixture("file:///memo.pdf");
   f.controller = undefined;
-  const { createCitationDialog: create } = await import("../citation-ui.js");
+  const { createCitationDialog: create } =
+    await import("../src/citation-ui.js");
   const calls = [];
   const controller = create({
     document: { querySelector: f.$ },

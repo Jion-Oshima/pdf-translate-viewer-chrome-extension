@@ -9,9 +9,9 @@ import {
   createKeyedGeminiTranslator,
   MissingTranslationsError,
   DEFAULT_MODEL,
-} from "../../gemini.js";
-import { readTranslationStream } from "../../translation-stream.js";
-import { readApiError, redactApiError } from "../../api-error.js";
+} from "../../src/gemini.js";
+import { readTranslationStream } from "../../src/translation-stream.js";
+import { readApiError, redactApiError } from "../../src/api-error.js";
 const exec = promisify(execFile),
   sha = (x) => createHash("sha256").update(x).digest("hex");
 const options = {
@@ -41,7 +41,7 @@ async function implementationHash() {
           async (f) =>
             f +
             "\n" +
-            (await readFile(new URL("../../" + f, import.meta.url), "utf8"))
+            (await readFile(new URL("../../src/" + f, import.meta.url), "utf8"))
         )
       )
     ).join("\n")

@@ -2,12 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFile } from "node:fs/promises";
-import { resolvePdfSource, viewerDestinationUrl } from "../pdf-source.js";
+import { resolvePdfSource, viewerDestinationUrl } from "../src/pdf-source.js";
 
 const background = (
-  await readFile(new URL("../background.js", import.meta.url), "utf8")
+  await readFile(new URL("../src/background.js", import.meta.url), "utf8")
 ).replace(/^setUp\(\);$/m, "");
-const popup = await readFile(new URL("../popup.js", import.meta.url), "utf8");
+const popup = await readFile(
+  new URL("../src/popup.js", import.meta.url),
+  "utf8"
+);
 const VIEWER = "chrome-extension://test/viewer.html";
 
 function fixture(mime = true, timers = { setTimeout, clearTimeout }) {

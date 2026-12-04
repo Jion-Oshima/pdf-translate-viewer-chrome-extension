@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planTranslationBatches } from "../translation-batches.js";
+import { planTranslationBatches } from "../src/translation-batches.js";
 import {
   createKeyedGeminiTranslator,
   MissingTranslationsError,
   SchemaTooComplexError,
-} from "../gemini.js";
-import { createDocumentTranslator } from "../document-translator.js";
+} from "../src/gemini.js";
+import { createDocumentTranslator } from "../src/document-translator.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 
 const options = {

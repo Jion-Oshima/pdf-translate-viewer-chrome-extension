@@ -5,11 +5,11 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { createNodeGeminiTranslator } from "../../node-translations.js";
-import { createFlatNodeGeminiTranslator } from "../../flat-node-translations.js";
-import { createCompactNodeGeminiTranslator } from "../../compact-node-translations.js";
-import { strictJson } from "../../json-members.js";
-import { MissingTranslationsError, DEFAULT_MODEL } from "../../gemini.js";
+import { createNodeGeminiTranslator } from "../../src/node-translations.js";
+import { createFlatNodeGeminiTranslator } from "../../src/flat-node-translations.js";
+import { createCompactNodeGeminiTranslator } from "../../src/compact-node-translations.js";
+import { strictJson } from "../../src/json-members.js";
+import { MissingTranslationsError, DEFAULT_MODEL } from "../../src/gemini.js";
 import { mapPanel } from "./protected-format.mjs";
 import { generate } from "./compare-formats.mjs";
 const exec = promisify(execFile),
@@ -49,7 +49,7 @@ async function implementationHash() {
           async (f) =>
             f +
             "\n" +
-            (await readFile(new URL("../../" + f, import.meta.url), "utf8"))
+            (await readFile(new URL("../../src/" + f, import.meta.url), "utf8"))
         )
       )
     ).join("\n")

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSourceTextLayer } from "../source-text.js";
+import { createSourceTextLayer } from "../src/source-text.js";
 
 function fixture() {
   const nodes = [],

@@ -7,8 +7,8 @@ import {
   createCitationService,
   detectCitationIdentifier,
   titlesAgree,
-} from "../../citations.js";
-import { bibtexRecord } from "../../local-citations.js";
+} from "../../src/citations.js";
+import { bibtexRecord } from "../../src/local-citations.js";
 
 const root = new URL("../../", import.meta.url);
 const golden = JSON.parse(
@@ -24,9 +24,9 @@ if (!args.includes("--run")) {
   process.exit(0);
 }
 
-const pdfjs = await import(new URL("lib/pdf.min.mjs", root));
+const pdfjs = await import(new URL("src/lib/pdf.min.mjs", root));
 pdfjs.GlobalWorkerOptions.workerSrc = fileURLToPath(
-  new URL("lib/pdf.worker.min.mjs", root)
+  new URL("src/lib/pdf.worker.min.mjs", root)
 );
 const norm = (s) =>
   String(s || "")

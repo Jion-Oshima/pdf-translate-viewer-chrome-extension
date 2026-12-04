@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFile } from "node:fs/promises";
-import { paperTitle, pdfPaperTitle, createPaperTitle } from "../paper-title.js";
+import {
+  paperTitle,
+  pdfPaperTitle,
+  createPaperTitle,
+} from "../src/paper-title.js";
 
 test("PDF titles normalize whitespace, prefer XMP and ignore placeholder metadata", async () => {
   assert.equal(paperTitle(" A\n  Paper\u0000Title "), "A Paper Title");
@@ -107,7 +111,7 @@ test("missing titles keep the filename in the tab and header, even if the MIME b
 });
 
 const contentScript = await readFile(
-  new URL("../paper-title-content.js", import.meta.url),
+  new URL("../src/paper-title-content.js", import.meta.url),
   "utf8"
 );
 function contentFixture({

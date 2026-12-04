@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGeminiTranslator, MissingTranslationsError } from "../gemini.js";
+import {
+  createGeminiTranslator,
+  MissingTranslationsError,
+} from "../src/gemini.js";
 import { inspect } from "node:util";
-import { createDocumentTranslator } from "../document-translator.js";
+import { createDocumentTranslator } from "../src/document-translator.js";
 
 const options = {
   apiKey: "mock-key",

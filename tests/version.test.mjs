@@ -8,7 +8,7 @@ const json = async (name) =>
 // The settings dialog shows the manifest version and links to the release
 // with the same tag, so every file that carries the version must agree.
 test("manifest, package and lockfile carry the same version", async () => {
-  const manifest = await json("manifest.json");
+  const manifest = await json("src/manifest.json");
   const pkg = await json("package.json");
   const lock = await json("package-lock.json");
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);

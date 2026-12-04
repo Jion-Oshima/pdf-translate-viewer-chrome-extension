@@ -110,7 +110,7 @@ test("semantic panel prefers an exact label over a paragraph mentioning it", () 
 });
 
 test("normal viewer requests keep the frozen wire protocol; separated input needs explicit opt-in", async (t) => {
-  const { createGeminiTranslator } = await import("../gemini.js");
+  const { createGeminiTranslator } = await import("../src/gemini.js");
   const pages = [
     {
       page: 1,

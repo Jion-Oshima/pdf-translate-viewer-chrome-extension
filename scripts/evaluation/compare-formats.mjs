@@ -4,9 +4,9 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { DEFAULT_MODEL } from "../../gemini.js";
+import { DEFAULT_MODEL } from "../../src/gemini.js";
 import { legacyRequest } from "./legacy-format.mjs";
-import { readApiError, redactApiError } from "../../api-error.js";
+import { readApiError, redactApiError } from "../../src/api-error.js";
 
 const ENDPOINT =
   "https://generativelanguage.googleapis.com/v1beta/interactions";

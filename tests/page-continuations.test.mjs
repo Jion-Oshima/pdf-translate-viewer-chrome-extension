@@ -1,18 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { pageContinuations } from "../translation-continuations.js";
+import { pageContinuations } from "../src/translation-continuations.js";
 import {
   buildKeyedTask,
   taskIssue,
   blockIssue,
-} from "../keyed-translations.js";
+} from "../src/keyed-translations.js";
 import {
   createKeyedGeminiTranslator,
   MissingTranslationsError,
-} from "../gemini.js";
-import { createDocumentTranslator } from "../document-translator.js";
-import { planTranslationBatches } from "../translation-batches.js";
+} from "../src/gemini.js";
+import { createDocumentTranslator } from "../src/document-translator.js";
+import { planTranslationBatches } from "../src/translation-batches.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 
 const fixture = JSON.parse(

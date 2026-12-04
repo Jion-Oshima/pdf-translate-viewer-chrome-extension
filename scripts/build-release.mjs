@@ -4,8 +4,9 @@
 //
 // Writes DIR/pdf-translate-viewer-vX.Y.Z.zip and DIR/SHA256SUMS.txt
 // (DIR defaults to dist/release). The zip holds one folder,
-// pdf-translate-viewer/, with the runtime files and a README.txt made from
-// scripts/release/README.txt. Node.js is not needed to install the result.
+// pdf-translate-viewer/, with everything in src/, the LICENSES folder and a
+// README.txt made from scripts/release/README.txt. Node.js is not needed to
+// install the result.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -23,8 +24,6 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FOLDER = "pdf-translate-viewer";
-const ASSET_DIRS = ["icons", "lib", "fonts", "LICENSES"];
-const ROOT_FILE = /^(?:[\w-]+\.(?:js|html|css)|manifest\.json)$/;
 
 function walk(root, dir) {
   return readdirSync(join(root, dir), { withFileTypes: true }).flatMap(
@@ -36,28 +35,31 @@ function walk(root, dir) {
   );
 }
 
-// The files the extension loads at run time: the scripts, pages and styles
-// at the top level, the manifest, and the asset folders. Tests, scripts,
-// reports and docs stay out.
+// The files in the zip, as [path in the zip, path in the repository]: the
+// whole extension folder (src/) and the third-party licenses.
 export function releaseFiles(root = ROOT) {
-  const top = readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && ROOT_FILE.test(entry.name))
-    .map((entry) => entry.name);
-  return [...top, ...ASSET_DIRS.flatMap((dir) => walk(root, dir))].sort();
+  return [
+    ...walk(join(root, "src"), ".").map((p) => [
+      p.slice(2),
+      `src/${p.slice(2)}`,
+    ]),
+    ...walk(root, "LICENSES").map((p) => [p, p]),
+  ].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 function build(output) {
   const { version } = JSON.parse(
-    readFileSync(join(ROOT, "manifest.json"), "utf8")
+    readFileSync(join(ROOT, "src/manifest.json"), "utf8")
   );
   const zipName = `${FOLDER}-v${version}.zip`;
   const stage = join(output, FOLDER);
   rmSync(stage, { recursive: true, force: true });
   rmSync(join(output, zipName), { force: true });
 
-  for (const file of releaseFiles()) {
+  const files = releaseFiles();
+  for (const [file, source] of files) {
     mkdirSync(dirname(join(stage, file)), { recursive: true });
-    copyFileSync(join(ROOT, file), join(stage, file));
+    copyFileSync(join(ROOT, source), join(stage, file));
   }
   const readme = readFileSync(
     join(ROOT, "scripts/release/README.txt"),
@@ -71,7 +73,7 @@ function build(output) {
     .digest("hex");
   writeFileSync(join(output, "SHA256SUMS.txt"), `${sha}  ${zipName}\n`);
   rmSync(stage, { recursive: true, force: true });
-  return { zip: join(output, zipName), sha, count: releaseFiles().length + 1 };
+  return { zip: join(output, zipName), sha, count: files.length + 1 };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

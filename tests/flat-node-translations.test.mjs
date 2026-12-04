@@ -4,8 +4,8 @@ import {
   buildFlatNodeTask,
   createFlatNodeGeminiTranslator,
   flatNodePrompt,
-} from "../flat-node-translations.js";
-import { MissingTranslationsError } from "../gemini.js";
+} from "../src/flat-node-translations.js";
+import { MissingTranslationsError } from "../src/gemini.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 
 const pages = () => [

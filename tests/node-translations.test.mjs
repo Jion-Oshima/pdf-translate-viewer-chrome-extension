@@ -4,10 +4,10 @@ import {
   buildNodeTask,
   createNodeGeminiTranslator,
   nodePrompt,
-} from "../node-translations.js";
-import { strictJson, jsonMembers } from "../json-members.js";
-import { MissingTranslationsError } from "../gemini.js";
-import { protectedRuns } from "../protected-spans.js";
+} from "../src/node-translations.js";
+import { strictJson, jsonMembers } from "../src/json-members.js";
+import { MissingTranslationsError } from "../src/gemini.js";
+import { protectedRuns } from "../src/protected-spans.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 
 const pages = () => [

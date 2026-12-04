@@ -1,7 +1,7 @@
 # Third-party distribution files and licenses
-lib/
-fonts/
-icons/
+src/lib/
+src/fonts/
+src/icons/
 LICENSES/
 # Historical experiment evidence and prose are kept verbatim
 reports/

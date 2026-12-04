@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractBlocks } from "../pdf-layout.js";
-import { excludeReferences } from "../translation-scope.js";
+import { extractBlocks } from "../src/pdf-layout.js";
+import { excludeReferences } from "../src/translation-scope.js";
 
 const item = (
   str,

@@ -8,7 +8,7 @@
 // The fixed seed makes the sample reproducible; the index pages can change.
 // `--set recent` draws from 2024 and 2025 proceedings instead of 2018-2023.
 import { writeFile } from "node:fs/promises";
-import { bibtexRecord } from "../../local-citations.js";
+import { bibtexRecord } from "../../src/local-citations.js";
 
 const args = process.argv.slice(2);
 const output = args[args.indexOf("--output") + 1];

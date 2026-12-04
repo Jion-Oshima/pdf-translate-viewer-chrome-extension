@@ -4,15 +4,15 @@ import {
   buildProtectedTask,
   protectedPrompt,
   createProtectedGeminiTranslator,
-} from "../protected-translator.js";
-import { MissingTranslationsError } from "../gemini.js";
-import { createDocumentTranslator } from "../document-translator.js";
-import { taskIssue } from "../keyed-translations.js";
+} from "../src/protected-translator.js";
+import { MissingTranslationsError } from "../src/gemini.js";
+import { createDocumentTranslator } from "../src/document-translator.js";
+import { taskIssue } from "../src/keyed-translations.js";
 import {
   protectedRuns,
   mathImage,
   ensureMathImages,
-} from "../protected-spans.js";
+} from "../src/protected-spans.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 
 const text = "A vector sx uses a model [4,5] and prior work [18].";
