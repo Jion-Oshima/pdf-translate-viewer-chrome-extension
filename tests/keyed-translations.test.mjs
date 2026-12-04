@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import {
   createKeyedGeminiTranslator,
   MissingTranslationsError,
-} from "../gemini.js";
-import { createDocumentTranslator } from "../document-translator.js";
+} from "../src/translation/gemini.js";
+import { createDocumentTranslator } from "../src/translation/document-translator.js";
 import {
   buildKeyedTask,
   keyedMembers,
   blockIssue,
   taskIssue,
-} from "../keyed-translations.js";
+} from "../src/translation/keyed-translations.js";
 import { keyedCase } from "../scripts/evaluation/keyed-format.mjs";
 import { streamFixture, until } from "./helpers/stream.mjs";
 

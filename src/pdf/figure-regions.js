@@ -1,5 +1,12 @@
 // Use PDF drawing geometry plus nearby captions. No OCR or model calls.
-import { OPS, Util } from "./lib/pdf.min.mjs";
+import { OPS, Util } from "../lib/pdf.min.mjs";
+
+const IMAGE_OPS = new Set([
+  OPS.paintImageXObject,
+  OPS.paintInlineImageXObject,
+  OPS.paintImageMaskXObject,
+  OPS.paintSolidColorImageMask,
+]);
 
 const overlap = (a, b) =>
   Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0));
@@ -46,15 +53,7 @@ export function drawingGeometry(operators, viewport) {
       if (args[1]) addGraphic(box(args[1]));
     } else if (op === OPS.paintFormXObjectEnd)
       matrix = stack.pop() || [1, 0, 0, 1, 0, 0];
-    else if (
-      [
-        OPS.paintImageXObject,
-        OPS.paintInlineImageXObject,
-        OPS.paintImageMaskXObject,
-        OPS.paintSolidColorImageMask,
-      ].includes(op)
-    )
-      addGraphic(box([0, 0, 1, 1]));
+    else if (IMAGE_OPS.has(op)) addGraphic(box([0, 0, 1, 1]));
     else if (op === OPS.constructPath && args[2]) paths.push(box(args[2]));
     else if (paint.has(op)) {
       for (const b of paths)

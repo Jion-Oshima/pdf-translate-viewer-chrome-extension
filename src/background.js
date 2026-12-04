@@ -62,6 +62,14 @@ async function applyRedirectRules(auto) {
   // 規則はディスクに保存する（Chromeを再起動しても消えない）。保存に失敗する環境では、
   // ブラウザを閉じると消える「セッションの規則」で代わりにする。自分が使うIDは毎回消してから入れ直す
   const ids = PDF_URL_PATTERNS.map((_, i) => i + 1);
+  // Service Workerは起きるたびにここを通る。規則がすでに望みどおりなら、書き直さない
+  if (await rulesInPlace(ids, rules)) {
+    if (mimeHandler)
+      await mimeHandler.setMimeHandlerOptions("application/pdf", {
+        enabled: auto,
+      });
+    return;
+  }
   await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: ids });
   try {
     await chrome.declarativeNetRequest.updateDynamicRules({
@@ -83,6 +91,26 @@ async function applyRedirectRules(auto) {
     await mimeHandler.setMimeHandlerOptions("application/pdf", {
       enabled: auto,
     });
+}
+// 保存済みの規則が rules と同じで、セッションの規則が残っていなければ true
+async function rulesInPlace(ids, rules) {
+  const key = (r) =>
+    JSON.stringify([
+      r.id,
+      r.priority,
+      r.action?.redirect?.regexSubstitution,
+      r.condition?.regexFilter,
+      r.condition?.resourceTypes,
+    ]);
+  const dnr = chrome.declarativeNetRequest;
+  const [dynamic, session] = await Promise.all([
+    dnr.getDynamicRules({ ruleIds: ids }),
+    dnr.getSessionRules({ ruleIds: ids }),
+  ]);
+  return (
+    session.length === 0 &&
+    dynamic.map(key).sort().join() === rules.map(key).sort().join()
+  );
 }
 const setUp = () =>
   applyAutoOpen().catch((e) =>

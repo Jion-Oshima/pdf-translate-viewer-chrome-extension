@@ -2,12 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFile } from "node:fs/promises";
-import { resolvePdfSource, viewerDestinationUrl } from "../pdf-source.js";
+import {
+  resolvePdfSource,
+  viewerDestinationUrl,
+} from "../src/viewer/pdf-source.js";
 
 const background = (
-  await readFile(new URL("../background.js", import.meta.url), "utf8")
+  await readFile(new URL("../src/background.js", import.meta.url), "utf8")
 ).replace(/^setUp\(\);$/m, "");
-const popup = await readFile(new URL("../popup.js", import.meta.url), "utf8");
+const popup = await readFile(
+  new URL("../src/popup/popup.js", import.meta.url),
+  "utf8"
+);
 const VIEWER = "chrome-extension://test/viewer.html";
 
 function fixture(mime = true, timers = { setTimeout, clearTimeout }) {
@@ -15,7 +21,16 @@ function fixture(mime = true, timers = { setTimeout, clearTimeout }) {
     errors = [],
     local = { autoOpen: true },
     session = {},
-    events = {};
+    events = {},
+    // Rules left by an older version, which redirected with network rules
+    rules = {
+      dynamic: new Map([1, 2, 3].map((id) => [id, { id }])),
+      session: new Map(),
+    };
+  const update = (map, { removeRuleIds = [], addRules = [] }) => {
+    for (const id of removeRuleIds) map.delete(id);
+    for (const rule of addRules) map.set(rule.id, rule);
+  };
   const listen = (name) => {
     const listeners = new Set();
     events[name] = (...args) =>
@@ -48,10 +63,18 @@ function fixture(mime = true, timers = { setTimeout, clearTimeout }) {
       onChanged: listen("settings"),
     },
     declarativeNetRequest: {
-      updateSessionRules: async (options) =>
-        calls.push(["sessionRules", options]),
-      updateDynamicRules: async (options) =>
-        calls.push(["dynamicRules", options]),
+      updateSessionRules: async (options) => {
+        calls.push(["sessionRules", options]);
+        update(rules.session, options);
+      },
+      updateDynamicRules: async (options) => {
+        calls.push(["dynamicRules", options]);
+        update(rules.dynamic, options);
+      },
+      getSessionRules: async ({ ruleIds }) =>
+        [...rules.session.values()].filter((r) => ruleIds.includes(r.id)),
+      getDynamicRules: async ({ ruleIds }) =>
+        [...rules.dynamic.values()].filter((r) => ruleIds.includes(r.id)),
     },
     action: {
       setBadgeText: async (options) => calls.push(["badge", options]),
@@ -607,4 +630,28 @@ test("legacy native switch bypasses the fragment-free request only in the select
   assert.equal(f.calls.at(-1)[2].url, base + "#gsr=0");
   await f.events.committed({ tabId: 42, frameId: 0, url: base + "#gsr=0" });
   assert.deepEqual(f.calls.at(-1), ["sessionRules", { removeRuleIds: [1000] }]);
+});
+
+test("a service-worker wake leaves redirect rules alone when they are already in place", async () => {
+  for (const mime of [true, false]) {
+    const f = fixture(mime);
+    await f.api.applyAutoOpen();
+    const written = () =>
+      f.calls.filter(([kind]) => kind.endsWith("Rules")).length;
+    const first = written();
+    assert.ok(first > 0, `mime=${mime}`);
+    await f.api.applyAutoOpen();
+    assert.equal(written(), first, `mime=${mime}`);
+    f.local.autoOpen = false;
+    await f.api.applyAutoOpen();
+    // With the MIME handler there are no redirect rules either way; only the
+    // handler is switched off. Without it, the redirect rules are removed.
+    if (mime) {
+      assert.equal(written(), first);
+      assert.deepEqual(
+        f.calls.filter(([kind]) => kind === "mimeOptions").at(-1),
+        ["mimeOptions", "application/pdf", { enabled: false }]
+      );
+    } else assert.ok(written() > first);
+  }
 });

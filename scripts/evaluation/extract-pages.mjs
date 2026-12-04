@@ -1,13 +1,13 @@
 // Read-only extraction using the same layout implementation as the viewer.
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import * as pdfjsLib from "../../lib/pdf.min.mjs";
-import { extractBlocks } from "../../pdf-layout.js";
-import { excludeReferences } from "../../translation-scope.js";
+import * as pdfjsLib from "../../src/lib/pdf.min.mjs";
+import { extractBlocks } from "../../src/pdf/pdf-layout.js";
+import { excludeReferences } from "../../src/pdf/translation-scope.js";
 
 export async function extractPages(path) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-    "../../lib/pdf.worker.min.mjs",
+    "../../src/lib/pdf.worker.min.mjs",
     import.meta.url
   ).href;
   const pdf = await pdfjsLib.getDocument({

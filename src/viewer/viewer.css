@@ -335,11 +335,6 @@ button:disabled {
   cursor: not-allowed;
   opacity: 0.35;
 }
-.viewer-menu {
-  left: 0;
-  right: auto;
-  width: 250px;
-}
 .page-msg details {
   text-align: left;
   max-height: 50vh;

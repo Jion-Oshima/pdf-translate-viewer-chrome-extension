@@ -394,7 +394,7 @@ function splitAuthors(value) {
   return names.map((n) => n.trim()).filter(Boolean);
 }
 
-export function parseName(raw) {
+function parseName(raw) {
   const name = raw.trim();
   if (/^\{[^{}]*\}$/.test(name)) return { literal: latexText(name) };
   const text = latexText(name);
@@ -414,7 +414,7 @@ const PARTICLES = new Set(
   )
 );
 // "Ludwig van Beethoven" -> family "van Beethoven", given "Ludwig"
-export function splitPlainName(text) {
+function splitPlainName(text) {
   const parts = String(text || "")
     .trim()
     .split(/\s+/)

@@ -7,7 +7,7 @@ import {
   matchingPublication,
   createCitationService,
   formatBibtex,
-} from "../citations.js";
+} from "../src/citations/citations.js";
 
 const doi = "10.1234/paper";
 const title = "Self-supervised learning from images";
@@ -275,8 +275,9 @@ test("BibTeX export returns the same multiline text for the UI, clipboard and do
 });
 
 test("the BibTeX source link opens what the BibTeX was made from", async () => {
-  const { registeredBibtexUrl } = await import("../citations.js");
-  const { openAlexRecord } = await import("../local-citations.js");
+  const { registeredBibtexUrl } = await import("../src/citations/citations.js");
+  const { openAlexRecord } =
+    await import("../src/citations/local-citations.js");
   assert.equal(
     registeredBibtexUrl("10.1371/journal.pcbi.1005604", { source: "Crossref" }),
     "https://api.crossref.org/works/10.1371/journal.pcbi.1005604/transform/application/x-bibtex"

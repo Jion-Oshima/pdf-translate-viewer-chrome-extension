@@ -1,6 +1,9 @@
 // Experimental plain-string output: copy opaque atoms in fluent whole-block
 // translations. No ranks, line protocol, or model-generated numeric atom order.
-import { createGeminiTranslator, MissingTranslationsError } from "./gemini.js";
+import {
+  createGeminiTranslator,
+  MissingTranslationsError,
+} from "../../../src/translation/gemini.js";
 import { buildNodeTask, originalAtomPrompt } from "./node-translations.js";
 import { withOriginalFallback } from "./protected-translator.js";
 import { jsonMembers } from "./json-members.js";

@@ -1,6 +1,9 @@
 // Same local original-node decoder, with a shallow all-string API schema.
 // The schema requires each field; ranks are strict ASCII prefixes validated locally.
-import { createGeminiTranslator, MissingTranslationsError } from "./gemini.js";
+import {
+  createGeminiTranslator,
+  MissingTranslationsError,
+} from "../../../src/translation/gemini.js";
 import { buildNodeTask, originalAtomPrompt } from "./node-translations.js";
 import { withOriginalFallback } from "./protected-translator.js";
 import { jsonMembers } from "./json-members.js";

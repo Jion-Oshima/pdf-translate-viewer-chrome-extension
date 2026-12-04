@@ -4,7 +4,12 @@
 
 ## 全体
 
-- ビルドはない。拡張機能は素のESモジュールで、`manifest.json`のあるフォルダーをそのまま読み込む。
+- ビルドはない。拡張機能は素のESモジュールで、`src/`（`manifest.json`のあるフォルダー）をそのまま読み込む。
+  拡張機能が読み込むファイルは`src/`に置き、ルートには開発用のもの（テスト、スクリプト、設定、記録）だけを置く。
+- `src/`の直下には入口（`manifest.json`、`background.js`、`viewer.html`、`popup.html`）だけを置き、モジュールは機能ごとのフォルダー
+  （`viewer/`、`translation/`、`citations/`、`pdf/`、`popup/`、`content/`）に入れる。
+  `viewer.html`は直下から動かさない（URLが変わると、開いたままのタブや履歴のリンクが壊れる）。
+  `fetch("fonts/…")`のようにページのURLを基準にするパスは、モジュールの場所ではなく`src/`の直下から数える。
 - コミットの前に`npm run check`（lint・整形・テスト）を通す。GitHub ActionsもPRとmainへのpushで同じものを回す。
 - 外部に送ってよいのは、論文の識別子・題名・論文のページのURLだけ。PDF本文、Gemini APIキーは送らない。CookieはOpenReview自身への問い合わせにだけ付ける。
 
@@ -12,17 +17,17 @@
 
 GitHubのReleaseに付ける配布用のzipは、次の手順で作る。
 
-1. `manifest.json`、`package.json`、`package-lock.json`の版を上げる（揃っているかは`tests/version.test.mjs`が確かめる）。PRを作り、CIが通ったらマージする。
+1. `src/manifest.json`、`package.json`、`package-lock.json`の版を上げる（揃っているかは`tests/version.test.mjs`が確かめる）。PRを作り、CIが通ったらマージする。
 2. mainで`node scripts/build-release.mjs`を流す。`dist/release/`に`pdf-translate-viewer-vX.Y.Z.zip`と`SHA256SUMS.txt`ができる。
    - zipの中は`pdf-translate-viewer/`フォルダ1つで、拡張機能が読み込むファイルと`README.txt`だけが入る。
-   - 入れるファイルは、一番上の`.js`・`.html`・`.css`、`manifest.json`、`icons/`・`lib/`・`fonts/`・`LICENSES/`。拡張機能が参照するファイルがすべて入っているかは`tests/release.test.mjs`が確かめる。
+   - 入れるファイルは、`src/`の中身すべてと`LICENSES/`。拡張機能が参照するファイルがすべて入っているかは`tests/release.test.mjs`が確かめる。
    - `README.txt`は`scripts/release/README.txt`から作る。インストール・更新の手順を変えたら、ここも直す。
 3. `gh release create vX.Y.Z --repo MurakawaTakuya/pdf-translate-viewer-chrome-extension`で、zipと`SHA256SUMS.txt`を付けて出す。リリースノートは日本語で、前の版からの変更、検証、インストール・更新の手順を書く。
 4. Releaseからzipを落とし直し、`shasum -a 256 -c SHA256SUMS.txt`で一致を確かめる。
 
 ## 引用（BibTeX）のコードを変えたとき
 
-対象: `citations.js`、`local-citations.js`、`citation-ui.js`、PDFの題名や識別子の読み取り。
+対象: `src/citations/`の`citations.js`、`local-citations.js`、`citation-ui.js`、PDFの題名や識別子の読み取り。
 
 CIのテストは保存した応答で動くので、会議のサイトや書誌サービスに実際に問い合わせたときの正しさは確かめられない。次の順で確かめ、結果をユーザーに報告する。
 

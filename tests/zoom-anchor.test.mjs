@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { horizontalZoomShift, verticalZoomShift } from "../zoom-anchor.js";
+import {
+  horizontalZoomShift,
+  verticalZoomShift,
+} from "../src/viewer/zoom-anchor.js";
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 const base = { left: 200, width: 600, pointer: 750, start: 0, end: 1000 };
 const position = (g, s) =>

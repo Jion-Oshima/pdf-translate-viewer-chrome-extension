@@ -4,7 +4,7 @@ import {
   resolvePdfSource,
   viewerFileUrl,
   viewerDestinationUrl,
-} from "../pdf-source.js";
+} from "../src/viewer/pdf-source.js";
 
 const originalUrl = "https://arxiv.org/pdf/2301.08243";
 function fixture(extra = {}) {

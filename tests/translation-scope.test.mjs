@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   excludeReferences,
   loadTranslationBlocks,
-} from "../translation-scope.js";
+} from "../src/pdf/translation-scope.js";
 const block = (text, kind = "paragraph") => ({ text, kind, translate: true });
 
 test("references span pages, while subsequent appendix headings resume translation", () => {

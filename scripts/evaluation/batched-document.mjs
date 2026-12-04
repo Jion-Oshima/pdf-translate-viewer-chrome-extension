@@ -9,9 +9,12 @@ import {
   createKeyedGeminiTranslator,
   MissingTranslationsError,
   DEFAULT_MODEL,
-} from "../../gemini.js";
-import { readTranslationStream } from "../../translation-stream.js";
-import { readApiError, redactApiError } from "../../api-error.js";
+} from "../../src/translation/gemini.js";
+import { readTranslationStream } from "../../src/translation/translation-stream.js";
+import {
+  readApiError,
+  redactApiError,
+} from "../../src/translation/api-error.js";
 const exec = promisify(execFile),
   sha = (x) => createHash("sha256").update(x).digest("hex");
 const options = {
@@ -21,16 +24,16 @@ const options = {
   targetLanguage: "ja",
 };
 const files = [
-  "gemini.js",
-  "translation-batches.js",
-  "keyed-translations.js",
-  "api-error.js",
-  "translation-stream.js",
-  "document-translator.js",
-  "viewer.js",
-  "pdf-layout.js",
-  "translation-scope.js",
-  "figure-regions.js",
+  "src/translation/gemini.js",
+  "src/translation/translation-batches.js",
+  "src/translation/keyed-translations.js",
+  "src/translation/api-error.js",
+  "src/translation/translation-stream.js",
+  "src/translation/document-translator.js",
+  "src/viewer/viewer.js",
+  "src/pdf/pdf-layout.js",
+  "src/pdf/translation-scope.js",
+  "src/pdf/figure-regions.js",
   "scripts/evaluation/batched-document.mjs",
 ];
 async function implementationHash() {

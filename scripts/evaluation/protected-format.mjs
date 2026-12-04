@@ -4,8 +4,11 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { createProtectedGeminiTranslator } from "../../protected-translator.js";
-import { MissingTranslationsError, DEFAULT_MODEL } from "../../gemini.js";
+import { createProtectedGeminiTranslator } from "./formats/protected-translator.js";
+import {
+  MissingTranslationsError,
+  DEFAULT_MODEL,
+} from "../../src/translation/gemini.js";
 import { generate } from "./compare-formats.mjs";
 const exec = promisify(execFile);
 const sha = (value) => createHash("sha256").update(value).digest("hex");
@@ -16,18 +19,18 @@ const options = {
   apiKey: "offline-placeholder",
 };
 const implementationFiles = [
-  "protected-translator.js",
-  "protected-spans.js",
-  "pdf-layout.js",
-  "gemini.js",
-  "keyed-translations.js",
-  "document-translator.js",
-  "translation-stream.js",
-  "api-error.js",
-  "viewer.js",
-  "viewer.css",
-  "export.js",
-  "math.js",
+  "scripts/evaluation/formats/protected-translator.js",
+  "src/pdf/protected-spans.js",
+  "src/pdf/pdf-layout.js",
+  "src/translation/gemini.js",
+  "src/translation/keyed-translations.js",
+  "src/translation/document-translator.js",
+  "src/translation/translation-stream.js",
+  "src/translation/api-error.js",
+  "src/viewer/viewer.js",
+  "src/viewer/viewer.css",
+  "src/pdf/export.js",
+  "src/pdf/math.js",
   "scripts/evaluation/protected-format.mjs",
   "scripts/evaluation/compare-formats.mjs",
 ];

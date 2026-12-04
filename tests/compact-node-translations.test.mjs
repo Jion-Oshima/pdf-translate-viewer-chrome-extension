@@ -4,8 +4,8 @@ import {
   buildCompactNodeTask,
   createCompactNodeGeminiTranslator,
   compactNodePrompt,
-} from "../compact-node-translations.js";
-import { MissingTranslationsError } from "../gemini.js";
+} from "../scripts/evaluation/formats/compact-node-translations.js";
+import { MissingTranslationsError } from "../src/translation/gemini.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 const pages = () => [
   {

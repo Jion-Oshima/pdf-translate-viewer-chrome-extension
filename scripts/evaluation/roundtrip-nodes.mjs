@@ -2,7 +2,7 @@
 // ranked nodes. Never rescue withheld results or call a model.
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { buildNodeTask } from "../../node-translations.js";
+import { buildNodeTask } from "./formats/node-translations.js";
 export async function roundtripNodes(pages, translated) {
   const ids = Object.entries(translated)
     .filter(([, text]) => typeof text === "string")

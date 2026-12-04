@@ -1,5 +1,8 @@
 // 開いたときの自動翻訳とGemini APIの設定
-import { createGeminiTranslator, DEFAULT_MODEL } from "./gemini.js";
+import {
+  createGeminiTranslator,
+  DEFAULT_MODEL,
+} from "../translation/gemini.js";
 import { dismissOnOutsideClick } from "./dialog.js";
 import { showVersion } from "./app-version.js";
 

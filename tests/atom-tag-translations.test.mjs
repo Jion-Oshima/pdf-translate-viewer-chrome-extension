@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   buildAtomTagTask,
   createAtomTagGeminiTranslator,
-} from "../atom-tag-translations.js";
-import { MissingTranslationsError } from "../gemini.js";
+} from "../scripts/evaluation/formats/atom-tag-translations.js";
+import { MissingTranslationsError } from "../src/translation/gemini.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 const options = {
   apiKey: "fixture",

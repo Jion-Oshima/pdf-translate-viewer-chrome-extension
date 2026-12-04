@@ -1,21 +1,21 @@
-import * as pdfjsLib from "./lib/pdf.min.mjs";
+import * as pdfjsLib from "../lib/pdf.min.mjs";
 import { loadSettings, openSettings } from "./settings.js";
-import { createKeyedGeminiTranslator as createGeminiTranslator } from "./gemini.js";
-import { createDocumentTranslator } from "./document-translator.js";
-import { extractBlocks } from "./pdf-layout.js";
-import { loadTranslationBlocks } from "./translation-scope.js";
+import { createKeyedGeminiTranslator as createGeminiTranslator } from "../translation/gemini.js";
+import { createDocumentTranslator } from "../translation/document-translator.js";
+import { extractBlocks } from "../pdf/pdf-layout.js";
+import { loadTranslationBlocks } from "../pdf/translation-scope.js";
 import { createPdfLoadProgress } from "./pdf-load-progress.js";
 import { horizontalZoomShift, verticalZoomShift } from "./zoom-anchor.js";
-import { toRuns } from "./math.js";
+import { toRuns } from "../pdf/math.js";
 import { disableNativeZoom } from "./native-zoom.js";
-import { createCitationDialog } from "./citation-ui.js";
+import { createCitationDialog } from "../citations/citation-ui.js";
 import { createSourceTextLayer } from "./source-text.js";
 import { resolvePdfSource, viewerDestinationUrl } from "./pdf-source.js";
-import { protectedRuns, mathImage } from "./protected-spans.js";
+import { protectedRuns, mathImage } from "../pdf/protected-spans.js";
 import { createPaperTitle } from "./paper-title.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  "./lib/pdf.worker.min.mjs",
+  "../lib/pdf.worker.min.mjs",
   import.meta.url
 ).href;
 
@@ -161,7 +161,8 @@ let wheelZoom = 0,
   zoomSettleTimer = null,
   zoomGesture = null;
 
-function applyZoom(anchor = null) {
+// deferRender: ウィンドウのリサイズ中など、続けて呼ばれるときは描き直しを後回しにする
+function applyZoom(anchor = null, { deferRender = false } = {}) {
   if (zoomGesture) {
     const gesture = zoomGesture;
     if (gesture.horizontal)
@@ -208,7 +209,7 @@ function applyZoom(anchor = null) {
       scrollY + rect.top + rect.height * anchor.y - anchor.clientY
     );
   } else scrollTo(0, ratio * document.documentElement.scrollHeight);
-  rerenderVisible();
+  rerenderVisible({ defer: deferRender });
   schedulePageNavigation();
 }
 
@@ -278,7 +279,8 @@ function fitToViewport(mode, row = currentFitRow(), align = true) {
   state.fitMode = mode;
   state.zoom = zoom;
   if (!align && !changed) return; // ResizeObserverで同じ倍率を繰り返し適用しない
-  applyZoom();
+  // align=false はリサイズから呼ばれる。ドラッグ中は毎回描き直さず、止まってから描く
+  applyZoom(null, { deferRender: !align });
   if (align) {
     const box = viewSel.value === "ja" ? row.right : row.left;
     scrollTo(
@@ -562,7 +564,14 @@ updatePageNavigation();
   );
 })();
 
-function rerenderVisible() {
+const RESIZE_SETTLE_MS = 150;
+let rerenderTimer = null;
+function rerenderVisible({ defer = false } = {}) {
+  clearTimeout(rerenderTimer);
+  if (defer) {
+    rerenderTimer = setTimeout(rerenderVisible, RESIZE_SETTLE_MS);
+    return;
+  }
   for (const r of state.rows) if (r.visible) renderPage(r);
 }
 
@@ -677,8 +686,13 @@ async function buildRows() {
     { rootMargin: "700px 0px" }
   );
 
-  for (let i = 1; i <= state.pdf.numPages; i++) {
-    const page = await state.pdf.getPage(i);
+  // 1ページずつ待つと、ワーカーとの往復がページ数だけ直列に積み重なる。まとめて頼み、順に受け取る
+  const pages = Array.from({ length: state.pdf.numPages }, (_, i) =>
+    state.pdf.getPage(i + 1)
+  );
+  for (const p of pages) p.catch(() => {}); // 失敗は下の await で受け取る
+  for (let i = 1; i <= pages.length; i++) {
+    const page = await pages[i - 1];
     const base = page.getViewport({ scale: 1 });
     const vp = page.getViewport({ scale: colWidth / base.width });
 
@@ -2005,7 +2019,7 @@ async function download(mode) {
       mode === "orig"
         ? original
         : await (
-            await import("./export.js")
+            await import("../pdf/export.js")
           ).exportPdf(mode, original, state.rows, setStatus);
     const base = state.name.replace(/\.pdf$/i, "");
     const suffix = { orig: "", ja: "_ja", both: "_対訳" }[mode];

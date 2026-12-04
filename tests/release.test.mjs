@@ -5,13 +5,16 @@ import test from "node:test";
 
 import { releaseFiles } from "../scripts/build-release.mjs";
 
-const files = releaseFiles();
+// Paths inside the zip; each is read from src/ (or LICENSES/) in the repository.
+const entries = releaseFiles();
+const files = entries.map(([file]) => file);
 const listed = new Set(files);
+const source = new Map(entries);
 
 // Local paths a runtime file refers to: imports, <script>/<link>/<img>,
 // files fetched by path, and the paths in the manifest.
 function references(file) {
-  const text = readFileSync(file, "utf8");
+  const text = readFileSync(source.get(file), "utf8");
   const found = [];
   if (file === "manifest.json") {
     for (const [, path] of text.matchAll(/"([\w./-]+\.(?:js|html|png))"/g)) {
@@ -26,14 +29,20 @@ function references(file) {
         /\bimport\s+"(\.{1,2}\/[^"]+)"/g,
         /\bimport\(\s*"(\.{1,2}\/[^"]+)"\s*\)/g,
         /new URL\(\s*"(\.{1,2}\/[^"]+)"/g,
-        /"((?:fonts|lib|icons)\/[^"]+)"/g,
-        /getURL\("([^"]+)"\)/g,
       ];
   for (const pattern of patterns) {
     for (const [, path] of text.matchAll(pattern)) {
       found.push(posix.normalize(posix.join(posix.dirname(file), path)));
     }
   }
+  // Paths that the page resolves against its own URL (viewer.html and
+  // popup.html sit at the top), such as fetch("fonts/...") and getURL().
+  if (!file.endsWith(".html"))
+    for (const pattern of [
+      /"((?:fonts|lib|icons)\/[^"]+)"/g,
+      /getURL\("([^"]+)"\)/g,
+    ])
+      for (const [, path] of text.matchAll(pattern)) found.push(path);
   return found;
 }
 
@@ -59,7 +68,7 @@ test("the release zip leaves out development files", () => {
     )
   );
   assert.deepEqual(development, []);
-  for (const file of files) assert.ok(existsSync(file), file);
+  for (const [file, path] of entries) assert.ok(existsSync(path), file);
 });
 
 test("the README in the zip takes the version from the manifest", () => {
