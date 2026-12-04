@@ -15,7 +15,20 @@ const DEFAULTS = {
 // 拡張機能の保存領域（この拡張だけが読める）に保存する。拡張の外で開いたとき（開発用）は localStorage
 const area = self.chrome?.storage?.local;
 
+// 廃止されたモデル → 代わりのモデル。Gemini 4 Argonは2026年12月15日に廃止され、
+// それ以降はGemini 4 Carbonへ（Carbonの料金で）回されるため、勧められているNeonにする
+const RETIRED_MODELS = { "gemini-4-argon": "gemini-4-neon" };
+
 export async function loadSettings() {
+  const settings = await readSettings();
+  const replacement = RETIRED_MODELS[settings.geminiModel];
+  if (!replacement) return settings;
+  const next = { ...settings, geminiModel: replacement };
+  await saveSettings(next).catch(() => {});
+  return next;
+}
+
+async function readSettings() {
   if (area) return { ...DEFAULTS, ...(await area.get(DEFAULTS)) };
   try {
     return {
@@ -35,7 +48,8 @@ async function saveSettings(s) {
 const $ = (s) => document.querySelector(s);
 
 // 設定ダイアログを開く。保存されたら新しい設定、キャンセルなら null を返す
-export function openSettings(current) {
+// savedTranslations: 保存した翻訳の { count(), clear() }（使えない環境では null）
+export function openSettings(current, { savedTranslations = null } = {}) {
   const dlg = $("#settings");
   dismissOnOutsideClick(dlg);
   const form = dlg.querySelector("form");
@@ -79,6 +93,7 @@ export function openSettings(current) {
     previousPreset = modelPreset.value;
   };
   testOut.textContent = "";
+  showSavedTranslations(savedTranslations);
 
   $("#toggleKey").onclick = () => {
     keyInput.type = keyInput.type === "password" ? "text" : "password";
@@ -157,4 +172,34 @@ export function openSettings(current) {
       resolve(next);
     };
   });
+}
+
+function showSavedTranslations(saved) {
+  const button = $("#clearSavedTranslations"),
+    info = $("#savedTranslationsInfo");
+  if (!button || !info) return;
+  button.disabled = !saved;
+  info.textContent = saved ? "" : "この環境では保存できません";
+  if (!saved) return;
+  const refresh = () =>
+    saved.count().then(
+      (n) => {
+        info.textContent = `${n}文書`;
+        button.disabled = n === 0;
+      },
+      () => {
+        info.textContent = "読み込めませんでした";
+      }
+    );
+  refresh();
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      await saved.clear();
+      info.textContent = "削除しました";
+    } catch {
+      info.textContent = "削除できませんでした";
+      button.disabled = false;
+    }
+  };
 }

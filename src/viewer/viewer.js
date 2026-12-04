@@ -2,6 +2,10 @@ import * as pdfjsLib from "../lib/pdf.min.mjs";
 import { loadSettings, openSettings } from "./settings.js";
 import { createKeyedGeminiTranslator as createGeminiTranslator } from "../translation/gemini.js";
 import { createDocumentTranslator } from "../translation/document-translator.js";
+import {
+  createTranslationStore,
+  documentKey,
+} from "../translation/translation-store.js";
 import { extractBlocks } from "../pdf/pdf-layout.js";
 import { loadTranslationBlocks } from "../pdf/translation-scope.js";
 import { createPdfLoadProgress } from "./pdf-load-progress.js";
@@ -11,7 +15,6 @@ import { disableNativeZoom } from "./native-zoom.js";
 import { createCitationDialog } from "../citations/citation-ui.js";
 import { createSourceTextLayer } from "./source-text.js";
 import { resolvePdfSource, viewerDestinationUrl } from "./pdf-source.js";
-import { protectedRuns, mathImage } from "../pdf/protected-spans.js";
 import { createPaperTitle } from "./paper-title.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -614,6 +617,7 @@ async function load() {
     const task = pdfjsLib.getDocument(parameters);
     task.onProgress = (progress) => pdfLoadProgress.update(progress);
     state.pdf = await task.promise;
+    savedTranslations = loadSavedTranslations();
     tabTitle.fromPdf(state.pdf);
     pdfLoadProgress.prepare();
     await buildRows();
@@ -654,7 +658,27 @@ async function autoTranslateOnOpen() {
     return;
   dstSel.value = "ja";
   if (srcSel.value === "ja") return; // 日本語の原文を日本語へ再翻訳しない。
+  // このPDFのGeminiの訳を、今の設定で最後まで保存してあれば、APIを呼ばずにそれを表示する
+  const saved = await savedTranslations;
+  const { geminiKey, geminiModel } = state.settings;
+  if (
+    geminiKey &&
+    saved?.settings.get(geminiCacheKey(geminiModel, srcSel.value, dstSel.value))
+      ?.complete
+  ) {
+    await start("gemini", { savedOnly: true });
+    return;
+  }
   await start("chrome");
+}
+
+function geminiCacheKey(model, sourceLanguage, targetLanguage) {
+  return JSON.stringify([model || "", sourceLanguage, targetLanguage]);
+}
+
+// ローカルAI（Translator API）の訳を保存する鍵。Geminiのモデル名とは重ならない
+function localCacheKey(sourceLanguage, targetLanguage) {
+  return JSON.stringify(["local-translator", sourceLanguage, targetLanguage]);
 }
 
 async function buildRows() {
@@ -826,8 +850,6 @@ function renderPage(r) {
         }
         fillBlock(blockElement(r, block), block, block.ja);
       }
-    for (const [block, el] of r.blockEls || [])
-      if (block.ja?.includes("<m_")) renderRuns(el, block.ja, block);
     r.sourceText ??= createSourceTextLayer(r, pdfjsLib.TextLayer, document);
     // Text extraction failure must not hide an otherwise readable PDF.
     try {
@@ -860,10 +882,18 @@ function releasePage(r) {
 // ---------- レイアウト解析（文字 → 行 → ブロック） ----------
 function getPageBlocks(r) {
   // 全文を先に読む場合も、フォント情報を読み込んでから段落を判定する。
-  return loadTranslationBlocks(r, state.rows, (row) =>
-    row.page
-      .getOperatorList()
-      .then((operators) => extractBlocks(row, operators))
+  return loadTranslationBlocks(
+    r,
+    state.rows,
+    (row) =>
+      row.page
+        .getOperatorList()
+        .then((operators) => extractBlocks(row, operators)),
+    // 前のページは、参考文献の見出しがありうるときだけレイアウトを解析する
+    (row) =>
+      row.page
+        .getTextContent()
+        .then((content) => content.items.map((item) => item.str ?? ""))
   );
 }
 
@@ -1073,7 +1103,7 @@ function fillBlock(el, b, text) {
   el.style.background = `rgb(${b.colors.bg})`;
   el.style.color = `rgb(${b.colors.fg})`;
   el.classList.toggle("off", !!b.hidden);
-  renderRuns(el, text, b);
+  renderRuns(el, text);
   fitText(el, b);
 }
 
@@ -1085,32 +1115,15 @@ function markFailed(el, b) {
 }
 
 // 訳文を描く。$…$ の数式は記号に直し、下付き・上付きは小さい文字にする
-function renderRuns(el, text, block) {
-  const nodes = [];
-  for (const part of protectedRuns(text, block?.mathSpans)) {
-    if (part.math) {
-      const span = part.math,
-        img = document.createElement("img");
-      img.className = "protected-math";
-      img.src = mathImage(el._row, span, document);
-      img.alt = span.text;
-      img.title = "原文の数式: " + span.text;
-      img.style.width = (span.x1 - span.x0) / span.h + "em";
-      img.style.height = (span.bottom - span.top) / span.h + "em";
-      img.style.verticalAlign = -(span.bottom - span.base) / span.h + "em";
-      nodes.push(img);
-      continue;
-    }
-    nodes.push(
-      ...toRuns(part.text).map((run) => {
-        if (!run.s) return document.createTextNode(run.t);
-        const e = document.createElement(run.s); // <sub> / <sup>
-        e.textContent = run.t;
-        return e;
-      })
-    );
-  }
-  el.replaceChildren(...nodes);
+function renderRuns(el, text) {
+  el.replaceChildren(
+    ...toRuns(text).map((run) => {
+      if (!run.s) return document.createTextNode(run.t);
+      const e = document.createElement(run.s); // <sub> / <sup>
+      e.textContent = run.t;
+      return e;
+    })
+  );
 }
 
 // ---------- 段落ごとの操作（訳し直す・原文を見る） ----------
@@ -1258,13 +1271,11 @@ async function translateBlockWithGemini(el, { context = "nearby" } = {}) {
     sourceLanguage === targetLanguage
   )
     return;
-  const cacheKey = JSON.stringify([
-    geminiModel || "",
-    sourceLanguage,
-    targetLanguage,
-  ]);
+  const cacheKey = geminiCacheKey(geminiModel, sourceLanguage, targetLanguage);
   const force =
     b.geminiTranslation?.key === cacheKey && b.ja === b.geminiTranslation.text;
+  const saved = await savedTranslations;
+  if (blockGeminiJob) return; // 待つ間に別の段落の翻訳が始まった
   const job = {
     controller: new AbortController(),
     version: state.translationVersion,
@@ -1290,7 +1301,7 @@ async function translateBlockWithGemini(el, { context = "nearby" } = {}) {
       getCached: (block) =>
         block.geminiTranslation?.key === cacheKey
           ? block.geminiTranslation.text
-          : undefined,
+          : savedText(saved, cacheKey, block),
       onProgress: (message) => {
         if (active()) setStatus("この段落のGemini翻訳: " + message);
       },
@@ -1325,6 +1336,7 @@ async function translateBlockWithGemini(el, { context = "nearby" } = {}) {
       (row.previousTranslations ??= new Map()).set(block, text);
       entries.push({ block, row, text });
     }
+    rememberTranslations(saved, cacheKey, entries);
     await displayCommittedTranslations(entries);
     if (active()) setStatus("この段落のGemini翻訳が完了しました");
   } catch (error) {
@@ -1421,17 +1433,30 @@ function chooseTranslation(engine) {
     const stopOnly = state.engine === engine;
     stopTranslation(stopOnly);
     if (stopOnly) return;
+    return start(engine);
   }
-  return start(engine);
+  // 訳が出ている状態で同じボタンをもう一度押したら、保存を使わずに訳し直す。
+  // Geminiは全文が完了しているときだけ（中断・不足のあとは残りだけを送る）
+  const again =
+    state.engine === engine &&
+    (engine === "gemini" ? !!state.translator?.completed : !!state.translator);
+  return start(engine, { fresh: again });
 }
 
 function completionMessage(translator) {
+  if (translator.savedOnly && !translator.repaired)
+    return "保存した翻訳を表示しました";
   return translator.originalCount
     ? `翻訳が完了しました（数式の読み取りが不確かな${translator.originalCount}ブロックは原文で保持）`
     : "全文の翻訳が完了しました";
 }
 
-async function start(engine = state.engine) {
+// savedOnly: Geminiでは保存した訳だけを表示し、訳のない段落は不足として残す（送信しない）
+// fresh: 保存（とタブ内の記憶）にある訳を使わずに全文を訳し直す。新しい訳で保存を上書きする
+async function start(
+  engine = state.engine,
+  { savedOnly = false, fresh = false } = {}
+) {
   if (state.exporting) {
     setStatus("PDFの保存が終わってから翻訳を切り替えてください");
     return;
@@ -1472,18 +1497,23 @@ async function start(engine = state.engine) {
       const onProgress = (message) => {
         if (version === state.translationVersion) setStatus(message);
       };
-      const cacheKey = JSON.stringify([
-        geminiModel || "",
+      const cacheKey = geminiCacheKey(
+        geminiModel,
         sourceLanguage,
-        targetLanguage,
-      ]);
+        targetLanguage
+      );
+      const saved = await savedTranslations;
+      if (version !== state.translationVersion) return;
       translator = createDocumentTranslator({
         rows: state.rows,
         getBlocks: getPageBlocks,
         getCached: (b) =>
-          b.geminiTranslation?.key === cacheKey
-            ? b.geminiTranslation.text
-            : undefined,
+          fresh
+            ? undefined
+            : b.geminiTranslation?.key === cacheKey
+              ? b.geminiTranslation.text
+              : savedText(saved, cacheKey, b),
+        savedOnly,
         onCommit: (entries) => {
           if (translator !== state.translator) return;
           for (const { block: b, row, text } of entries)
@@ -1492,6 +1522,7 @@ async function start(engine = state.engine) {
               b.ja = text;
               (row.previousTranslations ??= new Map()).set(b, text);
             }
+          rememberTranslations(saved, cacheKey, entries);
           displayCommittedTranslations(entries).catch(console.error);
         },
         onProgress,
@@ -1512,11 +1543,22 @@ async function start(engine = state.engine) {
           signal: controller.signal,
         }),
       });
+      // 全文がそろったら、次に開いたときAPIを呼ばずに表示できるよう記録する
+      translator.saveCompletion = () =>
+        rememberTranslations(saved, cacheKey, [], true);
+      translator.savedOnly = savedOnly;
     } else {
+      const saved = await savedTranslations;
+      if (version !== state.translationVersion) return;
       translator = await createChromeTranslator(
         sourceLanguage,
         targetLanguage,
-        controller.signal
+        controller.signal,
+        {
+          saved,
+          cacheKey: localCacheKey(sourceLanguage, targetLanguage),
+          reuse: !fresh,
+        }
       );
       if (!translator) return; // 理由はステータスに表示済み
     }
@@ -1582,12 +1624,17 @@ async function start(engine = state.engine) {
       translator
         .ready()
         .then(() => {
+          translator.saveCompletion?.();
           if (translator === state.translator)
             setStatus(completionMessage(translator));
         })
         .catch((e) => {
-          if (translator === state.translator)
-            setStatus("全文の翻訳に失敗しました: " + e.message);
+          if (translator !== state.translator) return;
+          setStatus(
+            translator.savedOnly && e.name === "MissingTranslationsError"
+              ? `保存した翻訳を表示しました。${e.message}（「不足…段落だけ再翻訳」で訳せます）`
+              : "全文の翻訳に失敗しました: " + e.message
+          );
         })
         .finally(finishDocument);
     }
@@ -1606,7 +1653,13 @@ async function start(engine = state.engine) {
 }
 
 // ブラウザ内蔵の Translator API（1段落ずつ順に訳す。Chrome・Edge）
-async function createChromeTranslator(sourceLanguage, targetLanguage, signal) {
+// saved, cacheKey: 保存したローカルAIの訳。ある段落は訳さずにそれを使い、新しい訳は保存する
+async function createChromeTranslator(
+  sourceLanguage,
+  targetLanguage,
+  signal,
+  { saved = null, cacheKey = "", reuse = true } = {}
+) {
   if (!("Translator" in self)) {
     setStatus(
       "このブラウザはローカルAI（Translator API）に未対応です。Chrome 138以降かEdge 148以降で使えます。Geminiは利用できます"
@@ -1649,8 +1702,13 @@ async function createChromeTranslator(sourceLanguage, targetLanguage, signal) {
       async translateBatch(texts, onEach) {
         for (let i = 0; i < texts.length; i++) {
           signal?.throwIfAborted();
-          const text = await tr.translate(texts[i], { signal });
-          signal?.throwIfAborted();
+          const block = { text: texts[i] };
+          let text = reuse ? savedText(saved, cacheKey, block) : undefined;
+          if (typeof text !== "string") {
+            text = await tr.translate(texts[i], { signal });
+            signal?.throwIfAborted();
+            rememberTranslations(saved, cacheKey, [{ block, text }]);
+          }
           if (onEach(i, text) === false) return;
         }
       },
@@ -1808,6 +1866,8 @@ async function repairMissingTranslations() {
   }
   try {
     await translator.repairMissing();
+    translator.repaired = true;
+    translator.saveCompletion?.();
     if (translator !== state.translator) return;
     for (const r of state.rows) {
       r.failed = false;
@@ -2071,9 +2131,88 @@ function saveFile(bytes, filename, type = "application/pdf") {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+// ---------- 保存した翻訳 ----------
+// Gemini translations are kept per PDF (SHA-256 of its bytes) and setting in
+// this extension's IndexedDB, and reused when the same PDF is opened again.
+const translationStore = self.indexedDB ? createTranslationStore() : null;
+// { doc, settings: Map(cacheKey -> { texts: Map(source -> text), complete }) }
+let savedTranslations = Promise.resolve(null);
+const pendingSaves = new Map();
+let saveTimer = null;
+
+function loadSavedTranslations() {
+  if (!translationStore || !state.pdf) return Promise.resolve(null);
+  return (async () => {
+    const doc = await documentKey(await state.pdf.getData());
+    return { doc, settings: await translationStore.load(doc) };
+  })().catch((error) => {
+    console.error("保存した翻訳を読み込めませんでした", error);
+    return null;
+  });
+}
+
+function savedText(saved, cacheKey, block) {
+  return saved?.settings.get(cacheKey)?.texts.get(block.text);
+}
+
+// entries: [{ block, text }]. Writes are gathered and flushed shortly after.
+function rememberTranslations(saved, cacheKey, entries, complete = false) {
+  if (!saved || !translationStore) return;
+  const record = saved.settings.get(cacheKey) ?? {
+    texts: new Map(),
+    complete: false,
+  };
+  saved.settings.set(cacheKey, record);
+  const id = saved.doc + "\n" + cacheKey;
+  const pending = pendingSaves.get(id) ?? {
+    doc: saved.doc,
+    cacheKey,
+    texts: new Map(),
+    complete: false,
+  };
+  pendingSaves.set(id, pending);
+  for (const { block, text } of entries)
+    if (block && typeof text === "string") {
+      record.texts.set(block.text, text);
+      pending.texts.set(block.text, text);
+    }
+  record.complete ||= complete;
+  pending.complete ||= complete;
+  // 訳が続けて届いても書き込みを先送りし続けないよう、最初の訳から1秒後に書く
+  if (complete) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSavedTranslations, 0);
+  } else saveTimer ??= setTimeout(flushSavedTranslations, 1000);
+}
+
+function flushSavedTranslations() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  for (const p of pendingSaves.values())
+    translationStore
+      .save(p.doc, p.cacheKey, [...p.texts], { complete: p.complete })
+      .catch((error) => console.error("翻訳を保存できませんでした", error));
+  pendingSaves.clear();
+}
+window.addEventListener("pagehide", () => {
+  if (pendingSaves.size) flushSavedTranslations();
+});
+
+const savedTranslationsForSettings = translationStore && {
+  count: () => translationStore.count(),
+  async clear() {
+    pendingSaves.clear();
+    await translationStore.clear();
+    const saved = await savedTranslations;
+    saved?.settings.clear();
+  },
+};
+
 // ---------- 設定 ----------
 async function showSettings() {
-  const next = await openSettings(state.settings);
+  const next = await openSettings(state.settings, {
+    savedTranslations: savedTranslationsForSettings,
+  });
   if (!next) return;
   cancelBlockGemini();
   state.settings = next;

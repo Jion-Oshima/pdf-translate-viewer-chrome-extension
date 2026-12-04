@@ -12,6 +12,9 @@ export function createDocumentTranslator({
   onPreview = () => {},
   onResetPreview = () => {},
   signal,
+  // Show only translations already cached (saved earlier). Blocks without one
+  // become missing, so that only an explicit repair sends a request.
+  savedOnly = false,
 }) {
   let documentPromise, translationPromise;
   let missingIds = [],
@@ -113,11 +116,15 @@ export function createDocumentTranslator({
     return (translationPromise ??= prepare()
       .then(async ({ pages, ids }) => {
         signal?.throwIfAborted();
+        const uncached = ids.filter((id) => !partial.has(id));
+        if (savedOnly && uncached.length)
+          throw new MissingTranslationsError(
+            `保存した訳がない段落が${uncached.length}あります`,
+            new Map(),
+            uncached
+          );
         onProgress(`全文をGeminiで翻訳中…（${ids.length}段落）`);
-        const result = await streamDocument(
-          pages,
-          ids.filter((id) => !partial.has(id))
-        );
+        const result = await streamDocument(pages, uncached);
         for (const [id, text] of result) partial.set(id, text);
         originalCount = [...partial.values()].filter((v) => v === null).length;
         return partial;
