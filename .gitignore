@@ -1,7 +1,7 @@
 # 配布用zipなどの生成物
 *.zip
 .claude/
-node_modules/
+node_modules
 coverage/
 
 # Safari build output
