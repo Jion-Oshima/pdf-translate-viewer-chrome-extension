@@ -175,7 +175,7 @@ APIキーを設定していれば、翻訳前やローカルAIの使用中も、
 
 同じ論文の1ページ目を、左から原文・ローカルAI・Geminiで並べました（画像を押すと大きく表示します）。
 
-**I-JEPA（CVPR 2023）**
+**The KL Divergence Is Never Negative, Except in PyTorch（arXiv 2026）**
 
 <table>
   <tr>
@@ -184,9 +184,9 @@ APIキーを設定していれば、翻訳前やローカルAIの使用中も、
     <th>Gemini</th>
   </tr>
   <tr>
-    <td><img src="docs/compare/ijepa-original.jpg" alt="I-JEPAの原文" width="280"></td>
-    <td><img src="docs/compare/ijepa-local.jpg" alt="I-JEPAのローカルAIの訳" width="280"></td>
-    <td><img src="docs/compare/ijepa-gemini.jpg" alt="I-JEPAのGeminiの訳" width="280"></td>
+    <td><img src="docs/compare/kl-original.jpg" alt="KLダイバージェンスの論文の原文" width="280"></td>
+    <td><img src="docs/compare/kl-local.jpg" alt="KLダイバージェンスの論文のローカルAIの訳" width="280"></td>
+    <td><img src="docs/compare/kl-gemini.jpg" alt="KLダイバージェンスの論文のGeminiの訳" width="280"></td>
   </tr>
 </table>
 
@@ -205,13 +205,28 @@ APIキーを設定していれば、翻訳前やローカルAIの使用中も、
   </tr>
 </table>
 
+**I-JEPA（CVPR 2023）**
+
+<table>
+  <tr>
+    <th>原文</th>
+    <th>ローカルAI</th>
+    <th>Gemini</th>
+  </tr>
+  <tr>
+    <td><img src="docs/compare/ijepa-original.jpg" alt="I-JEPAの原文" width="280"></td>
+    <td><img src="docs/compare/ijepa-local.jpg" alt="I-JEPAのローカルAIの訳" width="280"></td>
+    <td><img src="docs/compare/ijepa-gemini.jpg" alt="I-JEPAのGeminiの訳" width="280"></td>
+  </tr>
+</table>
+
 |  | ローカルAI | Gemini |
 |---|---|---|
 | 文体 | です・ます調。直訳に近い | である調。論文らしい訳 |
 | 言い回し | 「This paper」→「このペーパーでは」 | 「This paper」→「本論文では」 |
-| 専門用語 | 「Transformer」→「変圧器」、「attention」→「注意」、「Abstract」→「抽象」 | 「トランスフォーマー」「アテンション」と分野の言い方で訳す |
+| 専門用語 | 「Transformer」→「変圧器」、「attention」→「注意」、「KL divergence」→「KLの発散」、「Abstract」→「抽象」 | 「トランスフォーマー」「アテンション」「KL情報量」と分野の言い方で訳す |
 | 名前・略語 | 図の「CAE」→「ケー」、「MAE」→「前」、「I-JEPA」→「ジェパ」。著者名の一部がカタカナになる | 手法名・著者名は原文のまま |
-| 崩れ | 同じ句の繰り返し（「16 A100 GPUを使用して」が2回）、行末のハイフンが残る（「tar-get」） | ほぼなし |
+| 崩れ | 同じ句の繰り返し（「16 A100 GPUを使用して」が2回）、行末のハイフンが残る（「tar-get」）、数式が崩れる（「KL(P ‖ Q) = O(δ²)」→「Kl(p ∕∕ q) = o(Δ2)」、「10⁻⁸」→「10-8」） | ほぼなし。数式の記号が言葉になることがある（「‖」→「parallel」） |
 | 費用・送信 | 無料。文章は外に送らない | APIキーが必要。文章をGoogleに送る |
 
 ローカルAIの訳は、ブラウザ（ChromeとEdge）で変わります。
