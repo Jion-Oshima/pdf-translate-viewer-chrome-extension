@@ -1464,20 +1464,23 @@ function keptPages() {
   return state.rows.filter((r) => r.keptLanguage).length;
 }
 
-function keptPagesNote() {
+// counted: 全ページを読み終えているときだけ、ページ数を添える
+// （ローカルAIは先読みした範囲しか読まないので、数が途中で変わる）
+function keptPagesNote(counted) {
   const kept = keptPages();
-  return kept ? `（日本語の${kept}ページは原文のまま表示）` : "";
+  if (!kept) return "";
+  return `（日本語の${counted ? kept : ""}ページは原文のまま表示）`;
 }
 
 function completionMessage(translator) {
   if (keptPages() === state.rows.length)
     return "日本語のPDFなので、原文のまま表示しています";
   if (translator.savedOnly && !translator.repaired)
-    return "保存した翻訳を表示しました" + keptPagesNote();
+    return "保存した翻訳を表示しました" + keptPagesNote(true);
   return (
     (translator.originalCount
       ? `翻訳が完了しました（数式の読み取りが不確かな${translator.originalCount}ブロックは原文で保持）`
-      : "全文の翻訳が完了しました") + keptPagesNote()
+      : "全文の翻訳が完了しました") + keptPagesNote(true)
   );
 }
 
@@ -1816,7 +1819,7 @@ async function pump() {
     setStatus(
       state.translator.ready || keptPages() === state.rows.length
         ? completionMessage(state.translator)
-        : "先読み範囲の翻訳が完了しました" + keptPagesNote()
+        : "先読み範囲の翻訳が完了しました" + keptPagesNote(false)
     );
 }
 

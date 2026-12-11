@@ -428,7 +428,7 @@ test("Japanese pages are kept as they are while the other pages are translated",
     0
   );
   assert.equal(second.blocks[0].ja, "ローカル訳: Paragraph on page 2");
-  assert.match(api.status(), /日本語の1ページは原文のまま表示/);
+  assert.match(api.status(), /日本語のページは原文のまま表示/);
   // Translating from Japanese makes the same blocks targets again.
   api.element("#src").value = "ja";
   api.element("#dst").value = "en";
