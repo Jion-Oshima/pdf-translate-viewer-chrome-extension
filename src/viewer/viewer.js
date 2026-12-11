@@ -1617,6 +1617,8 @@ async function start(
       r.translated = false;
       r.queued = false;
       r.failed = false;
+      // 言語の組が変わったら、読み直していないページの古い判定を残さない
+      if (r.languagePair !== pair) r.keptLanguage = false;
       r.previewEls = new Map();
       r.previousTranslations = preserve
         ? new Map(

@@ -429,11 +429,16 @@ test("Japanese pages are kept as they are while the other pages are translated",
   );
   assert.equal(second.blocks[0].ja, "ローカル訳: Paragraph on page 2");
   assert.match(api.status(), /日本語のページは原文のまま表示/);
-  // Translating from Japanese makes the same blocks targets again.
+  // Translating from Japanese makes the same blocks targets again, and no
+  // page is reported as kept, including pages that were not read again.
+  api.state.rows[2].keptLanguage = true;
+  api.state.rows[2].languagePair = "en:ja";
   api.element("#src").value = "ja";
   api.element("#dst").value = "en";
   await api.start("chrome");
   await idle(api);
+  assert.ok(api.state.rows.every((r) => !r.keptLanguage));
+  assert.doesNotMatch(api.status(), /原文のまま表示/);
   assert.equal(
     first.blocks[1].ja,
     "ローカル訳: 各トークンが他の全トークンを参照する仕組みを説明する"

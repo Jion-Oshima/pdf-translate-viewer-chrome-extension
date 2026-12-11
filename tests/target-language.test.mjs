@@ -41,23 +41,40 @@ test("an English page translates as before, and only its Japanese block is kept"
   assert.equal(blocks[2].translationSkip, "target-language");
 });
 
-test("kanji without kana is Japanese unless the source is Chinese", () => {
-  const title = () => [block("深層学習入門"), block("研究背景")];
-  const japanese = title();
-  assert.equal(keepTargetLanguage(japanese, pair), true);
-  assert.deepEqual(targets(japanese), []);
-  const chinese = title();
+test("kanji count as Japanese only beside kana", () => {
+  // A heading in kanji on a page that has kana elsewhere is Japanese.
+  const slide = [block("研究背景"), block("これまでの手法をまとめる", false)];
+  assert.equal(keepTargetLanguage(slide, pair), true);
+  assert.deepEqual(targets(slide), []);
+  // An English paper that quotes Chinese has no kana: nothing is kept.
+  const chinese = () => [
+    block("We evaluate on the following Chinese sentences."),
+    block("今天天气很好，我们去公园散步。"),
+    block("这个模型在多个任务上取得了很好的效果。"),
+  ];
+  const quoted = chinese();
+  assert.equal(keepTargetLanguage(quoted, pair), false);
+  assert.equal(targets(quoted).length, 3);
+  // With Chinese as the source, kana in another block does not make the
+  // Chinese blocks Japanese; a block with kana of its own still is.
+  const mixed = [...chinese(), block("これは日本語の例文です。")];
   assert.equal(
-    keepTargetLanguage(chinese, { sourceLanguage: "zh", targetLanguage: "ja" }),
+    keepTargetLanguage(mixed, { sourceLanguage: "zh", targetLanguage: "ja" }),
     false
   );
-  assert.equal(targets(chinese).length, 2);
-  // Kana shows Japanese even when the source is set to Chinese.
-  const kana = [block("これは日本語のスライドです")];
-  assert.equal(
-    keepTargetLanguage(kana, { sourceLanguage: "zh", targetLanguage: "ja" }),
-    true
-  );
+  assert.deepEqual(targets(mixed), targets(chinese()));
+});
+
+test("an English block that quotes Japanese is still translated", () => {
+  const blocks = [
+    block(
+      "We propose a new architecture based solely on attention mechanisms, dispensing with recurrence and convolutions entirely."
+    ),
+    block("Figure 3: Example input 「今日は晴れです」 and output."),
+    block("今日は晴れです。明日は雨が降るでしょう。"),
+  ];
+  assert.equal(keepTargetLanguage(blocks, pair), false);
+  assert.deepEqual(targets(blocks), [blocks[0].text, blocks[1].text]);
 });
 
 test("changing the language pair restores the blocks that were kept", () => {
