@@ -434,14 +434,17 @@ button:disabled {
   color: #a9adb6;
 }
 /* 設定画面：保存してあるモデルの一覧 */
+/* 名前・状態・削除ボタンの列を、行どうしでそろえる（名前の長さが違ってもずれない） */
 #settings .model-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 8em 4em;
   align-items: center;
-  gap: 10px;
+  column-gap: 10px;
   min-height: 30px;
 }
-#settings .model-row .note {
-  flex: 1;
+#settings .model-row button {
+  grid-column: 3;
+  justify-self: end;
 }
 #status {
   position: absolute;
