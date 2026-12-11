@@ -8,6 +8,7 @@ import { createDocumentTranslator } from "../src/translation/document-translator
 import {
   buildKeyedTask,
   keyedMembers,
+  restoreFootnoteMarks,
   blockIssue,
   taskIssue,
 } from "../src/translation/keyed-translations.js";
@@ -86,6 +87,63 @@ test("keyed stream handles every character boundary, escaped keys and embedded J
     { id: "cd", text: "$x_{\\omega}$\n続き" },
   ]);
   assert.equal(seen.length, 2);
+});
+
+test("a footnote mark that the translation turned into a citation is put back as a raised mark", async (t) => {
+  const source = {
+    text: "Additive attention outperforms dot product attention [3]. We suspect that the softmax has extremely small gradients 4.",
+    kind: "paragraph",
+    footnoteMarks: ["4"],
+  };
+  const translated =
+    "加法アテンションの方が優れている [3]。勾配が極めて小さくなると推測している [4]。";
+  assert.equal(
+    blockIssue(source, translated, "English", "Japanese"),
+    "citation"
+  );
+  const restored = restoreFootnoteMarks(source, translated);
+  assert.equal(
+    restored,
+    "加法アテンションの方が優れている [3]。勾配が極めて小さくなると推測している$^{4}$。"
+  );
+  assert.equal(blockIssue(source, restored, "English", "Japanese"), null);
+  // Full-width brackets and digits are the same mark.
+  assert.equal(
+    restoreFootnoteMarks(source, "推測している［４］。"),
+    "推測している$^{4}$。"
+  );
+  // Without a mark in the source, an added citation stays an error.
+  assert.equal(
+    restoreFootnoteMarks({ ...source, footnoteMarks: undefined }, translated),
+    translated
+  );
+  assert.equal(
+    restoreFootnoteMarks({ ...source, footnoteMarks: ["5"] }, translated),
+    translated
+  );
+  // A real citation with the same number cannot be told from the mark.
+  const both = { ...source, text: source.text + " See also [4]." };
+  assert.equal(restoreFootnoteMarks(both, translated), translated);
+
+  // The whole path: the block is accepted and shows the raised mark.
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const keys = Object.keys(
+      JSON.parse(init.body).response_format.schema.properties
+    );
+    return Response.json(body(JSON.stringify({ [keys[0]]: translated })));
+  });
+  const row = { index: 1 };
+  const tr = createDocumentTranslator({
+    rows: [row],
+    getBlocks: async () => [{ ...source, translate: true }],
+    translator: createKeyedGeminiTranslator(options),
+  });
+  const shown = [];
+  await tr.translatePage(row, (i, text) => {
+    shown[i] = text;
+  });
+  assert.deepEqual(shown, [restored]);
+  assert.equal(tr.missingCount, 0);
 });
 
 test("keyed collector rejects non-string duplicates even if JSON.parse would hide the first value", () => {

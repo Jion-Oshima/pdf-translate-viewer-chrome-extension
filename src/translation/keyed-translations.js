@@ -230,6 +230,28 @@ const citationList = (text) =>
   );
 const citations = (text) => citationList(text).sort().join(",");
 
+// A footnote mark of the source ("gradients 4.") that the translation turned
+// into a citation ("[4]") is put back as a raised mark. Without it the block
+// would be rejected for a citation the source does not have. When the source
+// also cites the same number, the two cannot be told apart and nothing changes.
+export function restoreFootnoteMarks(source, translated) {
+  const marks = new Set(source.footnoteMarks || []);
+  if (!marks.size) return translated;
+  const cited = new Set(citationList(source.text));
+  let text = translated;
+  for (const mark of marks) {
+    if (cited.has(Number(mark))) continue;
+    const digits = [...mark]
+      .map((d) => `[${d}${String.fromCharCode(0xff10 + Number(d))}]`)
+      .join("");
+    text = text.replace(
+      new RegExp(`\\s*[\\[［]\\s*${digits}\\s*[\\]］]`, "g"),
+      () => `$^{${mark}}$`
+    );
+  }
+  return text;
+}
+
 export function blockIssue(source, translated, sourceLanguage, targetLanguage) {
   if (citations(source.text) !== citations(translated)) return "citation";
   if (

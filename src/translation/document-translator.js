@@ -61,6 +61,9 @@ export function createDocumentTranslator({
               : {}),
             ...(b.mathSpans?.length ? { mathSpans: b.mathSpans } : {}),
             ...(b.mathUncertain ? { mathUncertain: true } : {}),
+            ...(b.footnoteMarks?.length
+              ? { footnoteMarks: b.footnoteMarks }
+              : {}),
           };
         }),
       };
