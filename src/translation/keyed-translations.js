@@ -138,21 +138,20 @@ export function keyedPrompt(system, sourceLanguage, targetLanguage) {
 
 // A LaTeX command written with a single backslash inside a JSON string is read
 // as a JSON escape: \text arrives as a tab followed by "ext", and \frac
-// as a form feed followed by "rac". Inside math, put the backslash back. Text
-// between dollar signs that contains Japanese is prose (as in the renderer).
-const SWALLOWED = {
-  "\t": "\\t",
-  "\f": "\\f",
-  "\b": "\\b",
-  "\r": "\\r",
-  "\n": "\\n",
-};
+// as a form feed followed by "rac". Put the backslash back.
+// - A tab, form feed, backspace or carriage return never belongs in a
+//   translated paragraph, so before a letter it is always a swallowed command.
+// - A line break can be real. It is restored only in math (between dollar
+//   signs or \( \)) and only where the letters after it complete a command
+//   that starts with "n": a line that starts with a variable stays as it is.
+const ESCAPE = { "\t": "\\t", "\f": "\\f", "\b": "\\b", "\r": "\\r" };
+const AFTER_N = /\n(?=(?:u|abla|eq|ot[a-z]*|eg|olimits)(?![A-Za-z]))/g;
 export const restoreLatexCommands = (text) =>
-  text.replace(/\$\$[\s\S]+?\$\$|\$[^$]+?\$|\\\([\s\S]+?\\\)/g, (math) =>
-    /[\u3040-\u30ff\u4e00-\u9fff]/.test(math)
-      ? math
-      : math.replace(/[\t\f\b\r\n](?=[A-Za-z])/g, (char) => SWALLOWED[char])
-  );
+  text
+    .replace(/[\t\f\b\r](?=[A-Za-z])/g, (char) => ESCAPE[char])
+    .replace(/\$\$[\s\S]+?\$\$|\$[^$]+?\$|\\\([\s\S]+?\\\)/g, (math) =>
+      math.replace(AFTER_N, "\\n")
+    );
 
 // Incrementally scan string members without losing duplicates to JSON.parse.
 export function keyedMembers(onItem = () => {}) {
