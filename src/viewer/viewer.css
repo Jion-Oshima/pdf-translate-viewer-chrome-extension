@@ -504,6 +504,7 @@ button:disabled {
   align-items: center;
   gap: 2px;
 }
+.viewer-toolbar #spread[aria-pressed="true"],
 .viewer-toolbar .zoom-fit button[aria-pressed="true"] {
   border-color: #9dbbff50;
   color: #b7cbff;
@@ -831,6 +832,15 @@ body[data-view="orig"] .page.trans {
 body[data-view="ja"] .row,
 body[data-view="orig"] .row {
   grid-template-columns: auto;
+}
+/* 2ページ表示：片側だけのとき、隣り合う2ページ（1・2、3・4…）を横に並べる。
+   行は1ページ分の幅になり、ページ間の幅は「両方」と同じ（倍率に合わせて広がる） */
+body[data-spread] #pages {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  justify-content: center;
+  align-items: start;
+  column-gap: calc(12px * var(--zoom, 1));
 }
 
 /* 1ページ = 紙面画像（canvas）＋ その上に重ねるレイヤー */
