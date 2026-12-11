@@ -14,7 +14,10 @@ import {
   modelStatus,
   prepareModel,
 } from "/src/translation/browser-models.js";
-import { releaseBrowserModel } from "/src/translation/browser-runtime.js";
+import {
+  browserCompletion,
+  releaseBrowserModel,
+} from "/src/translation/browser-runtime.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/src/lib/pdf.worker.min.mjs";
 const SRC = "en",
@@ -62,7 +65,8 @@ globalThis.fetch = async (input, init) => {
 
 // ---------- Paragraphs, read as the viewer reads them ----------
 async function loadPaper({ id, pages }) {
-  if (papers.has(id)) return papers.get(id);
+  const cacheKey = `${id}:${pages}`;
+  if (papers.has(cacheKey)) return papers.get(cacheKey);
   const pdf = await pdfjsLib.getDocument({ url: `/data/pdf/${id}.pdf` })
     .promise;
   const rows = [];
@@ -91,7 +95,7 @@ async function loadPaper({ id, pages }) {
     keepTargetLanguage(blocks, { sourceLanguage: SRC, targetLanguage: DST });
   }
   const paper = { id, rows };
-  papers.set(id, paper);
+  papers.set(cacheKey, paper);
   return paper;
 }
 
@@ -361,7 +365,51 @@ const plan = await (await realFetch("/data/plan.json")).json();
 $("extract").onclick = () => extractAll(plan).catch((e) => log(e.message));
 $("run").onclick = () => runPlan(plan);
 $("stop").onclick = () => controller?.abort(new Error("止めました"));
-globalThis.bench = { plan, extractAll, runPlan, runOne, log };
+// ---------- PLaMo runtime settings (threads, WebGPU) ----------
+// Uses paragraphs outside the comparison (pages 6-8 of the first paper), so the
+// setting is not tuned on the paragraphs that are compared.
+async function sweepRuntime(model, configs, count = 8) {
+  const paper = await loadPaper({ id: plan.papers[0].id, pages: 8 });
+  const texts = targetsOf(paper)
+    .filter(
+      (t) =>
+        t.page >= 6 &&
+        !t.block.mathUncertain &&
+        !t.block.mathSpans?.length &&
+        t.block.text.length >= 80
+    )
+    .slice(0, count)
+    .map((t) => t.block.text);
+  const results = [];
+  for (const options of configs) {
+    await releaseBrowserModel();
+    const translator = createPlamoTranslator({
+      model,
+      sourceLanguage: SRC,
+      targetLanguage: DST,
+      complete: (args) => browserCompletion({ ...args, options }),
+    });
+    let t = performance.now();
+    await translator.translateBatch(["Hello."]); // 読み込みと最初の1回
+    const loadMs = performance.now() - t;
+    const blocks = [];
+    for (const text of texts) {
+      t = performance.now();
+      const [out] = await translator.translateBatch([text]);
+      blocks.push({ ms: performance.now() - t, chars: text.length, out });
+    }
+    const totalMs = blocks.reduce((a, b) => a + b.ms, 0);
+    results.push({ options, loadMs, totalMs, blocks });
+    log(
+      `${model} threads=${options.threads} gpu=${options.gpu}: 読み込み${(loadMs / 1000).toFixed(1)}秒、${texts.length}段落${(totalMs / 1000).toFixed(1)}秒`
+    );
+    await save(`sweep-${model}.json`, { texts, results });
+  }
+  await releaseBrowserModel();
+  return results;
+}
+
+globalThis.bench = { plan, extractAll, runPlan, runOne, sweepRuntime, log };
 log(
   `crossOriginIsolated=${crossOriginIsolated}、Translator=${"Translator" in globalThis}、コア数=${navigator.hardwareConcurrency}`
 );
