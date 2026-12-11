@@ -8,6 +8,7 @@ import { createDocumentTranslator } from "../src/translation/document-translator
 import {
   buildKeyedTask,
   keyedMembers,
+  restoreLatexCommands,
   blockIssue,
   taskIssue,
 } from "../src/translation/keyed-translations.js";
@@ -86,6 +87,35 @@ test("keyed stream handles every character boundary, escaped keys and embedded J
     { id: "cd", text: "$x_{\\omega}$\n続き" },
   ]);
   assert.equal(seen.length, 2);
+});
+
+test("LaTeX commands that a single backslash turned into JSON escapes are restored", () => {
+  // The model wrote \text, \frac, \beta, \rho and \nu with one backslash each.
+  const collector = keyedMembers();
+  collector.append(
+    '{"a":"次元は $d_{\\text{model}}$、重みは $\\frac{1}{\\\\sqrt{d_k}}$、$\\beta + \\rho + \\nu$ である。","b":"1行目\\n2行目 $x$\\tです"}'
+  );
+  assert.deepEqual(collector.finish(), [
+    {
+      id: "a",
+      text: "次元は $d_{\\text{model}}$、重みは $\\frac{1}{\\sqrt{d_k}}$、$\\beta + \\rho + \\nu$ である。",
+    },
+    // A line break in prose and a tab that is not before a letter stay.
+    { id: "b", text: "1行目\n2行目 $x$\tです" },
+  ]);
+  const restore = (written, expected) =>
+    assert.equal(restoreLatexCommands(written), expected);
+  restore("\\(a\times b\\)", "\\(a\\times b\\)");
+  // Japanese inside \text{} does not stop the repair.
+  restore("$L_{\text{合計}}$", "$L_{\\text{合計}}$");
+  // A price before the formula does not shift where the formula is found.
+  restore("価格は$5で、$\frac{1}{2}$", "価格は$5で、$\\frac{1}{2}$");
+  // A real line break stays: before a variable in a displayed formula, and
+  // between two prices.
+  restore("$$\nx = 1\n$$", "$$\nx = 1\n$$");
+  restore("$5です。\nand $6", "$5です。\nand $6");
+  // Outside math a line break is never a command.
+  restore("訳文\nnu", "訳文\nnu");
 });
 
 test("keyed collector rejects non-string duplicates even if JSON.parse would hide the first value", () => {
