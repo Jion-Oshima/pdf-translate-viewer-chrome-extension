@@ -378,6 +378,108 @@ test("only adjacent number/unit fragments share citation checks; table labels re
   assert.equal(task.groups.get(keys[3]).length, 1);
 });
 
+test("a sentence cut in two inside a page shares its citation between the halves", async () => {
+  // A detached root sign ends the first block in the middle of the sentence.
+  const input = [
+    {
+      page: 5,
+      blocks: [
+        {
+          id: "a",
+          text: "We also use the usual learned transformation [9]. In our model, we share the same weight matrix between the two embedding layers and the pre-softmax",
+          kind: "paragraph",
+        },
+        { id: "root", text: "√", kind: "other", translate: false },
+        {
+          id: "b",
+          text: "linear transformation, similar to [30]. In the embedding layers, we multiply those weights [24].",
+          kind: "paragraph",
+        },
+      ],
+    },
+  ];
+  const task = await buildKeyedTask(input, ["a", "b"], "English", "Japanese"),
+    [first, second] = [...task.byKey.keys()];
+  assert.deepEqual(task.groups.get(first), [first, second]);
+  const issue = (a, b) =>
+    taskIssue(
+      task,
+      first,
+      new Map([
+        [first, a],
+        [second, b],
+      ])
+    );
+  // Japanese word order moves [30] into the first half.
+  assert.equal(
+    issue(
+      "通常の学習済み変換も使用する [9]。本モデルでは、[30] と同様に、2つの埋め込み層とソフトマックス前の",
+      "線形変換の間で同じ重み行列を共有している。埋め込み層では、これらの重みを掛ける [24]。"
+    ),
+    null
+  );
+  // Citations of the other sentences stay in their own half.
+  assert.equal(
+    issue(
+      "通常の学習済み変換も使用する。本モデルでは、[30] と同様に、2つの埋め込み層とソフトマックス前の",
+      "線形変換の間で同じ重み行列を共有している [9]。埋め込み層では、これらの重みを掛ける [24]。"
+    ),
+    "citation"
+  );
+  // A lost or an added citation is still rejected.
+  assert.equal(
+    issue(
+      "通常の学習済み変換も使用する [9]。本モデルでは、2つの埋め込み層とソフトマックス前の",
+      "線形変換の間で同じ重み行列を共有している。埋め込み層では、これらの重みを掛ける [24]。"
+    ),
+    "citation"
+  );
+});
+
+test("labels, names and complete paragraphs are not joined as halves of a sentence", async () => {
+  const paragraph = (id, text) => ({ id, text, kind: "paragraph" });
+  for (const blocks of [
+    // A figure label before the text.
+    [
+      paragraph("a", "Scaled Dot-Product Attention"),
+      paragraph("b", "of the values, where the weight is computed [3]."),
+    ],
+    // A complete paragraph followed by one that starts in lower case.
+    [
+      paragraph("a", "We share the same weight matrix between the two layers."),
+      paragraph(
+        "b",
+        "linear transformation, similar to [30]. It is used later."
+      ),
+    ],
+    // A name that starts with a lower-case letter.
+    [
+      paragraph("a", "We compare the proposed method with the one called"),
+      paragraph("b", "iBOT [79]. It uses masked image modeling."),
+    ],
+    // Unrelated text in between.
+    [
+      paragraph(
+        "a",
+        "We share the same weight matrix between the layers and the"
+      ),
+      { id: "label", text: "Intervening figure label" },
+      paragraph(
+        "b",
+        "linear transformation, similar to [30]. It is used later."
+      ),
+    ],
+  ]) {
+    const task = await buildKeyedTask(
+      [{ page: 1, blocks }],
+      ["a", "b"],
+      "English",
+      "Japanese"
+    );
+    assert.ok([...task.groups.values()].every((group) => group.length === 1));
+  }
+});
+
 test("citation groups cannot cross complete sentences, reference-only blocks or page boundaries", async () => {
   const a = { id: "a", text: "We train for 10", kind: "paragraph" },
     b = { id: "b", text: "iterations using settings [13].", kind: "paragraph" };

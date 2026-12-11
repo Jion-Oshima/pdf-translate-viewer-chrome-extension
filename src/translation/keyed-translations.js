@@ -1,5 +1,8 @@
 // One required property per source block. Keep the source beside its value's schema.
-import { pageContinuations } from "./translation-continuations.js";
+import {
+  blockContinuations,
+  pageContinuations,
+} from "./translation-continuations.js";
 export async function buildKeyedTask(
   pages,
   ids,
@@ -71,11 +74,14 @@ export async function buildKeyedTask(
   }
   const fixedCitations = new Map();
   if (sourceLanguage === "English")
-    for (const { a, b, fixedA, fixedB } of pageContinuations(pages)) {
+    for (const { a, b, fixedA, fixedB } of [
+      ...pageContinuations(pages),
+      ...blockContinuations(pages),
+    ]) {
       const key = keys.get(a.id),
         next = keys.get(b.id);
-      // Do not widen an existing number/unit group or infer a group from only
-      // the requested subset of the document's paragraphs.
+      // Do not widen an existing group or infer a group from only the
+      // requested subset of the document's paragraphs.
       if (
         !key ||
         !next ||
