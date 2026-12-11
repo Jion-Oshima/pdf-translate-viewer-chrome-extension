@@ -542,6 +542,43 @@ button:disabled {
   align-items: center;
   gap: 2px;
 }
+/* 「両方」では使えない2ページ表示のボタン：アイコンを薄くするだけで、カーソルは変えない。
+   マウスを乗せると、使えない理由をすぐに吹き出しで出す（data-tip） */
+.viewer-toolbar #spread {
+  position: relative;
+}
+.viewer-toolbar #spread[aria-disabled="true"] {
+  cursor: default;
+}
+.viewer-toolbar #spread[aria-disabled="true"] svg {
+  opacity: 0.4;
+}
+.viewer-toolbar #spread[aria-disabled="true"]:hover {
+  background: transparent;
+}
+.viewer-toolbar #spread[data-tip]:hover::after,
+.viewer-toolbar #spread[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: max-content;
+  max-width: 300px;
+  padding: 6px 10px;
+  border: 1px solid #4c5058;
+  border-radius: 6px;
+  background: #292b30;
+  color: #e5e7eb;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: normal;
+  box-shadow: 0 4px 18px #0003;
+  pointer-events: none;
+}
+.viewer-toolbar #spread[aria-pressed="true"],
 .viewer-toolbar .zoom-fit button[aria-pressed="true"] {
   border-color: #9dbbff50;
   color: #b7cbff;
@@ -892,6 +929,15 @@ body[data-view="orig"] .page.trans {
 body[data-view="ja"] .row,
 body[data-view="orig"] .row {
   grid-template-columns: auto;
+}
+/* 2ページ表示：片側だけのとき、隣り合う2ページ（1・2、3・4…）を横に並べる。
+   行は1ページ分の幅になり、ページ間の幅は「両方」と同じ（倍率に合わせて広がる） */
+body[data-spread] #pages {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  justify-content: center;
+  align-items: start;
+  column-gap: calc(12px * var(--zoom, 1));
 }
 
 /* 1ページ = 紙面画像（canvas）＋ その上に重ねるレイヤー */
