@@ -4230,6 +4230,57 @@ test("pressing Gemini on an unfinished saved translation sends only the missing 
   assert.equal(api.state.rows[0].blocks[0].ja, "保存訳 1");
 });
 
+test("the built-in translator shows its progress in paragraphs like the other engines", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("local translation must not call the API")
+  );
+  const statuses = [];
+  let api;
+  api = await viewer("chrome", {
+    create: async () => ({
+      translate: async (text) => {
+        statuses.push(api.status());
+        return `訳: ${text}`;
+      },
+    }),
+  });
+  // Two paragraphs on the second page: the count is of paragraphs, not pages.
+  api.state.rows[1].blocks.push({
+    text: "Second paragraph on page 2",
+    translate: true,
+    colors: {},
+  });
+  await api.localButton.onclick();
+  await idle(api);
+  assert.deepEqual(statuses, [
+    "ローカルAIで翻訳中… 0/4段落",
+    "ローカルAIで翻訳中… 1/4段落",
+    "ローカルAIで翻訳中… 2/4段落",
+    "ローカルAIで翻訳中… 3/4段落",
+  ]);
+  assert.equal(api.status(), "先読み範囲の翻訳が完了しました");
+});
+
+test("PLaMo shows its progress in paragraphs with the name of the model", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  const statuses = [];
+  let api;
+  api = await plamoViewer(async () => {
+    statuses.push(api.status());
+    return plamoReply("訳");
+  });
+  await api.start("plamo");
+  await idle(api);
+  // No split number per paragraph, and nothing replaces the count.
+  assert.deepEqual(statuses, [
+    "全文をPLaMo 0.8Bで翻訳中…（3段落）",
+    "PLaMo 0.8Bで翻訳中… 1/3段落",
+    "PLaMo 0.8Bで翻訳中… 2/3段落",
+  ]);
+});
+
 test("pressing the local AI again translates again instead of reusing the saved text", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
     assert.fail("local translation must not call the API")

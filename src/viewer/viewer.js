@@ -1782,7 +1782,7 @@ async function start(
       if (fresh) forgetDocumentTranslations(saved, cacheKey, cacheField);
       translator = createDocumentTranslator({
         rows: state.rows,
-        engineLabel: isPlamo ? "PLaMo" : "Gemini",
+        engineLabel: isPlamo ? modelInfo(plamoModel).short : "Gemini",
         getBlocks: getPageBlocks,
         getCached: (b) =>
           fresh
@@ -2033,7 +2033,53 @@ function enqueue(r) {
   r.queued = true;
   r.failed = false;
   state.queue.push(r);
+  countLocalTargets(r);
   pump();
+}
+
+// ---------- ローカルAI（ブラウザ内蔵）の進捗 ----------
+// GeminiとPLaMoは全文の段落の数が分かるので「n/N段落」を出す。ブラウザ内蔵AIは
+// 表示中のページから先読みするので、訳すことになったページの段落を数えて同じ形で出す。
+// ブロックの読み取りは1ページ1回だけ（結果は使い回す）なので、先に読んでも二度手間にならない
+let localProgress = null;
+function countLocalTargets(r) {
+  const translator = state.translator;
+  if (translator.ready) return;
+  if (localProgress?.translator !== translator)
+    localProgress = { translator, rows: new Set(), done: 0 };
+  if (localProgress.rows.has(r)) return;
+  localProgress.rows.add(r);
+  getPageBlocks(r)
+    .then(() => showLocalProgress(translator))
+    .catch(() => {}); // 読めないページは、訳すときにそのページの失敗として出す
+}
+function localTargetCount() {
+  let total = 0;
+  for (const r of localProgress.rows)
+    total += (r.blocks || []).filter((b) => b.translate).length;
+  return total;
+}
+function showLocalProgress(translator) {
+  if (
+    localProgress?.translator !== translator ||
+    translator !== state.translator ||
+    state.exporting ||
+    !state.working
+  )
+    return;
+  const total = localTargetCount();
+  // ページを数え終わるまでは、数を出さない（0/0段落と出さない）
+  setStatus(
+    total
+      ? `ローカルAIで翻訳中… ${Math.min(localProgress.done, total)}/${total}段落`
+      : "ローカルAIで翻訳中…"
+  );
+}
+function countLocalDone(r, translator) {
+  if (localProgress?.translator !== translator || !localProgress.rows.has(r))
+    return;
+  localProgress.done++;
+  showLocalProgress(translator);
 }
 
 async function pump() {
@@ -2046,8 +2092,7 @@ async function pump() {
     const r = state.queue.shift();
     const translator = state.translator;
     const finish = beginTranslation();
-    if (!state.exporting && !translator.ready)
-      setStatus(`翻訳中… ${r.index}/${state.rows.length}ページ`);
+    if (!translator.ready) showLocalProgress(translator);
     try {
       // 途中で翻訳方法や言語を変更しても、その時点の翻訳エンジンを使う
       await translatePage(r, translator);
@@ -2488,6 +2533,7 @@ async function translatePageInner(r, translator) {
   const els = targets.map((b) => blockElement(r, b));
   const onEach = (i, text, detail) => {
     if (translator !== state.translator) return false; // 言語や設定を切り替えられた
+    if (!translator.ready) countLocalDone(r, translator);
     if (state.engine === "chrome") {
       const block = targets[i];
       if (block.geminiOverrideVersion === state.translationVersion) return;

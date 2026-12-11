@@ -93,6 +93,7 @@ export function browserCompletion({
         signal?.throwIfAborted();
         selected = model;
         collecting = false;
+        onWait(`${info.label}を読み込みました。翻訳を始めます…`);
       } catch (error) {
         await dispose();
         signal?.throwIfAborted();
@@ -102,7 +103,6 @@ export function browserCompletion({
         );
       }
     }
-    onWait(`${info.label}でブラウザ内翻訳中…`);
     try {
       return await withAbort(
         runtime.createCompletion({

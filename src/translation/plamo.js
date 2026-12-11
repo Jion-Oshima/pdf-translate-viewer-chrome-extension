@@ -152,7 +152,6 @@ export function createPlamoTranslator({
             position = positions.get(id),
             block = blocks[position];
           if (!block) throw new Error("翻訳対象の原文が見つかりません");
-          onBatch({ index: index + 1, total: ids.length });
           // Keep formulas in the original PDF rather than risking altered notation.
           const context = Array.from(
             blocks
