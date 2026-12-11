@@ -1,5 +1,11 @@
 import { cachedModelFile, modelInfo } from "./browser-models.js";
 
+// How the model runs: CPU threads and whether to use WebGPU.
+export const defaultRuntimeOptions = () => ({
+  threads: Math.min(4, navigator.hardwareConcurrency || 1),
+  gpu: false,
+});
+
 let runtime = null,
   selected = null,
   queue = Promise.resolve();
@@ -42,11 +48,13 @@ export function browserCompletion({
   prompt,
   signal,
   onWait = () => {},
+  options = defaultRuntimeOptions(),
 }) {
   return exclusive(async () => {
     signal?.throwIfAborted();
     const info = modelInfo(model);
-    if (selected !== model || !runtime) {
+    const key = `${model}:${options.threads}:${options.gpu}`;
+    if (selected !== key || !runtime) {
       await dispose();
       const file = await cachedModelFile(model);
       signal?.throwIfAborted();
@@ -78,8 +86,8 @@ export function browserCompletion({
             n_parallel: 1,
             n_batch: 256,
             n_ubatch: 128,
-            n_threads: Math.min(4, navigator.hardwareConcurrency || 1),
-            n_gpu_layers: 0,
+            n_threads: options.threads,
+            n_gpu_layers: options.gpu ? 99999 : 0,
             cache_ram_mib: 0,
             cache_idle_slots: false,
             warmup: false,
@@ -91,7 +99,7 @@ export function browserCompletion({
           }
         );
         signal?.throwIfAborted();
-        selected = model;
+        selected = key;
         collecting = false;
         onWait(`${info.label}を読み込みました。翻訳を始めます…`);
       } catch (error) {
