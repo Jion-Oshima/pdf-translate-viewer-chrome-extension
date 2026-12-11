@@ -766,6 +766,19 @@ test("viewer rejects incomplete output and export without additional requests", 
   assert.match(api.status(), /失敗|エラー/);
   assert.equal(api.startButton.disabled, false);
   assert.equal(api.startButton.getAttribute("aria-busy"), "false");
+  // A failure of the whole document is reported once in the status, with a
+  // retry, and not on the pages.
+  assert.equal(
+    api.createdElements.filter((el) => el.className === "page-msg err").length,
+    0
+  );
+  const retry = api.createdElements.find(
+    (el) => el.textContent === "全文を再試行"
+  );
+  assert.ok(retry);
+  await retry.onclick();
+  await idle(api);
+  assert.equal(calls, 2);
 });
 
 test("missing-only retry button repairs one paragraph and reuses the full result for export", async (t) => {
@@ -2203,11 +2216,50 @@ test("Gemini validation details expose problem pages, original text and withheld
       [2, 1, "unchanged"],
     ]
   );
-  const text = api.createdElements.map((el) => el.textContent || "").join("\n");
-  assert.match(text, /1ページ・対象ブロック1へ移動/);
-  assert.match(text, /2ページ・対象ブロック1へ移動/);
-  assert.match(text, /原文: Prior work \[4,5,18\]/);
-  assert.match(text, /検証で保留した訳文: 引用が欠落/);
+  const shown = () =>
+    api.createdElements.map((el) => el.textContent || "").join("\n");
+  const banners = () =>
+    api.createdElements.filter((el) => el.className === "page-msg err");
+  // Only the visible first page was handled: it lists its own block alone.
+  assert.equal(banners().length, 1);
+  assert.match(shown(), /1: 参照番号が原文と不一致/);
+  assert.match(shown(), /原文: Prior work \[4,5,18\]/);
+  assert.match(shown(), /検証で保留した訳文: 引用が欠落/);
+  assert.doesNotMatch(shown(), /原文のまま未翻訳/);
+  const mark = (row) =>
+    api.placedBlocks.find((p) => p.block === row.blocks[0])?.el;
+  assert.ok(mark(api.state.rows[0]).classList.contains("issue"));
+  assert.equal(mark(api.state.rows[0]).getAttribute("data-issue"), "1");
+  assert.equal(mark(api.state.rows[0]).title, "参照番号が原文と不一致");
+  // The status offers the repair and the pages that have a problem.
+  const statusButtons = api.createdElements
+    .filter((el) => el.tagName === "button" && !el.className)
+    .map((el) => el.textContent);
+  assert.ok(statusButtons.includes("不足2段落だけ再翻訳"));
+  assert.ok(statusButtons.includes("2"));
+  // The second page shows its own block once it is handled.
+  api.enqueue(api.state.rows[1]);
+  await idle(api);
+  assert.equal(banners().length, 2);
+  assert.match(shown(), /1: 原文のまま未翻訳/);
+  assert.ok(mark(api.state.rows[1]).classList.contains("issue"));
+  // A page without a problem gets neither a banner nor a mark.
+  api.enqueue(api.state.rows[2]);
+  await idle(api);
+  assert.equal(banners().length, 2);
+  assert.ok(api.state.rows[2].failed);
+  assert.ok(!mark(api.state.rows[2])?.classList.contains("issue"));
+  // A closed banner is not shown again for the same failure.
+  const first = banners()[0];
+  const close = api.createdElements.find(
+    (el) => el.className === "page-msg-close"
+  );
+  close.onclick();
+  api.enqueue(api.state.rows[0]);
+  await idle(api);
+  assert.equal(banners().length, 2);
+  assert.ok(first);
+  assert.ok(mark(api.state.rows[0]).classList.contains("issue"));
   issues[0].reason = "tampered";
   assert.equal(api.state.translator.issues[0].reason, "citation");
   assert.equal(api.state.translator.completed, false);

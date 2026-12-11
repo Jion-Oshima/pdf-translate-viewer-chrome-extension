@@ -320,6 +320,12 @@ export function createDocumentTranslator({
     get issues() {
       return issues.map((issue) => ({ ...issue }));
     },
+    // The issues of one page, each with the block it belongs to.
+    pageIssues(r) {
+      return issues
+        .filter((issue) => rowsById.get(issue.id) === r)
+        .map((issue) => ({ ...issue, target: blocksById.get(issue.id) }));
+    },
     async translatePage(r, onEach) {
       const out = await ready();
       signal?.throwIfAborted();
