@@ -1902,11 +1902,18 @@ test("two-page view lays single-language pages out in pairs at the two-column sc
     button = api.element("#spread"),
     row = api.state.rows[0];
   const pageWidth = parseFloat(row.left.style.width);
-  // "Both" already uses two columns, so the button is unavailable there.
-  assert.equal(button.disabled, true);
+  // "Both" already uses two columns, so the button is unavailable there. It
+  // is not a disabled element, so that hovering it shows the reason.
+  assert.equal(button.getAttribute("aria-disabled"), "true");
+  assert.match(button.title, /「原文のみ」「翻訳後のみ」で使えます/);
+  assert.ok(!button.disabled);
+  button.onclick();
+  assert.equal(api.document.body.dataset.spread, undefined);
+  assert.equal(api.state.spread, false);
   api.viewSelect.value = "orig";
   api.viewSelect.onchange();
-  assert.equal(button.disabled, false);
+  assert.equal(button.getAttribute("aria-disabled"), "false");
+  assert.equal(button.title, "2ページを横に並べて表示");
   assert.equal(button.getAttribute("aria-pressed"), "false");
   const single = api.rendering.viewZoom();
   button.onclick();
@@ -1937,7 +1944,7 @@ test("two-page view lays single-language pages out in pairs at the two-column sc
   api.viewSelect.value = "both";
   api.viewSelect.onchange();
   assert.equal(api.document.body.dataset.spread, undefined);
-  assert.equal(button.disabled, true);
+  assert.equal(button.getAttribute("aria-disabled"), "true");
   assert.equal(pages.style.justifyContent, "");
   near(
     parseFloat(row.element.style.width) * api.rendering.viewZoom(),

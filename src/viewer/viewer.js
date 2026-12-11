@@ -162,7 +162,13 @@ function applyView() {
   if (isSpread()) document.body.dataset.spread = "on";
   else delete document.body.dataset.spread;
   const spreadButton = $("#spread");
-  spreadButton.disabled = viewSel.value === "both";
+  // 「両方」では使えない。disabled属性にすると、マウスを乗せても理由が出ず、
+  // カーソルも処理中の形になるので、aria-disabledで示して理由をtitleに出す
+  const unavailable = viewSel.value === "both";
+  spreadButton.setAttribute("aria-disabled", String(unavailable));
+  spreadButton.title = unavailable
+    ? "2ページ表示は「原文のみ」「翻訳後のみ」で使えます（「両方」は原文と訳文を左右に並べています）"
+    : "2ページを横に並べて表示";
   spreadButton.setAttribute("aria-pressed", String(isSpread()));
   localStorage.setItem("view", viewSel.value);
   localStorage.setItem("spread", state.spread ? "1" : "0");
@@ -621,6 +627,7 @@ function rerenderVisible({ defer = false } = {}) {
 
 applyView();
 $("#spread").onclick = () => {
+  if (viewSel.value === "both") return; // 使えない理由はボタンのtitleに出している
   const page = state.currentPage;
   state.spread = !state.spread;
   applyView();

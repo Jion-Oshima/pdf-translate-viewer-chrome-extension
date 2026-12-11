@@ -504,6 +504,14 @@ button:disabled {
   align-items: center;
   gap: 2px;
 }
+/* 「両方」では使えない2ページ表示のボタン：薄くするだけで、カーソルは変えない（理由はtitleで出す） */
+.viewer-toolbar #spread[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+.viewer-toolbar #spread[aria-disabled="true"]:hover {
+  background: transparent;
+}
 .viewer-toolbar #spread[aria-pressed="true"],
 .viewer-toolbar .zoom-fit button[aria-pressed="true"] {
   border-color: #9dbbff50;
