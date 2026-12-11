@@ -520,8 +520,30 @@ button:disabled {
   color: var(--fg);
   font-size: 14px;
 }
-#settings::backdrop {
+#settings::backdrop,
+#confirm::backdrop {
   background: rgba(0, 0, 0, 0.35);
+}
+/* 確認のダイアログ（訳せなかった段落を残したままの保存など） */
+#confirm {
+  width: min(440px, calc(100vw - 32px));
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.6;
+}
+#confirm p {
+  margin: 0 0 8px;
+}
+#confirm .confirm-message {
+  font-weight: 600;
+}
+#confirm .confirm-detail {
+  font-size: 13px;
+  opacity: 0.8;
 }
 #settings h2 {
   margin: 0 0 12px;
@@ -632,7 +654,8 @@ button:disabled {
   opacity: 0.85;
   margin: 8px 0 0;
 }
-#settings menu {
+#settings menu,
+#confirm menu {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
