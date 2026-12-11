@@ -21,6 +21,10 @@ import { createPaperTitle } from "../src/viewer/paper-title.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 import { toRuns } from "../src/pdf/math.js";
 import { keepTargetLanguage } from "../src/pdf/target-language.js";
+import {
+  createPlamoTranslator,
+  plamoCacheKey,
+} from "../src/translation/plamo.js";
 import { keepsSource } from "../src/translation/kept-source.js";
 import { createTranslationStore } from "../src/translation/translation-store.js";
 import { memoryBackend } from "./helpers/memory-store.mjs";
@@ -74,7 +78,9 @@ async function viewer(
   savedZoom = 1,
   sourceOverride = null,
   geminiFactory = createGeminiTranslator,
-  translationStore = null
+  translationStore = null,
+  // The in-browser PLaMo engine: tests supply what the model returns.
+  plamoComplete = async () => assert.fail("PLaMo must not run in this test")
 ) {
   const elements = new Map();
   const createdElements = [];
@@ -210,6 +216,10 @@ async function viewer(
     },
     // Existing numeric-wire fixtures test shared orchestration; keyed tests inject the new codec below.
     createGeminiTranslator: geminiFactory,
+    createPlamoTranslator: (options) =>
+      createPlamoTranslator({ ...options, complete: plamoComplete }),
+    plamoCacheKey,
+    modelStatus: async () => ({ ready: true }),
     createDocumentTranslator,
     createTranslationStore: () => translationStore,
     documentKey: async () => "document-hash",
@@ -234,6 +244,7 @@ async function viewer(
       engine,
       geminiKey: "mock-key",
       geminiModel: "gemini-3.5-flash-lite",
+      plamoModel: "plamo-3-translate-0.8b",
     }),
     openSettings: async () => nextSettings,
     Translator: {
@@ -3758,6 +3769,146 @@ test("retrying a failed re-translation sends the document again instead of showi
   assert.deepEqual(
     api.state.rows.map((r) => r.blocks[0].ja),
     ["再訳 1", "再訳 2", "再訳 3"]
+  );
+  assert.equal(api.status(), "全文の翻訳が完了しました");
+});
+
+// What the in-browser model returns for one paragraph.
+const plamoReply = (text) => ({ choices: [{ text, finish_reason: "stop" }] });
+// The newest element the viewer created with this text (status lines and buttons).
+const created = (api, text) =>
+  api.createdElements.findLast((el) => el.textContent === text);
+async function plamoViewer(complete, store = null) {
+  const api = await viewer(
+    "plamo",
+    {},
+    null,
+    1,
+    null,
+    undefined,
+    store,
+    complete
+  );
+  if (store) {
+    api.state.pdf.getData = async () => new Uint8Array([1, 2, 3]);
+    api.reloadSaved();
+  }
+  return api;
+}
+
+test("a PLaMo engine failure is reported once with its cause and a retry translates only the rest", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  let calls = 0,
+    broken = true;
+  const api = await plamoViewer(async () => {
+    calls++;
+    if (broken && calls === 2)
+      throw new Error("モデルを読み込めませんでした。out of memory");
+    return plamoReply(`訳 ${calls}`);
+  });
+  await api.start("plamo");
+  await idle(api);
+  assert.equal(calls, 2);
+  // The cause is shown, not a count of paragraphs with a generic reason,
+  // and no page gets an error banner for it.
+  assert.match(api.status(), /モデルを読み込めませんでした。out of memory/);
+  assert.doesNotMatch(api.status(), /段落を翻訳できませんでした/);
+  assert.equal(
+    api.createdElements.filter((el) => el.className === "page-msg err").length,
+    0
+  );
+  assert.equal(api.state.translator.missingCount, 0);
+  assert.equal(api.state.rows[0].blocks[0].ja, "訳 1");
+  // The retry keeps what was translated and runs the model for the rest.
+  broken = false;
+  await created(api, "全文を再試行").onclick();
+  await idle(api);
+  await api.translateAll();
+  assert.equal(calls, 4);
+  assert.deepEqual(
+    api.state.rows.map((r) => r.blocks[0].ja),
+    ["訳 1", "訳 3", "訳 4"]
+  );
+  assert.equal(api.status(), "全文の翻訳が完了しました");
+});
+
+test("a paragraph PLaMo could not finish is reported with its reason while the others are translated", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  let calls = 0,
+    cut = true;
+  const api = await plamoViewer(async () => {
+    calls++;
+    if (cut && calls === 2)
+      return { choices: [{ text: "途中まで", finish_reason: "length" }] };
+    return plamoReply(`訳 ${calls}`);
+  });
+  await api.start("plamo");
+  await idle(api);
+  // The paragraph after the failed one is still translated.
+  assert.equal(calls, 3);
+  assert.equal(api.state.rows[2].blocks[0].ja, "訳 3");
+  assert.match(api.status(), /^1段落を翻訳できませんでした/);
+  assert.ok(
+    created(
+      api,
+      "ほかの段落の訳はそのまま読めます。理由: 訳文が長くなりすぎて途中で切れた 1件"
+    )
+  );
+  // The repair runs in this browser: its description must not speak of sending to Gemini.
+  assert.doesNotMatch(created(api, "この1段落を再翻訳").title, /Gemini/);
+  assert.deepEqual(
+    api.state.translator.issues.map((issue) => [
+      issue.page,
+      issue.reason,
+      issue.translated,
+    ]),
+    [[2, "truncated", "途中まで"]]
+  );
+  // The explicit repair runs the model for that paragraph only.
+  cut = false;
+  await created(api, "この1段落を再翻訳").onclick();
+  await idle(api);
+  assert.equal(calls, 4);
+  await api.translateAll();
+  assert.equal(api.state.rows[1].blocks[0].ja, "訳 4");
+  assert.equal(api.status(), "全文の翻訳が完了しました");
+});
+
+test("retrying a failed PLaMo re-translation runs the model again instead of showing the old translation", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  const store = createTranslationStore(memoryBackend());
+  let calls = 0,
+    broken = false;
+  const api = await plamoViewer(async () => {
+    calls++;
+    if (broken) throw new Error("test model failure");
+    return plamoReply(`訳 ${calls}`);
+  }, store);
+  await api.start("plamo");
+  await idle(api);
+  assert.equal(calls, 3);
+  assert.equal(api.status(), "全文の翻訳が完了しました");
+  // Translating again fails before anything is translated.
+  broken = true;
+  await api.element("#startPlamo").onclick();
+  await idle(api);
+  assert.equal(calls, 4);
+  assert.match(api.status(), /test model failure/);
+  // The retry must not fill the paragraphs from before the failed attempt.
+  broken = false;
+  await api.start();
+  await idle(api);
+  await api.translateAll();
+  assert.equal(calls, 7);
+  assert.deepEqual(
+    api.state.rows.map((r) => r.blocks[0].ja),
+    ["訳 5", "訳 6", "訳 7"]
   );
   assert.equal(api.status(), "全文の翻訳が完了しました");
 });

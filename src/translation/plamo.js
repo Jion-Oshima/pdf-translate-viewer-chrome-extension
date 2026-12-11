@@ -26,9 +26,23 @@ export function plamoCacheKey(model, source, target) {
   ]);
 }
 
+// 1つの段落だけの失敗（訳文が途中で切れた、など）。モデルは動いているので、ほかの段落は続けて訳す。
+// モデルを読み込めない、実行が落ちた、などエンジン全体の失敗はこの型にしない
+export class PlamoBlockError extends Error {
+  constructor(reason, message, translated = "") {
+    super(message);
+    this.name = "PlamoBlockError";
+    this.reason = reason;
+    this.translated = translated;
+  }
+}
+
 function safeText(text) {
   if (/<\|plamo:[^>]*\|>/.test(text))
-    throw new Error("原文にPLaMoの予約トークンが含まれるため翻訳できません");
+    throw new PlamoBlockError(
+      "reserved",
+      "原文にPLaMoの予約トークンが含まれるため翻訳できません"
+    );
   return text;
 }
 
@@ -88,13 +102,19 @@ export function createPlamoTranslator({
     });
     signal?.throwIfAborted();
     const choice = body.choices?.[0];
-    if (choice?.finish_reason !== "stop")
-      throw new Error(
-        "PLaMoの出力上限に達しました。この段落を再翻訳してください"
+    const result = choice?.text?.trim() || "";
+    if (choice && choice.finish_reason !== "stop")
+      throw new PlamoBlockError(
+        "truncated",
+        "PLaMoの訳文が出力の上限で途中で切れました",
+        result
       );
-    const result = choice.text?.trim();
     if (!result || /<\|plamo:/.test(result))
-      throw new Error("PLaMoから有効な訳文が返りませんでした");
+      throw new PlamoBlockError(
+        "invalid",
+        "PLaMoから有効な訳文が返りませんでした",
+        result
+      );
     return result;
   }
 
@@ -123,7 +143,8 @@ export function createPlamoTranslator({
     ) {
       const blocks = pages.flatMap((p) => p.blocks);
       const positions = new Map(blocks.map((b, i) => [b.id, i]));
-      const out = new Map();
+      const out = new Map(),
+        issues = [];
       try {
         for (let index = 0; index < ids.length; index++) {
           signal?.throwIfAborted();
@@ -142,24 +163,46 @@ export function createPlamoTranslator({
           )
             .slice(0, 400)
             .join("");
-          const text =
-            block.mathUncertain || block.mathSpans?.length
-              ? null
-              : await translateText(block.text, context);
+          let text;
+          try {
+            text =
+              block.mathUncertain || block.mathSpans?.length
+                ? null
+                : await translateText(
+                    block.text,
+                    // 前後の段落は参考に添えるだけ。予約トークンを含むなら添えない
+                    /<\|plamo:/.test(context) ? "" : context
+                  );
+          } catch (error) {
+            signal?.throwIfAborted();
+            if (!(error instanceof PlamoBlockError)) throw error;
+            // この段落だけを翻訳できなかったものとして残し、次の段落へ進む
+            issues.push({
+              id,
+              reason: error.reason,
+              translated: error.translated,
+            });
+            continue;
+          }
           signal?.throwIfAborted();
           out.set(id, text);
           onTranslation(id, text);
           onBatch({ translations: new Map([[id, text]]) });
         }
-        return out;
       } catch (error) {
         signal?.throwIfAborted();
-        throw new MissingTranslationsError(
-          error.message,
-          out,
-          ids.filter((id) => !out.has(id))
-        );
+        // モデルを読み込めない・実行が落ちたなど。原因をそのまま伝える
+        // （訳せた段落は onBatch で確定済みなので、再試行では残りだけを訳す）
+        throw error;
       }
+      if (issues.length)
+        throw new MissingTranslationsError(
+          `${issues.length}段落を翻訳できませんでした`,
+          out,
+          issues.map((issue) => issue.id),
+          issues
+        );
+      return out;
     },
   };
 }

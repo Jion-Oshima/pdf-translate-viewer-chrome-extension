@@ -1604,10 +1604,11 @@ function keptPagesNote(counted) {
 // 訳し直しが失敗・中断したあとの再試行は、保存を使う普通の開始になる。そこで前の訳が残っていると、
 // 何も送らずに前の訳で「完了」になってしまう。消したあとは、訳し直しで届いた分だけが再利用される。
 // 保存領域の中身は、新しい訳が届くまで書き換えない（開き直せば前の訳を表示できる）
-function forgetGeminiTranslations(saved, cacheKey) {
+// field: タブ内の記憶を置いている項目（geminiTranslation / plamoTranslation）
+function forgetDocumentTranslations(saved, cacheKey, field) {
   for (const r of state.rows)
     for (const b of r.blocks || [])
-      if (b.geminiTranslation?.key === cacheKey) b.geminiTranslation = null;
+      if (b[field]?.key === cacheKey) b[field] = null;
   const record = saved?.settings.get(cacheKey);
   if (!record) return;
   record.texts.clear();
@@ -1698,7 +1699,7 @@ async function start(
         : geminiCacheKey(geminiModel, sourceLanguage, targetLanguage);
       const saved = await savedTranslations;
       if (version !== state.translationVersion) return;
-      if (fresh) forgetGeminiTranslations(saved, cacheKey);
+      if (fresh) forgetDocumentTranslations(saved, cacheKey, cacheField);
       translator = createDocumentTranslator({
         rows: state.rows,
         engineLabel: isPlamo ? "PLaMo" : "Gemini",
@@ -1996,14 +1997,21 @@ async function pump() {
     );
 }
 
-const REPAIR_TITLE =
-  "翻訳できなかった段落だけを、全文を文脈として添えてGeminiへ送り直します。対象が多い場合は複数回に分けて送信します。";
+// 再翻訳のボタンの説明。PLaMoはブラウザの中で動くので、どこにも送らない
+const repairTitle = () =>
+  state.engine === "plamo"
+    ? "翻訳できなかった段落だけを、もう一度PLaMoで翻訳します。"
+    : "翻訳できなかった段落だけを、全文を文脈として添えてGeminiへ送り直します。対象が多い場合は複数回に分けて送信します。";
 const ISSUE_REASONS = {
   citation: "引用番号（[12]など）が原文と合わない",
   missing: "訳文が返ってこなかった",
   unsaved: "保存した訳がない（まだ送っていない）",
   pending: "つながっている段落の訳が返ってこなかった",
   request: "Geminiへの送信が完了しなかった",
+  // PLaMo（ブラウザ内）
+  truncated: "訳文が長くなりすぎて途中で切れた",
+  invalid: "使える訳文が出てこなかった",
+  reserved: "原文にPLaMoの制御用の文字列が含まれている",
 };
 const issueReason = (issue) =>
   ISSUE_REASONS[issue.reason] || "訳文の検査に通らなかった";
@@ -2075,7 +2083,7 @@ function failureActions(translator, { detail, retry } = {}) {
     translator.missingCount
       ? {
           label: retry ?? `この${translator.missingCount}段落を再翻訳`,
-          title: REPAIR_TITLE,
+          title: repairTitle(),
           run: run(repairMissingTranslations),
         }
       : { label: "全文を再試行", run: run(() => start()) }
@@ -2205,7 +2213,7 @@ function showPageError(r, e) {
     : issues.length === translator.missingCount
       ? `この${issues.length}段落を${verb}`
       : `文書全体の${translator.missingCount}段落を${verb}`;
-  if (translator.ready) retry.title = REPAIR_TITLE;
+  if (translator.ready) retry.title = repairTitle();
   retry.onclick = () => {
     if (translator !== state.translator) return;
     if (translator.ready) return repairMissingTranslations();

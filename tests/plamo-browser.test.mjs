@@ -122,34 +122,95 @@ test("truncation, empty response and special-token leakage are failures", async 
   }
 });
 
-test("failure retains completed blocks and repair only requests missing ones", async () => {
+const threePages = [
+  {
+    page: 1,
+    blocks: [
+      { id: "a", text: "Hello.", translate: true },
+      { id: "b", text: "Next paragraph.", translate: true },
+      { id: "c", text: "Last paragraph.", translate: true },
+    ],
+  },
+];
+const documentOf = (complete, log = {}) =>
+  createDocumentTranslator({
+    rows: [{ index: 1 }],
+    translator: createPlamoTranslator({ complete }),
+    engineLabel: "PLaMo",
+    getBlocks: async () => threePages[0].blocks,
+    onCommit: (e) => (log.committed ??= []).push(...e),
+    onProgress: (s) => (log.progress ??= []).push(s),
+  });
+
+test("a paragraph that fails is left missing, the rest is translated and repair only runs the missing one", async () => {
   let calls = 0;
-  const committed = [],
-    progress = [];
+  const log = {};
+  const doc = documentOf(async () => {
+    calls++;
+    if (calls === 2)
+      return { choices: [{ text: "cut", finish_reason: "length" }] };
+    return ok();
+  }, log);
+  await assert.rejects(doc.ready(), MissingTranslationsError);
+  // The paragraph after the failed one was still translated.
+  assert.equal(calls, 3);
+  assert.equal(log.committed.length, 2);
+  assert.equal(doc.missingCount, 1);
+  assert.deepEqual(
+    doc.issues.map((issue) => [issue.id, issue.reason, issue.translated]),
+    [["p1-b1", "truncated", "cut"]]
+  );
+  assert.ok(log.progress.some((s) => s.includes("PLaMo")));
+  assert.ok(!log.progress.some((s) => s.includes("Gemini")));
+  await doc.repairMissing();
+  assert.equal(calls, 4);
+  assert.equal(doc.completed, true);
+  assert.equal(doc.missingCount, 0);
+});
+
+test("a failure of the engine itself stops with its own error and keeps what was translated", async () => {
+  let calls = 0;
+  const log = {};
+  const doc = documentOf(async () => {
+    calls++;
+    if (calls === 2) throw new Error("test model failure");
+    return ok();
+  }, log);
+  // Not a list of untranslated paragraphs: the cause has to reach the reader.
+  await assert.rejects(doc.ready(), (error) => {
+    assert.equal(error.message, "test model failure");
+    assert.ok(!(error instanceof MissingTranslationsError));
+    return true;
+  });
+  assert.equal(calls, 2);
+  assert.equal(log.committed.length, 1);
+  assert.equal(doc.missingCount, 0);
+});
+
+test("reserved tokens in a neighbouring paragraph do not stop the paragraph that uses it as context", async () => {
+  const prompts = [];
   const tr = createPlamoTranslator({
-    complete: async () => {
-      calls++;
-      if (calls === 2) throw new Error("test model failure");
+    complete: async ({ prompt }) => {
+      prompts.push(prompt);
       return ok();
     },
   });
-  const doc = createDocumentTranslator({
-    rows: [{ index: 1 }],
-    translator: tr,
-    engineLabel: "PLaMo",
-    getBlocks: async () => pages[0].blocks,
-    onCommit: (e) => committed.push(...e),
-    onProgress: (s) => progress.push(s),
-  });
-  await assert.rejects(doc.ready(), MissingTranslationsError);
-  assert.equal(doc.missingCount, 1);
-  assert.equal(committed.length, 1);
-  assert.ok(progress.some((s) => s.includes("PLaMo")));
-  assert.ok(!progress.some((s) => s.includes("Gemini")));
-  await doc.repairMissing();
-  assert.equal(calls, 3);
-  assert.equal(doc.completed, true);
-  assert.equal(doc.missingCount, 0);
+  const blocks = [
+    { id: "a", text: "Hello.", translate: true },
+    { id: "b", text: "A token <|plamo:tag|> in the text.", translate: true },
+  ];
+  await assert.rejects(
+    tr.translateDocument([{ page: 1, blocks }], ["a", "b"]),
+    (error) => {
+      assert.ok(error instanceof MissingTranslationsError);
+      assert.deepEqual(error.missingIds, ["b"]);
+      assert.equal(error.issues[0].reason, "reserved");
+      assert.equal(error.partialTranslations.get("a"), "こんにちは");
+      return true;
+    }
+  );
+  assert.equal(prompts.length, 1);
+  assert.ok(!prompts[0].includes("context"));
 });
 
 test("cached paragraphs do not invoke the inference engine", async () => {
