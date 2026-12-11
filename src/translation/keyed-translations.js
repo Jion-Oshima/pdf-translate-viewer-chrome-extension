@@ -230,30 +230,12 @@ const citationList = (text) =>
   );
 const citations = (text) => citationList(text).sort().join(",");
 
-export function blockIssue(source, translated, sourceLanguage, targetLanguage) {
-  if (citations(source.text) !== citations(translated)) return "citation";
-  if (
-    sourceLanguage === "English" &&
-    targetLanguage !== "English" &&
-    source.text.normalize("NFKC").trim() === translated.normalize("NFKC").trim()
-  ) {
-    // Names/numbers/formulas may stay unchanged; descriptive English headings may not.
-    const ordinary =
-      source.text.match(
-        /\b(?:a|an|the|with|without|from|for|of|in|into|and|or|is|are|was|were|to|by)\b/gi
-      ) || [];
-    const section = source.text.replace(/^\s*\d+(?:\.\d+)*[.)]?\s+/, "").trim();
-    const descriptive =
-      ordinary.length ||
-      /^(?:abstract|introduction|background|overview|methods|results|discussion|conclusions?|references|appendix|acknowledg(?:e)?ments|experiments|evaluation|related work|implementation details)$/i.test(
-        section
-      );
-    // Captions are explanatory prose too. Bibliographies and author/affiliation
-    // paragraphs may retain publication names, so do not reject them by length.
-    if (["heading", "title", "caption"].includes(source.kind) && descriptive)
-      return "unchanged";
-  }
-  return null;
+// A translation that repeats its source is accepted: the model may keep a
+// paper title, a name or a term as written, and the reader sees at once when a
+// block stayed in the source language. Only a changed citation is rejected,
+// because a wrong reference number cannot be noticed by reading the translation.
+export function blockIssue(source, translated) {
+  return citations(source.text) !== citations(translated) ? "citation" : null;
 }
 
 export function taskIssue(task, key, values, src, dst) {

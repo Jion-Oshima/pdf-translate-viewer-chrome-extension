@@ -11,6 +11,7 @@ import {
 // `this.loca={offsets:[],version:1}`）。元のままだと奇数長のグリフで位置がずれ、一部の文字が消える。
 import "../lib/fontkit.umd.min.js";
 import { toRuns } from "./math.js";
+import { keepsSource } from "../translation/kept-source.js";
 
 const FONT_FILES = {
   serif: "fonts/BIZUDPMincho-Regular.ttf",
@@ -66,7 +67,8 @@ export async function exportPdf(mode, srcBytes, rows, onProgress = () => {}) {
     onProgress(`PDFを作成中… ${r.index}/${rows.length}ページ`);
     const page = pages[r.index - 1];
     for (const b of r.blocks || []) {
-      if (!b.ja || b.hidden) continue; // 訳を消した段落は原文のまま
+      // 訳を消した段落と、原文と同じ訳（そのまま残した題名など）は原文のまま
+      if (!b.ja || b.hidden || keepsSource(b, b.ja)) continue;
       drawBlock(
         page,
         await font(b.bold ? "bold" : b.sans ? "sans" : "serif"),

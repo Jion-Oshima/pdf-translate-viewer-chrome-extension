@@ -491,7 +491,6 @@ function parseKeyed(body, task, src, dst) {
     duplicate = 0,
     empty = 0,
     citation = 0,
-    unchanged = 0,
     protectedIssues = 0;
   for (const { id, text: value } of entries) {
     const source = task.byKey.get(id);
@@ -505,7 +504,6 @@ function parseKeyed(body, task, src, dst) {
     if (!source) continue;
     const issue = taskIssue(task, id, values, src, dst);
     if (issue === "citation") citation++;
-    else if (issue === "unchanged") unchanged++;
     else if (issue === "protected" || issue === "math") protectedIssues++;
     else if (issue === "pending") continue;
     else
@@ -533,7 +531,7 @@ function parseKeyed(body, task, src, dst) {
         translated: values.get(key) || "",
       }));
     throw new MissingTranslationsError(
-      `全文の翻訳を検証できませんでした（必要${task.byKey.size}件／受信${entries.length}件、補完対象${missing.length}件、参照番号不一致${citation}件、未翻訳${unchanged}件${protectedIssues ? `、保護データ不一致${protectedIssues}件` : ""}）。有効な訳文を保持しています。対象だけ再翻訳できます`,
+      `全文の翻訳を検証できませんでした（必要${task.byKey.size}件／受信${entries.length}件、補完対象${missing.length}件、参照番号不一致${citation}件${protectedIssues ? `、保護データ不一致${protectedIssues}件` : ""}）。有効な訳文を保持しています。対象だけ再翻訳できます`,
       out,
       missing,
       issues

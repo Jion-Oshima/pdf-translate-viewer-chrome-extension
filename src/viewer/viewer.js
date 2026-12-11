@@ -6,6 +6,7 @@ import {
   createTranslationStore,
   documentKey,
 } from "../translation/translation-store.js";
+import { keepsSource } from "../translation/kept-source.js";
 import { extractBlocks } from "../pdf/pdf-layout.js";
 import { loadTranslationBlocks } from "../pdf/translation-scope.js";
 import { createPdfLoadProgress } from "./pdf-load-progress.js";
@@ -1132,7 +1133,8 @@ function fillBlock(el, b, text) {
   el.style.textAlign = b.align;
   el.style.background = `rgb(${b.colors.bg})`;
   el.style.color = `rgb(${b.colors.fg})`;
-  el.classList.toggle("off", !!b.hidden);
+  // 原文と同じ訳（題名や名称をそのまま残したもの）は、重ねずに原文の紙面を見せる
+  el.classList.toggle("off", !!b.hidden || keepsSource(b, text));
   renderRuns(el, text);
   fitText(el, b);
 }
@@ -1204,7 +1206,10 @@ function showTools(el, onSource = false) {
     (state.translator?.ready && !state.translator.completed);
   redoBtn.title = "前後最大2段落を参照して、この段落を訳し直します";
   toggleBtn.hidden =
-    !!b.failed || typeof b.ja !== "string" || el.classList.contains("pending");
+    !!b.failed ||
+    typeof b.ja !== "string" ||
+    el.classList.contains("pending") ||
+    keepsSource(b, b.ja); // 原文と同じ訳は、もともと原文を見せている
   toggleBtn.textContent = b.hidden ? "訳を表示" : "原文を表示";
   toggleBtn.title = b.hidden
     ? "この段落の訳を元に戻します"
@@ -1830,7 +1835,6 @@ const REPAIR_TITLE =
   "翻訳できなかった段落だけを、全文を文脈として添えてGeminiへ送り直します。対象が多い場合は複数回に分けて送信します。";
 const ISSUE_REASONS = {
   citation: "引用番号（[12]など）が原文と合わない",
-  unchanged: "訳されず、原文のまま返ってきた",
   missing: "訳文が返ってこなかった",
   pending: "つながっている段落の訳が返ってこなかった",
   request: "Geminiへの送信が完了しなかった",

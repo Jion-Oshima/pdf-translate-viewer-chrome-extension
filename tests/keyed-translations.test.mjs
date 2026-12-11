@@ -126,61 +126,30 @@ test("citation checks preserve repeated markers while tolerating spacing and ful
   );
 });
 
-test("ordinary source headings cannot silently remain English, while names and formulas can", () => {
-  const title = {
-    text: "Learning from Images with a Predictive Architecture",
-    kind: "heading",
-  };
-  assert.equal(
-    blockIssue(title, title.text, "English", "Japanese"),
-    "unchanged"
-  );
+test("a translation that repeats its source is accepted, and only a changed citation is rejected", () => {
+  // A paper title, a heading, a caption or a name may be kept as written.
   for (const source of [
+    { text: "Attention Is All You Need", kind: "title" },
     {
-      text: "Learning From Images With A Predictive Architecture",
+      text: "Learning from Images with a Predictive Architecture",
       kind: "heading",
-    },
-    {
-      text: "Learning from images with a predictive architecture",
-      kind: "title",
     },
     { text: "ABSTRACT", kind: "heading" },
     { text: "1. Introduction", kind: "heading" },
+    {
+      text: "Figure 7. For each image, the first column contains the original image.",
+      kind: "caption",
+    },
+    { text: "I-JEPA", kind: "paragraph" },
+    { text: "Prior work [4].", kind: "paragraph" },
   ])
-    assert.equal(
-      blockIssue(source, source.text, "English", "Japanese"),
-      "unchanged"
-    );
-  for (const text of [
-    "I-JEPA",
-    "Mahmoud Assran",
-    "University of Oxford",
-    "$x$",
-  ]) {
-    assert.equal(
-      blockIssue({ text, kind: "paragraph" }, text, "English", "Japanese"),
-      null
-    );
-  }
-});
-
-test("unchanged explanatory captions are withheld rather than accepted as translated", () => {
-  const source = {
-    text: "Figure 7. For each image, the first column contains the original image.",
-    kind: "caption",
-  };
-  assert.equal(
-    blockIssue(source, source.text, "English", "Japanese"),
-    "unchanged"
-  );
+    assert.equal(blockIssue(source, source.text), null);
   assert.equal(
     blockIssue(
-      source,
-      "図7。各画像の最初の列は元の画像である。",
-      "English",
-      "Japanese"
+      { text: "Prior work [4].", kind: "paragraph" },
+      "Prior work [5]."
     ),
-    null
+    "citation"
   );
 });
 
@@ -526,7 +495,7 @@ test("diagnostics shrink after partial repair, survive invalid repair and clear 
         translate: true,
       },
     ],
-    [{ text: "Abstract", kind: "heading", translate: true }],
+    [{ text: "Later work [7].", kind: "paragraph", translate: true }],
   ];
   let calls = 0;
   t.mock.method(globalThis, "fetch", async (_url, init) => {
@@ -535,9 +504,9 @@ test("diagnostics shrink after partial repair, survive invalid repair and clear 
       keys = Object.keys(request.response_format.schema.properties);
     const values =
       calls === 1
-        ? ['保留 <svg onload="attack()">', "Abstract"]
+        ? ['保留 <svg onload="attack()">', "後の研究"]
         : calls === 2
-          ? ["別の保留", "要旨"]
+          ? ["別の保留", "後の研究 [7]"]
           : ["引用 [4]"];
     return Response.json(
       body(
@@ -560,7 +529,7 @@ test("diagnostics shrink after partial repair, survive invalid repair and clear 
     tr.issues.map(({ page, block, reason }) => [page, block, reason]),
     [
       [1, 1, "citation"],
-      [2, 1, "unchanged"],
+      [2, 1, "citation"],
     ]
   );
   assert.equal(tr.issues[0].source, blocks[0][1].text);

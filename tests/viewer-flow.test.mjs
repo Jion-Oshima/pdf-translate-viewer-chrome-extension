@@ -20,6 +20,7 @@ import {
 import { createPaperTitle } from "../src/viewer/paper-title.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 import { toRuns } from "../src/pdf/math.js";
+import { keepsSource } from "../src/translation/kept-source.js";
 import { createTranslationStore } from "../src/translation/translation-store.js";
 import { memoryBackend } from "./helpers/memory-store.mjs";
 import { createProtectedGeminiTranslator } from "../scripts/evaluation/formats/protected-translator.js";
@@ -217,6 +218,7 @@ async function viewer(
     horizontalZoomShift,
     verticalZoomShift,
     toRuns,
+    keepsSource,
     createCitationDialog: () => ({ open() {}, position() {} }),
     loadSettings: async () => ({
       engine,
@@ -480,7 +482,7 @@ test("keyed Gemini streams complete values without exposing partial strings", as
   assert.equal(api.state.translator.completed, true);
 });
 
-test("a source-identical keyed title cannot replace a previous local translation or enable export", async (t) => {
+test("a title that Gemini returns as written is accepted, replaces the local translation and allows export", async (t) => {
   let calls = 0;
   const api = await viewer(
     "chrome",
@@ -515,17 +517,18 @@ test("a source-identical keyed title cannot replace a previous local translation
   });
   await api.start("gemini");
   await idle(api);
-  assert.equal(block.ja, previous);
-  assert.equal(api.state.translator.missingCount, 1);
-  assert.equal(api.status(), "1段落を翻訳できませんでした");
-  // The reason is given in plain words on the line below the message.
-  assert.match(
-    api.createdElements.find((el) => el.className === "status-detail")
-      .textContent,
-    /ほかの段落の訳はそのまま読めます。理由: 訳されず、原文のまま返ってきた 1件/
+  // Keeping a title as written is the translator's choice, not a failure.
+  assert.notEqual(previous, block.text);
+  assert.equal(block.ja, block.text);
+  assert.equal(api.state.translator.missingCount, 0);
+  assert.equal(api.state.translator.completed, true);
+  assert.equal(api.status(), "全文の翻訳が完了しました");
+  assert.equal(
+    api.createdElements.filter((el) => el.className === "page-msg err").length,
+    0
   );
   api.element("#download").onclick();
-  assert.equal(api.element("#downloadTranslated").disabled, true);
+  assert.equal(api.element("#downloadTranslated").disabled, false);
   assert.equal(calls, 1);
 });
 
@@ -2190,7 +2193,7 @@ test("Gemini validation details expose problem pages, original text and withheld
                 Object.fromEntries(
                   keys.map((key, i) => [
                     key,
-                    ["引用が欠落", "Abstract", "問題のない訳"][i],
+                    ["引用が欠落", "番号が違う [9]", "問題のない訳"][i],
                   ])
                 )
               ),
@@ -2209,8 +2212,7 @@ test("Gemini validation details expose problem pages, original text and withheld
     createKeyedGeminiTranslator
   );
   api.state.rows[0].blocks[0].text = "Prior work [4,5,18].";
-  api.state.rows[1].blocks[0].text = "Abstract";
-  api.state.rows[1].blocks[0].kind = "heading";
+  api.state.rows[1].blocks[0].text = "Later work [7].";
   await api.start("gemini");
   await idle(api);
   const issues = api.state.translator.issues;
@@ -2219,7 +2221,7 @@ test("Gemini validation details expose problem pages, original text and withheld
     issues.map(({ page, block, reason }) => [page, block, reason]),
     [
       [1, 1, "citation"],
-      [2, 1, "unchanged"],
+      [2, 1, "citation"],
     ]
   );
   const shown = () =>
@@ -2231,7 +2233,7 @@ test("Gemini validation details expose problem pages, original text and withheld
   assert.match(shown(), /1: 引用番号（\[12\]など）が原文と合わない/);
   assert.match(shown(), /原文: Prior work \[4,5,18\]/);
   assert.match(shown(), /採用しなかった訳文: 引用が欠落/);
-  assert.doesNotMatch(shown(), /1: 訳されず、原文のまま返ってきた/);
+  assert.doesNotMatch(shown(), /原文: Later work/);
   const mark = (row) =>
     api.placedBlocks.find((p) => p.block === row.blocks[0])?.el;
   assert.ok(mark(api.state.rows[0]).classList.contains("issue"));
@@ -2250,7 +2252,7 @@ test("Gemini validation details expose problem pages, original text and withheld
   api.enqueue(api.state.rows[1]);
   await idle(api);
   assert.equal(banners().length, 2);
-  assert.match(shown(), /1: 訳されず、原文のまま返ってきた/);
+  assert.match(shown(), /原文: Later work \[7\]/);
   assert.ok(mark(api.state.rows[1]).classList.contains("issue"));
   // A page without a problem gets neither a banner nor a mark.
   api.enqueue(api.state.rows[2]);
