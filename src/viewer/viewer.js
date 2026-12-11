@@ -9,6 +9,7 @@ import {
 import { keepsSource } from "../translation/kept-source.js";
 import { extractBlocks } from "../pdf/pdf-layout.js";
 import { loadTranslationBlocks } from "../pdf/translation-scope.js";
+import { keepTargetLanguage } from "../pdf/target-language.js";
 import { createPdfLoadProgress } from "./pdf-load-progress.js";
 import { horizontalZoomShift, verticalZoomShift } from "./zoom-anchor.js";
 import { toRuns } from "../pdf/math.js";
@@ -78,6 +79,7 @@ const state = {
   zoom: Number(localStorage.getItem("zoom")) || 1, // ユーザーが選んだ倍率
   fitMode: null, // width / height。手動の倍率変更で解除する
   fit: 2, // 片側だけ表示するときに画面幅に合わせる倍率（buildRows で計算）
+  spread: localStorage.getItem("spread") === "1", // 片側表示で2ページを横に並べる
   settings: await loadSettings(),
 };
 let pageNavigationFrame = null;
@@ -123,7 +125,7 @@ const setStatus = (t, actions = []) => {
       t
     );
   status.classList.toggle("error", error);
-  if (!error && /完了しました|翻訳済み|保存しました/.test(t)) {
+  if (!error && /完了しました|翻訳済み|保存しました|原文のまま表示/.test(t)) {
     statusTimer = setTimeout(() => {
       status.hidden = true;
     }, 3000);
@@ -177,17 +179,43 @@ dstSel.value = localStorage.getItem("dst") || "ja";
 viewSel.value = localStorage.getItem("view") || "both";
 
 // ---------- 表示の切り替え（保存もこの表示に合わせる） ----------
+// 2ページ表示：原文だけ・訳文だけのとき、隣り合う2ページ（1・2、3・4…）を横に並べる。
+// 「両方」は原文と訳文で2列を使うので、対象にしない
+const isSpread = () => state.spread && viewSel.value !== "both";
+// 横に並ぶページの数
+const columns = () => (viewSel.value === "both" || state.spread ? 2 : 1);
+// 2ページ表示で、その行と同じ段の左に置かれる行
+const spreadLead = (r) =>
+  isSpread() && r ? state.rows[r.index - 1 - ((r.index - 1) % 2)] || r : r;
+
 function applyView() {
   const fitRow = state.fitMode ? currentFitRow() : null;
   document.body.dataset.view = viewSel.value;
+  if (isSpread()) document.body.dataset.spread = "on";
+  else delete document.body.dataset.spread;
+  const spreadButton = $("#spread");
+  // 「両方」では使えない。disabled属性にすると、カーソルが処理中の形になり、
+  // マウスを乗せても理由を出せない。aria-disabledで示し、理由はすぐ出る吹き出し
+  // （data-tip、CSSで表示）にする。標準のtitleは出るまで2秒近くかかる
+  const unavailable = viewSel.value === "both";
+  spreadButton.setAttribute("aria-disabled", String(unavailable));
+  spreadButton.title = unavailable ? "" : "2ページを横に並べて表示";
+  if (unavailable)
+    spreadButton.setAttribute(
+      "data-tip",
+      "2ページ表示は「原文のみ」「翻訳後のみ」で使えます"
+    );
+  else spreadButton.removeAttribute("data-tip");
+  spreadButton.setAttribute("aria-pressed", String(isSpread()));
   localStorage.setItem("view", viewSel.value);
+  localStorage.setItem("spread", state.spread ? "1" : "0");
   if (state.fitMode && fitRow) fitToViewport(state.fitMode, fitRow);
   else applyZoom();
 }
 
 // ---------- 拡大・縮小 ----------
-// 表示上の倍率。片側表示のときは、空いた幅いっぱいまで大きくする
-const viewZoom = () => state.zoom * (viewSel.value === "both" ? 1 : state.fit);
+// 表示上の倍率。1ページだけを横に置くときは、空いた幅いっぱいまで大きくする
+const viewZoom = () => state.zoom * (columns() === 2 ? 1 : state.fit);
 const ZOOM_SETTLE_MS = 140;
 const ZOOM_GESTURE_SENSITIVITY = 0.007; // ピンチ・ホイールの移動量に対する倍率変化
 let wheelZoom = 0,
@@ -251,10 +279,28 @@ function applyZoom(anchor = null, { deferRender = false } = {}) {
 // ここではCSS pxの幅を明示し、余白用の倍率補正が二重に掛からないようにする。
 function setRowWidth(r, available) {
   if (!r.element || !r.vp) return;
-  const columns = viewSel.value === "both" ? 2 : 1;
-  const content = r.vp.width * columns + GAP * (columns - 1);
+  if (isSpread()) {
+    // 行は1ページ分の幅にし、左右の並びと中央寄せは #pages のグリッドに任せる
+    r.element.style.width = r.vp.width + "px";
+    return;
+  }
+  const count = columns();
+  const content = r.vp.width * count + GAP * (count - 1);
   const scale = zoomGesture?.base ?? viewZoom(); // 操作中はプレビュー前のレイアウト幅を保つ
   r.element.style.width = Math.max(content, available / scale) + "px";
+}
+
+// 2ページ表示の横位置。収まる間は中央、はみ出したら左端を保って右へ広げる
+// （中央寄せのままだと、左にはみ出した分へスクロールできない）
+function alignSpread(available) {
+  if (!isSpread()) {
+    pagesEl.style.justifyContent = "";
+    return;
+  }
+  const widest = Math.max(0, ...state.rows.map((r) => r.vp?.width || 0));
+  const scale = zoomGesture?.base ?? viewZoom();
+  pagesEl.style.justifyContent =
+    (widest * 2 + GAP) * scale <= available ? "center" : "start";
 }
 
 function updateRowWidths() {
@@ -266,6 +312,7 @@ function updateRowWidths() {
     (parseFloat(cs.paddingRight) || 0);
   if (available <= 0) return;
   for (const r of state.rows) setRowWidth(r, available);
+  alignSpread(available);
 }
 
 function stepZoom(dir) {
@@ -302,12 +349,12 @@ function fitToViewport(mode, row = currentFitRow(), align = true) {
     document.documentElement.clientHeight -
     headerHeight -
     2 * padding("paddingTop");
-  const columns = viewSel.value === "both" ? 2 : 1;
+  const count = columns();
   const displayScale =
     mode === "width"
-      ? width / (row.vp.width * columns + GAP * (columns - 1))
+      ? width / (row.vp.width * count + GAP * (count - 1))
       : height / row.vp.height;
-  const zoom = displayScale / (columns === 2 ? 1 : state.fit);
+  const zoom = displayScale / (count === 2 ? 1 : state.fit);
   if (!Number.isFinite(zoom) || zoom <= 0) return;
   const changed = state.fitMode !== mode || Math.abs(state.zoom - zoom) > 1e-6;
   state.fitMode = mode;
@@ -371,15 +418,17 @@ function startZoomGesture(e) {
     rowElement?._row ||
     state.rows.find((r) => r.left === pageElement || r.right === pageElement) ||
     currentFitRow();
-  const first = viewSel.value === "ja" ? row?.right : row?.left;
+  // 横方向の基準は、並んだページの左端（2ページ表示では同じ段の左のページ）
+  const lead = spreadLead(row);
+  const first = viewSel.value === "ja" ? lead?.right : lead?.left;
   // 余白上のピンチでも、幅が変わらない外側コンテナではなくPDFを基準にする。
   const element = pageElement || first || rowElement || pagesEl;
   const box = element.getBoundingClientRect();
   const firstBox = first === element ? box : first?.getBoundingClientRect?.();
   const cs = getComputedStyle(pagesEl);
-  const columns = viewSel.value === "both" ? 2 : 1;
+  const count = columns();
   const width =
-    row?.vp && (row.vp.width * columns + GAP * (columns - 1)) * viewZoom();
+    row?.vp && (row.vp.width * count + GAP * (count - 1)) * viewZoom();
   const horizontal =
     firstBox && Number.isFinite(firstBox.left) && Number.isFinite(width)
       ? {
@@ -515,8 +564,10 @@ function updatePageNavigation(page = state.currentPage) {
   input.disabled = !ready;
   input.style.width = `${Math.max(2, String(total).length) + 2}ch`;
   $("#pageTotal").textContent = String(total);
+  // 2ページ表示では段ごとに進むので、最後の段の左のページが終点になる
+  const last = isSpread() ? total - ((total - 1) % 2) : total;
   $("#prevPage").disabled = !ready || state.currentPage <= 1;
-  $("#nextPage").disabled = !ready || state.currentPage >= total;
+  $("#nextPage").disabled = !ready || state.currentPage >= last;
 }
 
 function schedulePageNavigation() {
@@ -571,8 +622,10 @@ function goToPage(page) {
   return true;
 }
 
-$("#prevPage").onclick = () => goToPage(state.currentPage - 1);
-$("#nextPage").onclick = () => goToPage(state.currentPage + 1);
+// 2ページ表示では、1段（2ページ）ずつ動かす
+const pageStep = () => (isSpread() ? 2 : 1);
+$("#prevPage").onclick = () => goToPage(state.currentPage - pageStep());
+$("#nextPage").onclick = () => goToPage(state.currentPage + pageStep());
 $("#pageNumber").onfocus = () => $("#pageNumber").select();
 $("#pageNumber").onblur = () => updatePageNavigation();
 $("#pageNumber").onkeydown = (e) => {
@@ -610,6 +663,14 @@ function rerenderVisible({ defer = false } = {}) {
 }
 
 applyView();
+$("#spread").onclick = () => {
+  if (viewSel.value === "both") return; // 使えない理由はボタンのtitleに出している
+  const page = state.currentPage;
+  state.spread = !state.spread;
+  applyView();
+  // 並べ方が変わると高さの割合では同じページに戻らないので、見ていたページへ合わせ直す
+  if (!state.fitMode && page) goToPage(page);
+};
 viewSel.onchange = () => {
   applyView();
   if (viewSel.value === "ja" && !state.enabled && state.pdf) start(); // 訳文だけ見たいなら翻訳も始める
@@ -783,6 +844,7 @@ async function buildRows() {
     state.rows.push(r);
     io.observe(row);
   }
+  alignSpread(inner);
   updatePageNavigation(1);
   schedulePageNavigation();
   if (state.fitMode) fitToViewport(state.fitMode);
@@ -915,7 +977,7 @@ function releasePage(r) {
 }
 
 // ---------- レイアウト解析（文字 → 行 → ブロック） ----------
-function getPageBlocks(r) {
+function readPageBlocks(r) {
   // 全文を先に読む場合も、フォント情報を読み込んでから段落を判定する。
   return loadTranslationBlocks(
     r,
@@ -930,6 +992,21 @@ function getPageBlocks(r) {
         .getTextContent()
         .then((content) => content.items.map((item) => item.str ?? ""))
   );
+}
+
+// 訳文の言語で書かれたブロックは、翻訳の対象から外して原文のまま見せる。
+// 言語の組を変えたら、判定し直す。
+async function getPageBlocks(r) {
+  const blocks = await readPageBlocks(r);
+  const pair = `${srcSel.value}:${dstSel.value}`;
+  if (r.languagePair !== pair) {
+    r.languagePair = pair;
+    r.keptLanguage = keepTargetLanguage(blocks, {
+      sourceLanguage: srcSel.value,
+      targetLanguage: dstSel.value,
+    });
+  }
+  return blocks;
 }
 
 // ---------- 色の推定（背景色と文字色をページ画像から拾う） ----------
@@ -1489,6 +1566,19 @@ function chooseTranslation(engine) {
   return start(engine, { fresh: again });
 }
 
+// 日本語で書かれていて、訳さずにそのまま見せているページ（読み取りが済んだ範囲）
+function keptPages() {
+  return state.rows.filter((r) => r.keptLanguage).length;
+}
+
+// counted: 全ページを読み終えているときだけ、ページ数を添える
+// （ローカルAIは先読みした範囲しか読まないので、数が途中で変わる）
+function keptPagesNote(counted) {
+  const kept = keptPages();
+  if (!kept) return "";
+  return `（日本語の${counted ? kept : ""}ページは原文のまま表示）`;
+}
+
 // 全文を訳し直すときは、それまでの訳（タブ内の記憶と、読み込んだ保存分）を使わないようにする。
 // 訳し直しが失敗・中断したあとの再試行は、保存を使う普通の開始になる。そこで前の訳が残っていると、
 // 何も送らずに前の訳で「完了」になってしまう。消したあとは、訳し直しで届いた分だけが再利用される。
@@ -1504,11 +1594,15 @@ function forgetGeminiTranslations(saved, cacheKey) {
 }
 
 function completionMessage(translator) {
+  if (keptPages() === state.rows.length)
+    return "日本語のPDFなので、原文のまま表示しています";
   if (translator.savedOnly && !translator.repaired)
-    return "保存した翻訳を表示しました";
-  return translator.originalCount
-    ? `翻訳が完了しました（数式の読み取りが不確かな${translator.originalCount}ブロックは原文で保持）`
-    : "全文の翻訳が完了しました";
+    return "保存した翻訳を表示しました" + keptPagesNote(true);
+  return (
+    (translator.originalCount
+      ? `翻訳が完了しました（数式の読み取りが不確かな${translator.originalCount}ブロックは原文で保持）`
+      : "全文の翻訳が完了しました") + keptPagesNote(true)
+  );
 }
 
 // savedOnly: Geminiでは保存した訳だけを表示し、訳のない段落は不足として残す（送信しない）
@@ -1645,6 +1739,8 @@ async function start(
       r.translated = false;
       r.queued = false;
       r.failed = false;
+      // 言語の組が変わったら、読み直していないページの古い判定を残さない
+      if (r.languagePair !== pair) r.keptLanguage = false;
       r.previewEls = new Map();
       r.previousTranslations = preserve
         ? new Map(
@@ -1845,9 +1941,9 @@ async function pump() {
     if (!reportedErrors.has(error)) reportFailure(state.translator, error);
   } else if (!state.exporting)
     setStatus(
-      state.translator.ready
+      state.translator.ready || keptPages() === state.rows.length
         ? completionMessage(state.translator)
-        : "先読み範囲の翻訳が完了しました"
+        : "先読み範囲の翻訳が完了しました" + keptPagesNote(false)
     );
 }
 
@@ -2234,8 +2330,9 @@ async function translatePageInner(r, translator) {
 
   const targets = r.blocks.filter((b) => b.translate);
   if (!targets.length) {
-    // Bibliographies and figure-only pages intentionally keep their originals.
-    if (!r.blocks.some((b) => b.translationSkip)) {
+    // Bibliographies, figure-only pages and pages already in the target
+    // language intentionally keep their originals.
+    if (!r.keptLanguage && !r.blocks.some((b) => b.translationSkip)) {
       const msg = document.createElement("div");
       msg.className = "page-msg";
       msg.textContent =
