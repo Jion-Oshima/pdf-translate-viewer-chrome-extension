@@ -1,8 +1,12 @@
 import { cachedModelFile, modelInfo } from "./browser-models.js";
 
 // How the model runs: CPU threads and whether to use WebGPU.
+// Leave two cores to the page and the OS, and use at most 8 threads: on an
+// M5 (10 cores), 8 threads were 10-20% faster than 4, and 10 were slower than 8.
+export const threadCount = (cores = navigator.hardwareConcurrency || 1) =>
+  Math.min(cores, 8, Math.max(4, cores - 2));
 export const defaultRuntimeOptions = () => ({
-  threads: Math.min(4, navigator.hardwareConcurrency || 1),
+  threads: threadCount(),
   gpu: false,
 });
 
