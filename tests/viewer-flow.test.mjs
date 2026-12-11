@@ -2281,6 +2281,62 @@ test("Gemini validation details expose problem pages, original text and withheld
   assert.equal(api.state.translator.completed, false);
 });
 
+test("a problem block on a page opened after the failure shows the translation it still has", async (t) => {
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const request = JSON.parse(init.body),
+      keys = Object.keys(request.response_format.schema.properties);
+    // The citations of pages 2 and 3 are dropped.
+    return Response.json({
+      status: "completed",
+      steps: [
+        {
+          type: "model_output",
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                Object.fromEntries(keys.map((key) => [key, "引用のない訳"]))
+              ),
+            },
+          ],
+        },
+      ],
+    });
+  });
+  const api = await viewer(
+    "gemini",
+    {},
+    null,
+    1,
+    null,
+    createKeyedGeminiTranslator
+  );
+  const [, second, third] = api.state.rows;
+  for (const row of [second, third]) {
+    row.blocks[0].text = `Prior work on page ${row.index} [4].`;
+    row.blocks[0].ja = "前のローカル訳";
+  }
+  api.state.translationPair = "en:ja"; // The earlier translation is kept.
+  second.srcCanvas = {}; // The image of page 2 is already there.
+  await api.start("gemini");
+  await idle(api);
+  const mark = (row) =>
+    api.placedBlocks.find((p) => p.block === row.blocks[0])?.el;
+  assert.equal(mark(second), undefined);
+  api.enqueue(second);
+  api.enqueue(third);
+  await idle(api);
+  // The block shows what a save would write, with its mark.
+  assert.equal(second.blocks[0].ja, "前のローカル訳");
+  assert.equal(mark(second).textContent, "前のローカル訳");
+  assert.ok(mark(second).classList.contains("issue"));
+  assert.equal(mark(second).getAttribute("data-issue"), "1");
+  assert.equal(mark(second)._unfilled, false);
+  // Without the page image, it is drawn when the page is rendered.
+  assert.equal(mark(third)._unfilled, true);
+  assert.ok(mark(third).classList.contains("issue"));
+});
+
 test("automatic local work can switch to Gemini without waiting for an old local promise", async (t) => {
   let releaseLocal,
     releaseGemini,
@@ -3250,6 +3306,17 @@ test("a saved translation that misses some paragraphs sends nothing until a repa
   assert.equal(api.state.rows[0].blocks[0].ja, "保存訳 1");
   assert.match(api.status(), /2段落は保存した訳がなく、原文のまま/);
   assert.equal(api.state.translator.missingCount, 2);
+  // Nothing was sent, so the page does not say that translating failed.
+  api.enqueue(api.state.rows[1]);
+  await idle(api);
+  const shown = api.createdElements.map((el) => el.textContent || "");
+  assert.ok(shown.includes("文書全体の2段落をGeminiで翻訳"));
+  assert.ok(!shown.some((text) => /再翻訳/.test(text)));
+  assert.equal(
+    api.placedBlocks.find((p) => p.block === api.state.rows[1].blocks[0]).el
+      .title,
+    "保存した訳がない（まだ送っていない）"
+  );
 });
 
 test("an unfinished saved translation does not replace the automatic local translation", async (t) => {
