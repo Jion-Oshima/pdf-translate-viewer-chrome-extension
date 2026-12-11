@@ -1940,6 +1940,119 @@ test("saved 70% startup centers the pair seam and both single-page views using e
   );
 });
 
+test("two-page view lays single-language pages out in pairs at the two-column scale", async () => {
+  const api = await viewer("gemini", {}, null, 0.7);
+  fitFixture(api);
+  api.document.documentElement.clientWidth = 2048;
+  api.element("#pages").clientWidth = 2048;
+  api.state.rows = [];
+  api.state.pdf = {
+    numPages: 3,
+    getPage: async () => ({
+      getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale }),
+    }),
+  };
+  await api.buildRows();
+  for (const row of api.state.rows)
+    row.left.getBoundingClientRect = row.right.getBoundingClientRect = () => ({
+      top: 80,
+      bottom: 880,
+      height: 800,
+    });
+  const pages = api.element("#pages"),
+    button = api.element("#spread"),
+    row = api.state.rows[0];
+  const pageWidth = parseFloat(row.left.style.width);
+  // "Both" already uses two columns, so the button is unavailable there. It
+  // is not a disabled element, so that hovering it shows the reason.
+  assert.equal(button.getAttribute("aria-disabled"), "true");
+  assert.match(
+    button.getAttribute("data-tip"),
+    /「原文のみ」「翻訳後のみ」で使えます/
+  );
+  assert.equal(button.title, ""); // The slow native tooltip is not used here.
+  assert.ok(!button.disabled);
+  button.onclick();
+  assert.equal(api.document.body.dataset.spread, undefined);
+  assert.equal(api.state.spread, false);
+  api.viewSelect.value = "orig";
+  api.viewSelect.onchange();
+  assert.equal(button.getAttribute("aria-disabled"), "false");
+  assert.equal(button.title, "2ページを横に並べて表示");
+  assert.equal(button.getAttribute("data-tip"), undefined);
+  assert.equal(button.getAttribute("aria-pressed"), "false");
+  const single = api.rendering.viewZoom();
+  button.onclick();
+  assert.equal(api.document.body.dataset.spread, "on");
+  assert.equal(button.getAttribute("aria-pressed"), "true");
+  // Two pages share the width, as in "both": no single-page enlargement.
+  near(api.rendering.viewZoom(), 0.7);
+  assert.ok(single > api.rendering.viewZoom());
+  for (const r of api.state.rows)
+    near(parseFloat(r.element.style.width), pageWidth);
+  assert.equal(pages.style.justifyContent, "center");
+  // Fit to width uses the pair, not one page.
+  api.element("#fitWidth").onclick();
+  near((pageWidth * 2 + 12) * api.rendering.viewZoom(), 2048 - 28);
+  // Once the pair is wider than the window, it stays reachable from the left.
+  api.element("#zoomIn").onclick();
+  assert.equal(pages.style.justifyContent, "start");
+  api.element("#zoomReset").onclick();
+  assert.equal(pages.style.justifyContent, "center");
+  // The translated side pairs up the same way.
+  api.viewSelect.value = "ja";
+  api.document.body.dataset.view = "ja";
+  api.state.enabled = true; // Showing translations must not start a request here.
+  api.viewSelect.onchange();
+  assert.equal(api.document.body.dataset.spread, "on");
+  near(parseFloat(row.element.style.width), pageWidth);
+  // "Both" returns to one page per row and keeps the choice for later.
+  api.viewSelect.value = "both";
+  api.viewSelect.onchange();
+  assert.equal(api.document.body.dataset.spread, undefined);
+  assert.equal(button.getAttribute("aria-disabled"), "true");
+  assert.equal(pages.style.justifyContent, "");
+  near(
+    parseFloat(row.element.style.width) * api.rendering.viewZoom(),
+    2048 - 28
+  );
+  api.viewSelect.value = "orig";
+  api.viewSelect.onchange();
+  assert.equal(api.document.body.dataset.spread, "on");
+  button.onclick();
+  assert.equal(api.document.body.dataset.spread, undefined);
+  // The zoom was reset to 100% above: one page fills the width again.
+  near(api.rendering.viewZoom(), single / 0.7);
+});
+
+test("two-page view moves one pair at a time and stops at the last pair", async () => {
+  const api = await viewer();
+  fitFixture(api);
+  api.viewSelect.value = "orig";
+  api.viewSelect.onchange();
+  api.element("#spread").onclick();
+  assert.equal(api.state.currentPage, 1);
+  api.element("#nextPage").onclick();
+  assert.equal(api.state.currentPage, 3);
+  // Page 3 stands alone in the last pair of a three-page PDF.
+  assert.equal(api.element("#nextPage").disabled, true);
+  api.element("#prevPage").onclick();
+  assert.equal(api.state.currentPage, 1);
+  assert.equal(api.element("#prevPage").disabled, true);
+  // With four pages, the last pair starts at page 3 as well.
+  api.state.rows.push({ ...api.state.rows[2], index: 4 });
+  api.state.pdf = { numPages: 4 };
+  api.goToPage(3);
+  assert.equal(api.element("#nextPage").disabled, true);
+  api.goToPage(2);
+  assert.equal(api.element("#nextPage").disabled, false);
+  // One page at a time again once the two-page view is off.
+  api.element("#spread").onclick();
+  api.goToPage(1);
+  api.element("#nextPage").onclick();
+  assert.equal(api.state.currentPage, 2);
+});
+
 test("vertical zoom limit uses the document start rather than the currently pointed page", async () => {
   const api = await viewer();
   fitFixture(api);
