@@ -450,6 +450,27 @@ button:disabled {
 #settings .model-row .note {
   margin: 0;
 }
+/* 設定画面：翻訳エンジンの比較（◎○△×） */
+#settings .engine-compare {
+  width: 100%;
+  margin: 12px 0 0;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+#settings .engine-compare th,
+#settings .engine-compare td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  font-weight: normal;
+}
+#settings .engine-compare thead th {
+  font-weight: 600;
+}
+#settings .engine-compare tbody th {
+  text-align: left;
+  white-space: nowrap;
+}
 #status {
   position: absolute;
   top: calc(100% + 8px);

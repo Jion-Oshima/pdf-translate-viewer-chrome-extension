@@ -376,6 +376,64 @@
             >PDFを開いたときの自動翻訳と、「ローカルAI」ボタンで最初に選ばれているエンジンです。ボタンの▾では、開いているPDFだけ切り替えられます。PLaMoのモデルがまだないときは、自動ではダウンロードしません。</span
           >
         </div>
+        <table class="engine-compare" aria-label="翻訳エンジンの比較">
+          <thead>
+            <tr>
+              <th></th>
+              <th>内蔵AI</th>
+              <th>PLaMo 0.8B</th>
+              <th>PLaMo 2B</th>
+              <th>Gemini</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>訳の質</th>
+              <td>△</td>
+              <td>○</td>
+              <td>○</td>
+              <td>◎</td>
+            </tr>
+            <tr>
+              <th>速さ</th>
+              <td>◎</td>
+              <td>○</td>
+              <td>△</td>
+              <td>○</td>
+            </tr>
+            <tr>
+              <th>本文を外に送らない</th>
+              <td>◎</td>
+              <td>◎</td>
+              <td>◎</td>
+              <td>×</td>
+            </tr>
+            <tr>
+              <th>パソコンの負荷</th>
+              <td>◎</td>
+              <td>△</td>
+              <td>×</td>
+              <td>◎</td>
+            </tr>
+            <tr>
+              <th>準備の手軽さ</th>
+              <td>◎</td>
+              <td>○</td>
+              <td>△</td>
+              <td>△</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">
+          ◎とても良い・○良い・△やや劣る・×劣る。速さと負荷はM5のMacBook
+          Proでの目安です。PLaMoは、数式を含む段落を原文のまま残します。準備は、PLaMoが初回のダウンロード（0.8Bは約573MB、2Bは約1.81GB）、GeminiがAPIキーの取得です（料金は使った分だけ、無料枠あり）。
+          <a
+            href="https://github.com/MurakawaTakuya/pdf-translate-viewer-chrome-extension#翻訳エンジンの比較"
+            target="_blank"
+            rel="noopener noreferrer"
+            >詳しい比較（README）</a
+          >
+        </p>
         <h3>PLaMo ブラウザ内翻訳</h3>
         <p class="note">
           モデルは、ツールバーの「ローカルAI」ボタンの右にある▾で選びます。まだないモデルは、ボタンを押したときに確認してからダウンロードします。
