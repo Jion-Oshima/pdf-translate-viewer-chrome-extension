@@ -17,6 +17,20 @@ export const PLAMO_MODELS = Object.freeze({
   },
 });
 
+// 画面に出す大きさ（約573MB、約1.81GB）
+export const modelSize = (model) => {
+  const { bytes } = modelInfo(model);
+  return bytes >= 1e9
+    ? `約${(bytes / 1e9).toFixed(2)}GB`
+    : `約${Math.round(bytes / 1e6)}MB`;
+};
+
+// 手持ちのGGUFファイルがどのモデルか。公式ファイルは大きさが違うので、大きさで見分ける
+// （中身はこのあとSHA-256で確かめる）
+export const modelForSize = (bytes) =>
+  Object.keys(PLAMO_MODELS).find((id) => PLAMO_MODELS[id].bytes === bytes) ||
+  null;
+
 export function modelInfo(model) {
   const info = PLAMO_MODELS[model];
   if (!info) throw new Error("PLaMoは0.8Bまたは2Bを選択してください");
@@ -61,7 +75,7 @@ export async function modelStatus(model) {
 export async function cachedModelFile(model) {
   if (!(await modelStatus(model)).ready)
     throw new Error(
-      "設定画面の「モデルをダウンロード」で、初回の準備をしてください"
+      "PLaMoのモデルがありません。「PLaMo」ボタンを押すとダウンロードできます"
     );
   const info = modelInfo(model);
   return (await (await directory()).getFileHandle(info.filename)).getFile();
@@ -158,6 +172,16 @@ async function prepareUnlocked(model, { signal, onProgress, file } = {}) {
       });
     throw error;
   }
+}
+
+// 保存したモデルを消す。ダウンロードと同じロックを使い、書き込みの途中では消さない
+export function removeModel(model) {
+  const info = modelInfo(model);
+  return navigator.locks.request(`plamo-download-${model}`, async () => {
+    const dir = await directory();
+    await dir.removeEntry(info.filename + ".json").catch(() => {});
+    await dir.removeEntry(info.filename).catch(() => {});
+  });
 }
 
 export function prepareModel(model, options = {}) {

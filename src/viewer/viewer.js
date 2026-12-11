@@ -1,8 +1,14 @@
 import * as pdfjsLib from "../lib/pdf.min.mjs";
-import { loadSettings, openSettings } from "./settings.js";
+import { loadSettings, openSettings, saveSettings } from "./settings.js";
 import { createKeyedGeminiTranslator as createGeminiTranslator } from "../translation/gemini.js";
 import { createPlamoTranslator, plamoCacheKey } from "../translation/plamo.js";
-import { modelStatus } from "../translation/browser-models.js";
+import {
+  PLAMO_MODELS,
+  modelInfo,
+  modelSize,
+  modelStatus,
+  prepareModel,
+} from "../translation/browser-models.js";
 import { createDocumentTranslator } from "../translation/document-translator.js";
 import {
   createTranslationStore,
@@ -149,6 +155,11 @@ function beginTranslation() {
   };
 }
 
+// 翻訳ボタンの右の▾で開く一覧。field: 選んだモデルを入れる設定の項目
+const MODEL_MENUS = {
+  plamo: { button: "#plamoModels", menu: "#plamoMenu", field: "plamoModel" },
+};
+
 function updateStartButton() {
   const busy = [...translationActivities].some(
     (a) => a.version === state.translationVersion
@@ -167,6 +178,8 @@ function updateStartButton() {
     const button = $(selector),
       active = busy && state.engine === engine;
     button.disabled = state.exporting;
+    const models = MODEL_MENUS[engine];
+    if (models) $(models.button).disabled = state.exporting;
     button.classList.toggle("loading", active);
     button.setAttribute("aria-busy", String(active));
     button.textContent = active ? "中断" : label;
@@ -179,7 +192,7 @@ function updateStartButton() {
       : engine === "chrome"
         ? "ローカルAIで翻訳。ブラウザ内蔵AIを使い、文章は外部に送られません。"
         : engine === "plamo"
-          ? "PLaMoで翻訳。ブラウザ内で実行します。サーバーの起動は不要です。"
+          ? `${label}で翻訳。ブラウザ内で実行し、文章は外部に送られません。初めて使うモデルは、確認してからダウンロードします。`
           : "Geminiで翻訳。PDF全文をGoogleへ送信します。APIキーが必要です。";
   }
 }
@@ -765,7 +778,7 @@ async function autoTranslateOnOpen() {
   const saved = await savedTranslations;
   const { geminiKey, geminiModel } = state.settings;
   if (state.settings.autoTranslateEngine === "plamo") {
-    await start("plamo");
+    await start("plamo", { auto: true });
     return;
   }
   if (
@@ -1579,10 +1592,12 @@ function chooseTranslation(engine) {
   }
   // 訳が出ている状態で同じボタンをもう一度押したら、保存を使わずに訳し直す。
   // Geminiは全文が完了しているときだけ（中断・不足のあとは残りだけを送る）
+  // モデルや言語を変えたあとは訳し直しではなく、その設定での普通の開始にする（保存した訳があれば使う）
   const again =
     state.engine === engine &&
     (["gemini", "plamo"].includes(engine)
-      ? !!state.translator?.completed
+      ? !!state.translator?.completed &&
+        state.translator.cacheKey === documentCacheKey(engine)
       : !!state.translator);
   return start(engine, { fresh: again });
 }
@@ -1629,9 +1644,28 @@ function completionMessage(translator) {
 
 // savedOnly: Geminiでは保存した訳だけを表示し、訳のない段落は不足として残す（送信しない）
 // fresh: 保存（とタブ内の記憶）にある訳を使わずに全文を訳し直す。新しい訳で保存を上書きする
+// 全文を1つの処理で訳すエンジン（Gemini・PLaMo）の、いまの設定での訳の保存キー
+function documentCacheKey(engine) {
+  return engine === "plamo"
+    ? plamoCacheKey(state.settings.plamoModel, srcSel.value, dstSel.value)
+    : geminiCacheKey(state.settings.geminiModel, srcSel.value, dstSel.value);
+}
+
+// まだないPLaMoのモデルを、ダウンロードしてよいか確かめる
+function confirmModelDownload(model) {
+  const { label } = modelInfo(model);
+  return confirmDialog($("#confirm"), {
+    message: `${label}（${modelSize(model)}）をダウンロードしますか？`,
+    detail:
+      "このモデルを使うのは初めてです。Hugging Faceの公式配布から取得して、このブラウザに保存します。次からはダウンロードせずに翻訳を始めます。",
+    action: "ダウンロードして翻訳",
+  });
+}
+
+// auto: PDFを開いたときの自動翻訳。確認の要ること（モデルのダウンロード）は始めない
 async function start(
   engine = state.engine,
-  { savedOnly = false, fresh = false } = {}
+  { savedOnly = false, fresh = false, auto = false } = {}
 ) {
   if (state.exporting) {
     setStatus("PDFの保存が終わってから翻訳を切り替えてください");
@@ -1657,19 +1691,32 @@ async function start(
     return;
   }
 
+  // PLaMo: まだないモデルは、確認してからダウンロードして、そのまま翻訳を始める
+  const plamoModel = state.settings.plamoModel;
+  let downloadModel = false;
   if (engine === "plamo") {
+    const asked = state.translationVersion;
     try {
-      if (!(await modelStatus(state.settings.plamoModel)).ready) {
-        setStatus(
-          "初回のモデル準備が必要です。設定画面でダウンロードしてください"
-        );
-        await showSettings();
-        return;
+      if (!(await modelStatus(plamoModel)).ready) {
+        if (auto) {
+          setStatus(
+            `${modelInfo(plamoModel).label}がまだありません。「PLaMo」ボタンを押すと、ダウンロードして翻訳します`
+          );
+          return;
+        }
+        if (!(await confirmModelDownload(plamoModel))) return;
+        downloadModel = true;
       }
     } catch (e) {
       setStatus(e.message);
       return;
     }
+    // 確認を待つ間に、別の翻訳が始まった・モデルを選び直した
+    if (
+      asked !== state.translationVersion ||
+      plamoModel !== state.settings.plamoModel
+    )
+      return;
   }
 
   const previousEngine = state.engine;
@@ -1684,6 +1731,20 @@ async function start(
   let prepared = false;
   try {
     let translator;
+    if (downloadModel) {
+      const { label } = modelInfo(plamoModel);
+      setStatus(`${label}をダウンロード中…`);
+      await prepareModel(plamoModel, {
+        signal: controller.signal,
+        onProgress: ({ loaded, total }) => {
+          if (version === state.translationVersion)
+            setStatus(
+              `${label}をダウンロード中… ${Math.round(loaded / 1e6)} / ${Math.round(total / 1e6)}MB（${Math.floor((loaded / total) * 100)}%）`
+            );
+        },
+      });
+      if (version !== state.translationVersion) return;
+    }
     if (engine === "gemini" || engine === "plamo") {
       const isPlamo = engine === "plamo";
       const cacheField = isPlamo ? "plamoTranslation" : "geminiTranslation";
@@ -1691,11 +1752,7 @@ async function start(
         if (version === state.translationVersion) setStatus(message);
       };
       const cacheKey = isPlamo
-        ? plamoCacheKey(
-            state.settings.plamoModel,
-            sourceLanguage,
-            targetLanguage
-          )
+        ? plamoCacheKey(plamoModel, sourceLanguage, targetLanguage)
         : geminiCacheKey(geminiModel, sourceLanguage, targetLanguage);
       const saved = await savedTranslations;
       if (version !== state.translationVersion) return;
@@ -1733,7 +1790,7 @@ async function start(
         signal: controller.signal,
         translator: isPlamo
           ? createPlamoTranslator({
-              model: state.settings.plamoModel,
+              model: plamoModel,
               sourceLanguage,
               targetLanguage,
               onWait: onProgress,
@@ -1748,6 +1805,8 @@ async function start(
               signal: controller.signal,
             }),
       });
+      // どの設定の訳か。同じボタンをもう一度押したときに、訳し直しかどうかを決めるのに使う
+      translator.cacheKey = cacheKey;
       // 全文がそろったら、次に開いたときAPIを呼ばずに表示できるよう記録する
       translator.saveCompletion = () =>
         rememberTranslations(saved, cacheKey, [], true);
@@ -2684,11 +2743,96 @@ async function showSettings() {
   });
   if (!next) return;
   cancelBlockGemini();
-  if (state.engine === "plamo" && state.settings.plamoModel !== next.plamoModel)
+  applySettings(next);
+}
+
+function applySettings(next) {
+  // PLaMoのモデルを選び直したら、前のモデルで進めている翻訳は止める。
+  // 終わっている翻訳はそのまま残す（表示も保存もできる）
+  if (
+    state.engine === "plamo" &&
+    state.settings.plamoModel !== next.plamoModel &&
+    translationBusy()
+  )
     stopTranslation(false);
   state.settings = next;
   updateStartButton();
   if (toolsFor) showTools(toolsFor, toolsOnSource);
+}
+
+// ---------- 翻訳ボタンのモデル選択 ----------
+
+// 一覧に出すモデル: { id, label, note }
+async function modelChoices(engine) {
+  if (engine !== "plamo") return [];
+  return Promise.all(
+    Object.keys(PLAMO_MODELS).map(async (id) => {
+      const ready = await modelStatus(id).then(
+        (status) => status.ready,
+        () => false
+      );
+      return {
+        id,
+        label: modelInfo(id).label,
+        note: `${modelSize(id)}・${ready ? "ダウンロード済み" : "未ダウンロード（翻訳を始めるときにダウンロード）"}`,
+      };
+    })
+  );
+}
+
+function closeModelMenus() {
+  for (const { button, menu } of Object.values(MODEL_MENUS)) {
+    $(menu).hidden = true;
+    $(button).setAttribute("aria-expanded", "false");
+  }
+}
+
+let modelMenuRequest = 0;
+async function toggleModelMenu(engine) {
+  const { button, menu, field } = MODEL_MENUS[engine];
+  const open = $(menu).hidden;
+  const request = ++modelMenuRequest;
+  closeModelMenus();
+  closeDownloadMenu();
+  if (!open) return;
+  const choices = await modelChoices(engine);
+  if (request !== modelMenuRequest) return; // 待つ間に閉じた・別の一覧を開いた
+  $(menu).replaceChildren(
+    ...choices.map((choice) => {
+      const item = document.createElement("button");
+      item.setAttribute("role", "menuitemradio");
+      item.setAttribute(
+        "aria-checked",
+        String(choice.id === state.settings[field])
+      );
+      const name = document.createElement("span");
+      name.textContent = choice.label;
+      const note = document.createElement("span");
+      note.className = "model-note";
+      note.textContent = choice.note;
+      item.append(name, note);
+      item.onclick = () => chooseModel(engine, choice.id);
+      return item;
+    })
+  );
+  $(menu).hidden = false;
+  $(button).setAttribute("aria-expanded", "true");
+}
+
+// モデルを選ぶだけで、翻訳は始めない（始めるのは左のボタン）
+async function chooseModel(engine, model) {
+  ++modelMenuRequest;
+  closeModelMenus();
+  const { field } = MODEL_MENUS[engine];
+  if (state.settings[field] === model) return;
+  const next = { ...state.settings, [field]: model };
+  try {
+    await saveSettings(next);
+  } catch (e) {
+    setStatus("設定を保存できませんでした: " + e.message);
+    return;
+  }
+  applySettings(next);
 }
 
 // 翻訳はいらないとき：このPDFだけ、いつものビューアで開き直す
@@ -2773,6 +2917,8 @@ self.chrome?.runtime?.onMessage?.addListener((message, _sender, reply) => {
 $("#startLocal").onclick = () => chooseTranslation("chrome");
 $("#startGemini").onclick = () => chooseTranslation("gemini");
 $("#startPlamo").onclick = () => chooseTranslation("plamo");
+for (const [engine, { button }] of Object.entries(MODEL_MENUS))
+  $(button).onclick = () => toggleModelMenu(engine);
 $("#openSettings").onclick = showSettings;
 $("#download").onclick = toggleDownloadMenu;
 $("#downloadOriginal").onclick = () => download("orig");
@@ -2797,10 +2943,16 @@ $("#cite").onclick = () => {
 window.addEventListener("pointerdown", (e) => {
   if (!$("#downloadMenu").hidden && !e.target?.closest?.(".download-control"))
     closeDownloadMenu();
+  if (!e.target?.closest?.(".engine-control")) {
+    ++modelMenuRequest;
+    closeModelMenus();
+  }
 });
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     closeDownloadMenu();
+    ++modelMenuRequest;
+    closeModelMenus();
   }
   handleZoomKey(e);
 });

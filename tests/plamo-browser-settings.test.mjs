@@ -37,11 +37,17 @@ globalThis.chrome = {
     },
   },
 };
+// The models kept in the browser: file names that were removed are gone.
+const removed = new Set();
 const dir = {
   async getDirectoryHandle() {
     return dir;
   },
+  async removeEntry(name) {
+    removed.add(name);
+  },
   async getFileHandle(name) {
+    if (removed.has(name)) throw new Error("NotFoundError");
     const model = name.startsWith("plamo-3-translate-2b")
       ? "plamo-3-translate-2b"
       : "plamo-3-translate-0.8b";
@@ -68,8 +74,9 @@ Object.defineProperty(globalThis, "navigator", {
       },
     },
     locks: {
-      async request(_key, _options, fn) {
-        return fn();
+      // request(name, callback) or request(name, options, callback)
+      async request(_key, ...rest) {
+        return rest.at(-1)();
       },
     },
   },
@@ -95,35 +102,33 @@ test("the built-in translator stays the default engine and PLaMo needs no endpoi
   assert.equal(current.plamoEndpoint, undefined);
 });
 
-test("selecting 2B persists without losing Gemini settings", async () => {
+// The model list is filled after several storage reads.
+const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test("saving the dialog keeps the model chosen on the toolbar and the Gemini settings", async () => {
   saved = {
     geminiKey: "test-key",
     geminiModel: "gemini-3.5-flash-lite",
+    plamoModel: "plamo-3-translate-2b",
     plamoEndpoint: "http://localhost:8000",
   };
   const current = await loadSettings(),
     result = openSettings(current);
-  element("#plamoModelPreset").value = "plamo-3-translate-2b";
-  element("#plamoModelPreset").onchange();
+  element("#autoTranslateEngine").value = "plamo";
   await submit();
   const next = await result;
   assert.equal(next.geminiKey, "test-key");
   assert.equal(next.geminiModel, current.geminiModel);
+  // The dialog has no model choice of its own.
   assert.equal(next.plamoModel, "plamo-3-translate-2b");
+  assert.equal(next.autoTranslateEngine, "plamo");
   assert.equal(next.plamoEndpoint, undefined);
   assert.equal(element("#settings").open, false);
 });
 
-test("unsupported model cannot be saved", async () => {
-  const before = { ...saved },
-    result = openSettings(await loadSettings());
-  element("#plamoModelPreset").value = "unknown";
-  await submit();
-  assert.deepEqual(saved, before);
-  assert.equal(element("#settings").open, true);
-  assert.match(element("#plamoTestResult").textContent, /0.8Bまたは2B/);
-  element("#settings").close();
-  assert.equal(await result, null);
+test("a stored model that is not offered falls back to 0.8B", async () => {
+  saved = { plamoModel: "unknown" };
+  assert.equal((await loadSettings()).plamoModel, "plamo-3-translate-0.8b");
 });
 
 test("cancel preserves Gemini and PLaMo settings", async () => {
@@ -135,13 +140,43 @@ test("cancel preserves Gemini and PLaMo settings", async () => {
   assert.deepEqual(saved, before);
 });
 
-test("prepared model is reused without network download", async () => {
+test("the dialog lists the kept models and removes one on request", async () => {
+  removed.clear();
+  const result = openSettings(await loadSettings());
+  const state = (id) => element(`[id="plamoState-${id}"]`),
+    remove = (id) => element(`[id="plamoRemove-${id}"]`);
+  await tick();
+  for (const id of ["plamo-3-translate-0.8b", "plamo-3-translate-2b"]) {
+    assert.equal(state(id).textContent, "ダウンロード済み");
+    assert.equal(remove(id).hidden, false);
+  }
+  await remove("plamo-3-translate-2b").onclick();
+  await tick();
+  assert.equal(state("plamo-3-translate-2b").textContent, "未ダウンロード");
+  assert.equal(remove("plamo-3-translate-2b").hidden, true);
+  assert.equal(state("plamo-3-translate-0.8b").textContent, "ダウンロード済み");
+  assert.match(element("#plamoResult").textContent, /2Bを削除しました/);
+  element("#settings").close();
+  assert.equal(await result, null);
+  removed.clear();
+});
+
+test("a GGUF file is matched to its model by size and anything else is refused", async () => {
   const result = openSettings(await loadSettings()),
     originalFetch = globalThis.fetch;
-  globalThis.fetch = () => assert.fail("cached model downloaded again");
+  globalThis.fetch = () => assert.fail("importing a file must not download");
   try {
-    await element("#downloadPlamo").onclick();
-    assert.match(element("#plamoTestResult").textContent, /完了/);
+    const file = element("#plamoFile");
+    file.files = [{ size: 123 }];
+    await file.onchange();
+    await tick();
+    assert.match(element("#plamoResult").textContent, /大きさが一致しません/);
+    // The 2B file is recognised without choosing a model first; it is
+    // already kept here, so nothing is read or downloaded.
+    file.files = [{ size: modelInfo("plamo-3-translate-2b").bytes }];
+    await file.onchange();
+    await tick();
+    assert.match(element("#plamoResult").textContent, /2Bを取り込みました/);
   } finally {
     globalThis.fetch = originalFetch;
     element("#settings").close();

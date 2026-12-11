@@ -6,6 +6,8 @@ import { dismissOnOutsideClick } from "../src/viewer/dialog.js";
 import { showVersion } from "../src/viewer/app-version.js";
 import {
   DEFAULT_PLAMO_MODEL,
+  PLAMO_MODELS,
+  modelForSize,
   modelInfo,
 } from "../src/translation/browser-models.js";
 
@@ -69,11 +71,17 @@ function fixture(save = async () => {}, saved = {}, extra = {}) {
       showVersion,
       DEFAULT_MODEL: "mock-model",
       DEFAULT_PLAMO_MODEL,
+      PLAMO_MODELS,
+      modelForSize,
       modelInfo,
       modelStatus: async () => ({ ready: false }),
       prepareModel: async () => {
         throw new Error("Unexpected model download");
       },
+      removeModel: async () => {
+        throw new Error("Unexpected model removal");
+      },
+      releaseBrowserModel: async () => {},
       AbortController,
       setTimeout,
       clearTimeout,

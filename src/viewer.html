@@ -264,15 +264,37 @@
           >
             Gemini
           </button>
-          <button
-            id="startPlamo"
-            class="translate-button"
-            aria-label="PLaMoで翻訳"
-            aria-busy="false"
-            title="PLaMoで翻訳。ブラウザ内で実行します。サーバーの起動は不要です。"
-          >
-            PLaMo
-          </button>
+          <span class="engine-control">
+            <button
+              id="startPlamo"
+              class="translate-button"
+              aria-label="PLaMoで翻訳"
+              aria-busy="false"
+              title="PLaMoで翻訳。ブラウザ内で実行し、文章は外部に送られません。"
+            >
+              PLaMo
+            </button>
+            <button
+              id="plamoModels"
+              class="engine-menu-button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="plamoMenu"
+              aria-label="PLaMoのモデルを選ぶ"
+              title="PLaMoのモデルを選ぶ"
+            >
+              <svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m7 10 5 5 5-5" />
+              </svg>
+            </button>
+            <span
+              id="plamoMenu"
+              class="engine-menu"
+              role="menu"
+              aria-label="PLaMoのモデル"
+              hidden
+            ></span>
+          </span>
           <button
             id="openSettings"
             class="icon-button"
@@ -336,34 +358,48 @@
           </select>
         </div>
         <h3>PLaMo ブラウザ内翻訳</h3>
+        <p class="note">
+          モデルは、ツールバーの「PLaMo」ボタンの右にある▾で選びます。まだないモデルは、ボタンを押したときに確認してからダウンロードします。
+        </p>
         <div class="field">
-          <label for="plamoModelPreset">モデル</label>
-          <select id="plamoModelPreset">
-            <option value="plamo-3-translate-0.8b">
-              PLaMo 3 Translate 0.8B（標準・約573 MB）
-            </option>
-            <option value="plamo-3-translate-2b">
-              PLaMo 3 Translate 2B（約1.81 GB）
-            </option>
-          </select>
-          <span id="plamoModelInfo" class="note" role="status"></span>
-        </div>
-        <div class="field">
-          <div class="row-input">
-            <button type="button" id="downloadPlamo">
-              モデルをダウンロード
+          <span class="name">保存してあるモデル</span>
+          <div class="model-row">
+            <span>PLaMo 3 Translate 0.8B（約573MB）</span>
+            <span
+              id="plamoState-plamo-3-translate-0.8b"
+              class="note"
+              role="status"
+            ></span>
+            <button
+              type="button"
+              id="plamoRemove-plamo-3-translate-0.8b"
+              hidden
+            >
+              削除
             </button>
-            <button type="button" id="testPlamo">ブラウザ内で翻訳テスト</button>
           </div>
-          <span id="plamoTestResult" role="status"></span>
+          <div class="model-row">
+            <span>PLaMo 3 Translate 2B（約1.81GB）</span>
+            <span
+              id="plamoState-plamo-3-translate-2b"
+              class="note"
+              role="status"
+            ></span>
+            <button type="button" id="plamoRemove-plamo-3-translate-2b" hidden>
+              削除
+            </button>
+          </div>
+          <span id="plamoResult" role="status"></span>
         </div>
         <details class="note">
           <summary>ダウンロード済みのGGUFを取り込む</summary>
-          <label for="plamoFile">選択モデルと同じ公式Q4_K_Mファイル</label>
+          <label for="plamoFile"
+            >公式のQ4_K_Mファイル（0.8Bか2Bかは、ファイルから判別します）</label
+          >
           <input id="plamoFile" type="file" accept=".gguf" />
         </details>
         <p class="note">
-          初回だけモデルを取得します。保存後はネット接続や別サーバーなしで翻訳できます。
+          モデルは初回だけ取得します。保存後はネット接続や別サーバーなしで翻訳できます。
           翻訳はこのブラウザのCPUで実行し、本文を外部へ送信しません。
           2Bは多くのメモリを使います。メモリ不足の場合は0.8Bを選択してください。
         </p>

@@ -25,6 +25,11 @@ import {
   createPlamoTranslator,
   plamoCacheKey,
 } from "../src/translation/plamo.js";
+import {
+  PLAMO_MODELS,
+  modelInfo,
+  modelSize,
+} from "../src/translation/browser-models.js";
 import { keepsSource } from "../src/translation/kept-source.js";
 import { createTranslationStore } from "../src/translation/translation-store.js";
 import { memoryBackend } from "./helpers/memory-store.mjs";
@@ -79,9 +84,14 @@ async function viewer(
   sourceOverride = null,
   geminiFactory = createGeminiTranslator,
   translationStore = null,
-  // The in-browser PLaMo engine: tests supply what the model returns.
-  plamoComplete = async () => assert.fail("PLaMo must not run in this test")
+  // The in-browser PLaMo engine. complete: what the model returns;
+  // missing: models not kept in the browser yet; downloads: models fetched.
+  plamo = {}
 ) {
+  plamo.complete ??= async () => assert.fail("PLaMo must not run in this test");
+  plamo.missing ??= new Set();
+  plamo.downloads ??= [];
+  const savedSettings = [];
   const elements = new Map();
   const createdElements = [];
   const listeners = new Map(),
@@ -217,9 +227,22 @@ async function viewer(
     // Existing numeric-wire fixtures test shared orchestration; keyed tests inject the new codec below.
     createGeminiTranslator: geminiFactory,
     createPlamoTranslator: (options) =>
-      createPlamoTranslator({ ...options, complete: plamoComplete }),
+      createPlamoTranslator({ ...options, complete: plamo.complete }),
     plamoCacheKey,
-    modelStatus: async () => ({ ready: true }),
+    PLAMO_MODELS,
+    modelInfo,
+    modelSize,
+    modelStatus: async (model) => ({ ready: !plamo.missing.has(model) }),
+    prepareModel: async (model, { signal, onProgress }) => {
+      plamo.downloads.push(model);
+      onProgress({ loaded: 286e6, total: 573e6 });
+      await plamo.downloading?.(signal);
+      signal.throwIfAborted();
+      plamo.missing.delete(model);
+    },
+    saveSettings: async (settings) => {
+      savedSettings.push(settings);
+    },
     createDocumentTranslator,
     createTranslationStore: () => translationStore,
     documentKey: async () => "document-hash",
@@ -298,6 +321,7 @@ async function viewer(
   );
   api.placedBlocks = placedBlocks;
   api.confirmation = confirmation;
+  api.savedSettings = savedSettings;
   api.exportedPdfs = exportedPdfs;
   api.nativeZoomCalls = nativeZoomCalls;
   api.sourceTextCalls = sourceTextCalls;
@@ -318,6 +342,7 @@ async function viewer(
   api.updatePageNavigation();
   api.element("#downloadMenu").hidden = true;
   api.element("#viewerMenu").hidden = true;
+  api.element("#plamoMenu").hidden = true;
   return api;
 }
 async function idle(api) {
@@ -3778,17 +3803,10 @@ const plamoReply = (text) => ({ choices: [{ text, finish_reason: "stop" }] });
 // The newest element the viewer created with this text (status lines and buttons).
 const created = (api, text) =>
   api.createdElements.findLast((el) => el.textContent === text);
-async function plamoViewer(complete, store = null) {
-  const api = await viewer(
-    "plamo",
-    {},
-    null,
-    1,
-    null,
-    undefined,
-    store,
-    complete
-  );
+async function plamoViewer(complete, store = null, plamo = {}) {
+  plamo.complete = complete;
+  const api = await viewer("plamo", {}, null, 1, null, undefined, store, plamo);
+  api.plamo = plamo;
   if (store) {
     api.state.pdf.getData = async () => new Uint8Array([1, 2, 3]);
     api.reloadSaved();
@@ -3911,6 +3929,158 @@ test("retrying a failed PLaMo re-translation runs the model again instead of sho
     ["訳 5", "訳 6", "訳 7"]
   );
   assert.equal(api.status(), "全文の翻訳が完了しました");
+});
+
+test("pressing PLaMo without its model asks first, downloads it and then translates", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  let calls = 0;
+  const api = await plamoViewer(async () => plamoReply(`訳 ${++calls}`), null, {
+    missing: new Set(["plamo-3-translate-0.8b"]),
+  });
+  // Declining downloads nothing and translates nothing.
+  api.confirmation.answer = false;
+  await api.element("#startPlamo").onclick();
+  await idle(api);
+  assert.equal(api.confirmation.asked.length, 1);
+  assert.equal(
+    api.confirmation.asked[0].message,
+    "PLaMo 3 Translate 0.8B（約573MB）をダウンロードしますか？"
+  );
+  assert.equal(api.confirmation.asked[0].action, "ダウンロードして翻訳");
+  assert.deepEqual(api.plamo.downloads, []);
+  assert.equal(calls, 0);
+  // Agreeing downloads the model, shows the progress and goes on to translate.
+  api.confirmation.answer = true;
+  const statuses = [];
+  api.plamo.downloading = async () => statuses.push(api.status());
+  await api.element("#startPlamo").onclick();
+  await idle(api);
+  await api.translateAll();
+  assert.deepEqual(api.plamo.downloads, ["plamo-3-translate-0.8b"]);
+  assert.deepEqual(statuses, [
+    "PLaMo 3 Translate 0.8Bをダウンロード中… 286 / 573MB（49%）",
+  ]);
+  assert.equal(calls, 3);
+  assert.equal(api.status(), "全文の翻訳が完了しました");
+  // With the model kept, the next start does not ask again.
+  await api.element("#startPlamo").onclick();
+  await idle(api);
+  assert.equal(api.confirmation.asked.length, 2);
+  assert.deepEqual(api.plamo.downloads, ["plamo-3-translate-0.8b"]);
+});
+
+test("a model download is stopped by the same button and nothing is translated", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  let calls = 0,
+    release;
+  const api = await plamoViewer(async () => plamoReply(`訳 ${++calls}`), null, {
+    missing: new Set(["plamo-3-translate-0.8b"]),
+  });
+  api.plamo.downloading = () => new Promise((resolve) => (release = resolve));
+  const started = api.element("#startPlamo").onclick();
+  await until(() => release);
+  assert.equal(api.element("#startPlamo").textContent, "中断");
+  await api.element("#startPlamo").onclick();
+  release();
+  await started;
+  await idle(api);
+  assert.equal(calls, 0);
+  assert.equal(api.state.translator, null);
+  assert.equal(api.element("#startPlamo").textContent, "PLaMo 0.8B");
+  assert.match(api.status(), /中断しました/);
+});
+
+test("opening a PDF never downloads a PLaMo model on its own", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  const api = await plamoViewer(
+    async () => assert.fail("PLaMo must not run without its model"),
+    null,
+    { missing: new Set(["plamo-3-translate-0.8b"]) }
+  );
+  api.state.settings.autoTranslate = true;
+  api.state.settings.autoTranslateEngine = "plamo";
+  await api.autoTranslateOnOpen();
+  await idle(api);
+  assert.equal(api.confirmation.asked.length, 0);
+  assert.deepEqual(api.plamo.downloads, []);
+  assert.equal(
+    api.status(),
+    "PLaMo 3 Translate 0.8Bがまだありません。「PLaMo」ボタンを押すと、ダウンロードして翻訳します"
+  );
+});
+
+test("the PLaMo model is chosen from the list on its button without starting a translation", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  let calls = 0;
+  const api = await plamoViewer(async () => plamoReply(`訳 ${++calls}`), null, {
+    missing: new Set(["plamo-3-translate-2b"]),
+  });
+  await api.start("plamo");
+  await idle(api);
+  await api.translateAll();
+  assert.equal(calls, 3);
+  const translator = api.state.translator;
+  // The list shows both models, which one is selected and which is kept.
+  await api.element("#plamoModels").onclick();
+  const items = api.element("#plamoMenu").children;
+  assert.equal(api.element("#plamoMenu").hidden, false);
+  assert.deepEqual(
+    items.map((item) => item.getAttribute("aria-checked")),
+    ["true", "false"]
+  );
+  assert.ok(created(api, "PLaMo 3 Translate 2B"));
+  assert.ok(created(api, "約573MB・ダウンロード済み"));
+  assert.ok(
+    created(api, "約1.81GB・未ダウンロード（翻訳を始めるときにダウンロード）")
+  );
+  // Choosing 2B saves the choice and renames the button. Nothing is
+  // downloaded or translated, and the finished translation stays usable.
+  await items[1].onclick();
+  await idle(api);
+  assert.equal(api.element("#plamoMenu").hidden, true);
+  assert.equal(api.savedSettings.at(-1).plamoModel, "plamo-3-translate-2b");
+  assert.equal(api.savedSettings.at(-1).geminiKey, "mock-key");
+  assert.equal(api.element("#startPlamo").textContent, "PLaMo 2B");
+  assert.deepEqual(api.plamo.downloads, []);
+  assert.equal(calls, 3);
+  assert.equal(api.state.translator, translator);
+  assert.equal(api.state.rows[0].blocks[0].ja, "訳 1");
+  // Pressing the button now is a first translation with 2B (it asks for the
+  // download), not "translate again" with the model that was replaced.
+  await api.element("#startPlamo").onclick();
+  await idle(api);
+  await api.translateAll();
+  assert.match(api.confirmation.asked.at(-1).message, /2B（約1.81GB）/);
+  assert.deepEqual(api.plamo.downloads, ["plamo-3-translate-2b"]);
+  assert.equal(calls, 6);
+});
+
+test("choosing another PLaMo model stops a translation that is running with the old one", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  let release;
+  const api = await plamoViewer(
+    () => new Promise((resolve) => (release = resolve))
+  );
+  api.start("plamo");
+  await until(() => release);
+  await api.element("#plamoModels").onclick();
+  await api.element("#plamoMenu").children[1].onclick();
+  release(plamoReply("訳"));
+  await idle(api);
+  assert.equal(api.state.translator, null);
+  assert.equal(api.element("#startPlamo").textContent, "PLaMo 2B");
+  // What the stopped run returns afterwards is not shown.
+  assert.notEqual(api.state.rows[0].blocks[0].ja, "訳");
 });
 
 test("pressing Gemini on an unfinished saved translation sends only the missing paragraphs", async (t) => {

@@ -363,6 +363,86 @@ button:disabled {
 .viewer-toolbar .translate-button:hover:not(:disabled) {
   background: #ffffff20;
 }
+/* モデルを選べる翻訳ボタン：左が翻訳の開始、右の▾がモデルの一覧 */
+.engine-control {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  flex: none;
+}
+.viewer-toolbar .engine-control .translate-button {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.viewer-toolbar .engine-menu-button {
+  width: 22px;
+  padding: 0;
+  margin-left: -1px;
+  background: #ffffff0f;
+  border-color: #ffffff12;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.viewer-toolbar .engine-menu-button:hover:not(:disabled),
+.viewer-toolbar .engine-menu-button[aria-expanded="true"] {
+  background: #ffffff20;
+}
+.viewer-toolbar .engine-menu-button .toolbar-icon {
+  width: 14px;
+  height: 14px;
+}
+.engine-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  background: #292b30;
+  border: 1px solid #50545d;
+  border-radius: 7px;
+  box-shadow: 0 4px 18px #0004;
+  z-index: 12;
+}
+.engine-menu[hidden] {
+  display: none;
+}
+.viewer-toolbar .engine-menu button {
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  justify-content: flex-start;
+  align-items: baseline;
+  column-gap: 6px;
+  padding: 7px 10px;
+  text-align: left;
+}
+/* 選んでいるモデルにチェックを付ける */
+.engine-menu button::before {
+  content: "";
+}
+.engine-menu button[aria-checked="true"]::before {
+  content: "✓";
+}
+.engine-menu .model-note {
+  grid-column: 2;
+  font-size: 11.5px;
+  color: #a9adb6;
+}
+/* 設定画面：保存してあるモデルの一覧 */
+#settings .model-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+}
+#settings .model-row .note {
+  flex: 1;
+}
 #status {
   position: absolute;
   top: calc(100% + 8px);
@@ -1208,7 +1288,7 @@ body[data-spread] #pages {
   padding: 6px;
   max-width: 100%;
 }
-#plamoTestResult {
+#plamoResult {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
