@@ -872,14 +872,18 @@ function renderPage(r) {
     r.srcCanvas = canvas;
     r.scale = scale;
     let cachedPixels;
-    for (const block of r.blocks || [])
-      if (typeof block.ja === "string" && !r.blockEls?.has(block)) {
-        if (!block.colors) {
-          cachedPixels ??= readPagePixels(r);
-          block.colors = pickColors(r, cachedPixels, block);
-        }
-        fillBlock(blockElement(r, block), block, block.ja);
+    for (const block of r.blocks || []) {
+      if (typeof block.ja !== "string") continue;
+      // 印だけを先に付けたブロック（_unfilled）にも、残っている訳を描く
+      const el = r.blockEls?.get(block);
+      if (el && !el._unfilled) continue;
+      if (!block.colors) {
+        cachedPixels ??= readPagePixels(r);
+        block.colors = pickColors(r, cachedPixels, block);
       }
+      if (el) fillKeptTranslation(r, el, block);
+      else fillBlock(blockElement(r, block), block, block.ja);
+    }
     r.sourceText ??= createSourceTextLayer(r, pdfjsLib.TextLayer, document);
     // Text extraction failure must not hide an otherwise readable PDF.
     try {
@@ -1836,6 +1840,7 @@ const REPAIR_TITLE =
 const ISSUE_REASONS = {
   citation: "引用番号（[12]など）が原文と合わない",
   missing: "訳文が返ってこなかった",
+  unsaved: "保存した訳がない（まだ送っていない）",
   pending: "つながっている段落の訳が返ってこなかった",
   request: "Geminiへの送信が完了しなかった",
 };
@@ -1949,17 +1954,41 @@ function clearIssueMarks(r) {
 }
 
 // 問題のあるブロックを、紙面のその位置で示す。番号は、ページ上部の一覧と対応する
+function setIssueMark(el, number, reason) {
+  for (const marked of [el, el._src]) {
+    marked?.classList.add("issue");
+    marked?.setAttribute("data-issue", String(number));
+  }
+  el.title = reason;
+}
+
+// 前の訳が残っているブロックに、その訳を描く。fillBlockは印を消すので、付け直す
+function fillKeptTranslation(r, el, b) {
+  const number = el.getAttribute?.("data-issue"),
+    reason = el.title;
+  if (!b.colors) b.colors = pickColors(r, readPagePixels(r), b);
+  fillBlock(el, b, b.ja);
+  el._unfilled = false;
+  if (number) setIssueMark(el, number, reason);
+}
+
 function markIssues(r, issues) {
   return issues.map((issue, i) => {
-    const el = blockElement(r, issue.target);
+    const b = issue.target,
+      existed = !!r.blockEls?.has(b),
+      kept = typeof b.ja === "string";
+    const el = blockElement(r, b);
     el.classList.remove("pending");
     // 訳がまだないブロックは、原文を見せたまま枠だけ付ける
-    if (typeof issue.target.ja !== "string") el.classList.add("untranslated");
-    for (const marked of [el, el._src]) {
-      marked?.classList.add("issue");
-      marked?.setAttribute("data-issue", String(i + 1));
+    if (!kept) el.classList.add("untranslated");
+    setIssueMark(el, i + 1, issueReason(issue));
+    // 前の訳が残っているのに、まだ描いていないブロック（失敗のあとに初めて開いたページ）。
+    // 中身のない枠だけにすると、画面は原文なのに保存には前の訳が入ってしまうので、その訳を見せる。
+    // ページの画像がまだなければ、描画のときに描く
+    if (kept && !existed) {
+      el._unfilled = true;
+      if (r.srcCanvas) fillKeptTranslation(r, el, b);
     }
-    el.title = issueReason(issue);
     return el;
   });
 }
@@ -1997,18 +2026,24 @@ function showPageError(r, e) {
   if (r.dismissedError === e) return; // 閉じた表示は、同じ失敗では出し直さない
   const msg = document.createElement("div");
   msg.className = "page-msg err";
+  // 保存した訳だけを表示しているとき: 何も送っていないので「翻訳できなかった」とは言わない
+  const unsaved =
+    issues.length > 0 && issues.every((issue) => issue.reason === "unsaved");
   msg.append(
-    translator.ready
-      ? `このページの${issues.length}段落を翻訳できませんでした `
-      : "翻訳エラー: " + e.message + " "
+    !translator.ready
+      ? "翻訳エラー: " + e.message + " "
+      : unsaved
+        ? `このページの${issues.length}段落は、保存した訳がありません `
+        : `このページの${issues.length}段落を翻訳できませんでした `
   );
+  const verb = unsaved ? "Geminiで翻訳" : "再翻訳";
   const retry = document.createElement("button");
   // 再翻訳は文書全体の分をまとめて送るので、ほかのページにもあるときは全体の数を示す
   retry.textContent = !translator.ready
     ? "このページを再試行"
     : issues.length === translator.missingCount
-      ? `この${issues.length}段落を再翻訳`
-      : `文書全体の${translator.missingCount}段落を再翻訳`;
+      ? `この${issues.length}段落を${verb}`
+      : `文書全体の${translator.missingCount}段落を${verb}`;
   if (translator.ready) retry.title = REPAIR_TITLE;
   retry.onclick = () => {
     if (translator !== state.translator) return;
