@@ -121,7 +121,9 @@ export function createDocumentTranslator({
           throw new MissingTranslationsError(
             `保存した訳がない段落が${uncached.length}あります`,
             new Map(),
-            uncached
+            uncached,
+            // Nothing was sent: these paragraphs did not fail to translate.
+            uncached.map((id) => ({ id, reason: "unsaved" }))
           );
         onProgress(`全文をGeminiで翻訳中…（${ids.length}段落）`);
         const result = await streamDocument(pages, uncached);
@@ -319,6 +321,12 @@ export function createDocumentTranslator({
     },
     get issues() {
       return issues.map((issue) => ({ ...issue }));
+    },
+    // The issues of one page, each with the block it belongs to.
+    pageIssues(r) {
+      return issues
+        .filter((issue) => rowsById.get(issue.id) === r)
+        .map((issue) => ({ ...issue, target: blocksById.get(issue.id) }));
     },
     async translatePage(r, onEach) {
       const out = await ready();

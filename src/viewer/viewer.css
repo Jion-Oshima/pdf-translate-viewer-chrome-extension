@@ -382,6 +382,44 @@ button:disabled {
   border-color: #a95353;
   color: #ffb5ad;
 }
+/* エラーのステータス：文の下に、補足の1行と、操作（再試行、該当ページへの移動）の列を並べる */
+#status:has(.status-close) {
+  padding-right: 36px;
+}
+#status .status-detail {
+  display: block;
+  margin-top: 2px;
+  opacity: 0.82;
+}
+#status .status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.viewer-toolbar #status button {
+  height: auto;
+  min-width: 0;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.viewer-toolbar #status button:hover {
+  background: #ffffff1f;
+}
+.viewer-toolbar #status .status-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border-color: transparent;
+  padding: 1px 6px;
+}
 @media (max-width: 1540px) {
   .toolbar-row {
     grid-template-columns: minmax(80px, 1fr) auto auto;
@@ -557,8 +595,30 @@ button:disabled {
   color: var(--fg);
   font-size: 14px;
 }
-#settings::backdrop {
+#settings::backdrop,
+#confirm::backdrop {
   background: rgba(0, 0, 0, 0.35);
+}
+/* 確認のダイアログ（訳せなかった段落を残したままの保存など） */
+#confirm {
+  width: min(440px, calc(100vw - 32px));
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.6;
+}
+#confirm p {
+  margin: 0 0 8px;
+}
+#confirm .confirm-message {
+  font-weight: 600;
+}
+#confirm .confirm-detail {
+  font-size: 13px;
+  opacity: 0.8;
 }
 #settings h2 {
   margin: 0 0 12px;
@@ -669,7 +729,8 @@ button:disabled {
   opacity: 0.85;
   margin: 8px 0 0;
 }
-#settings menu {
+#settings menu,
+#confirm menu {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -1074,10 +1135,15 @@ body[data-spread] #pages {
   background: rgba(255, 255, 255, 0.92);
   color: #555;
   border: 1px solid #ddd;
+  /* 訳文のブロック（強調や問題の枠で手前に出るものを含む）より上、段落の操作ボタンより下 */
+  z-index: 4;
 }
+/* エラーは理由や原文を開いて読むので、下の紙面を透かさない */
 .page-msg.err {
+  background: #fff;
   color: #d93025;
   border-color: #f2b8b5;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 }
 .page-msg button {
   margin-left: 6px;
@@ -1086,4 +1152,48 @@ body[data-spread] #pages {
   background: #fff;
   color: #d93025;
   border-color: #f2b8b5;
+}
+.page-msg .page-msg-close {
+  float: right;
+  padding: 0 6px;
+  border-color: transparent;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.page-msg details button {
+  margin-left: 0;
+}
+
+/* 翻訳できなかったブロック：原文・訳文の両方に赤い枠と番号を付ける。番号はページ上部の一覧と対応する */
+.blk.issue,
+.src.issue {
+  overflow: visible;
+  outline: 2px dashed #d93025;
+  outline-offset: 1px;
+}
+.blk.issue {
+  z-index: 1;
+}
+/* 一覧から選んだとき・マウスを乗せたときは、実線と外側の光で強調する */
+.blk.issue.hot,
+.src.issue.hot {
+  outline: 2px solid #d93025;
+  box-shadow: 0 0 0 5px rgba(217, 48, 37, 0.28);
+}
+.blk.issue::before,
+.src.issue::before {
+  content: attr(data-issue);
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background: #d93025;
+  color: #fff;
+  font: 700 9px/14px var(--gothic);
+  text-align: center;
+  user-select: none;
 }
