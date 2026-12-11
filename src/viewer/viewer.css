@@ -1066,10 +1066,15 @@ body[data-view="orig"] .row {
   background: rgba(255, 255, 255, 0.92);
   color: #555;
   border: 1px solid #ddd;
+  /* 訳文のブロック（強調や問題の枠で手前に出るものを含む）より上、段落の操作ボタンより下 */
+  z-index: 4;
 }
+/* エラーは理由や原文を開いて読むので、下の紙面を透かさない */
 .page-msg.err {
+  background: #fff;
   color: #d93025;
   border-color: #f2b8b5;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 }
 .page-msg button {
   margin-left: 6px;
