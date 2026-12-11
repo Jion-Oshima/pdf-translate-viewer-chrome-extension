@@ -4,7 +4,6 @@ import {
   DEFAULT_MODEL,
 } from "../translation/gemini.js";
 import {
-  DEFAULT_PLAMO_MODEL,
   PLAMO_MODELS,
   modelForSize,
   modelInfo,
@@ -20,10 +19,14 @@ const DEFAULTS = {
   autoTranslate: true,
   geminiKey: "",
   geminiModel: DEFAULT_MODEL,
-  plamoModel: DEFAULT_PLAMO_MODEL,
+  // ローカルAIの既定のエンジン: "chrome"（ブラウザ内蔵）か、PLaMoのモデル。
+  // PDFを開いたときの自動翻訳と、「ローカルAI」ボタンで最初に選ばれているもの。
   // PLaMoはモデルのダウンロードが要るので、選んだ人だけが使う
-  autoTranslateEngine: "chrome",
+  localEngine: "chrome",
 };
+
+const localEngineOf = (value) =>
+  Object.hasOwn(PLAMO_MODELS, value) ? value : "chrome";
 
 // 拡張機能の保存領域（この拡張だけが読める）に保存する。拡張の外で開いたとき（開発用）は localStorage
 const area = self.chrome?.storage?.local;
@@ -34,11 +37,7 @@ const RETIRED_MODELS = { "gemini-4-argon": "gemini-4-neon" };
 
 export async function loadSettings() {
   const settings = await readSettings();
-  try {
-    modelInfo(settings.plamoModel);
-  } catch {
-    settings.plamoModel = DEFAULT_PLAMO_MODEL;
-  }
+  settings.localEngine = localEngineOf(settings.localEngine);
   const replacement = RETIRED_MODELS[settings.geminiModel];
   if (!replacement) return settings;
   const next = { ...settings, geminiModel: replacement };
@@ -77,12 +76,11 @@ export function openSettings(current, { savedTranslations = null } = {}) {
   const modelPreset = $("#modelPreset");
   const testOut = $("#testResult");
   const testButton = $("#testKey");
-  const autoEngine = $("#autoTranslateEngine"),
+  const localEngine = $("#localEngine"),
     modelFile = $("#plamoFile"),
     plamoOut = $("#plamoResult");
-  autoEngine.value =
-    current.autoTranslateEngine === "plamo" ? "plamo" : "chrome";
-  // PLaMoのモデルは、ツールバーのPLaMoボタンで選び、押したときにダウンロードする。
+  localEngine.value = localEngineOf(current.localEngine);
+  // PLaMoのモデルは、ツールバーの「ローカルAI」ボタンで選び、押したときにダウンロードする。
   // ここでは、保存してあるモデルの確認・削除と、手持ちのファイルの取り込みだけを扱う
   let plamoJob = null,
     statusVersion = 0;
@@ -275,9 +273,7 @@ export function openSettings(current, { savedTranslations = null } = {}) {
         autoTranslate: autoInput.checked,
         geminiKey: keyInput.value.trim(),
         geminiModel: modelInput.value.trim() || DEFAULT_MODEL,
-        // モデルはツールバーのボタンで選ぶ。ここでは変えない
-        plamoModel: current.plamoModel,
-        autoTranslateEngine: autoEngine.value,
+        localEngine: localEngineOf(localEngine.value),
       };
       try {
         await saveSettings(next);

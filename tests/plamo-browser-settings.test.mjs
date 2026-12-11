@@ -97,38 +97,34 @@ const submit = () =>
 test("the built-in translator stays the default engine and PLaMo needs no endpoint", async () => {
   saved = {};
   const current = await loadSettings();
-  assert.equal(current.plamoModel, "plamo-3-translate-0.8b");
-  assert.equal(current.autoTranslateEngine, "chrome");
+  assert.equal(current.localEngine, "chrome");
   assert.equal(current.plamoEndpoint, undefined);
 });
 
 // The model list is filled after several storage reads.
 const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-test("saving the dialog keeps the model chosen on the toolbar and the Gemini settings", async () => {
+test("the default local AI is chosen among the built-in translator and the two models", async () => {
   saved = {
     geminiKey: "test-key",
     geminiModel: "gemini-3.5-flash-lite",
-    plamoModel: "plamo-3-translate-2b",
     plamoEndpoint: "http://localhost:8000",
   };
   const current = await loadSettings(),
     result = openSettings(current);
-  element("#autoTranslateEngine").value = "plamo";
+  element("#localEngine").value = "plamo-3-translate-2b";
   await submit();
   const next = await result;
   assert.equal(next.geminiKey, "test-key");
   assert.equal(next.geminiModel, current.geminiModel);
-  // The dialog has no model choice of its own.
-  assert.equal(next.plamoModel, "plamo-3-translate-2b");
-  assert.equal(next.autoTranslateEngine, "plamo");
+  assert.equal(next.localEngine, "plamo-3-translate-2b");
   assert.equal(next.plamoEndpoint, undefined);
   assert.equal(element("#settings").open, false);
 });
 
-test("a stored model that is not offered falls back to 0.8B", async () => {
-  saved = { plamoModel: "unknown" };
-  assert.equal((await loadSettings()).plamoModel, "plamo-3-translate-0.8b");
+test("a stored default that is not offered falls back to the built-in translator", async () => {
+  saved = { localEngine: "unknown" };
+  assert.equal((await loadSettings()).localEngine, "chrome");
 });
 
 test("cancel preserves Gemini and PLaMo settings", async () => {

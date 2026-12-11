@@ -246,15 +246,37 @@
               <option value="ko">韓国語</option>
             </select>
           </span>
-          <button
-            id="startLocal"
-            class="translate-button"
-            aria-label="ローカルAIで翻訳"
-            aria-busy="false"
-            title="ローカルAIで翻訳。ブラウザ内蔵AIを使い、文章は外部に送られません。"
-          >
-            ローカルAI
-          </button>
+          <span class="engine-control">
+            <button
+              id="startLocal"
+              class="translate-button"
+              aria-label="ローカルAIで翻訳"
+              aria-busy="false"
+              title="ローカルAIで翻訳。ブラウザ内蔵AIを使い、文章は外部に送られません。"
+            >
+              ローカルAI
+            </button>
+            <button
+              id="localModels"
+              class="engine-menu-button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="localMenu"
+              aria-label="ローカルAIのエンジンを選ぶ"
+              title="ローカルAIのエンジンを選ぶ（ブラウザ内蔵AI・PLaMo）"
+            >
+              <svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m7 10 5 5 5-5" />
+              </svg>
+            </button>
+            <span
+              id="localMenu"
+              class="engine-menu"
+              role="menu"
+              aria-label="ローカルAIのエンジン"
+              hidden
+            ></span>
+          </span>
           <span class="engine-control">
             <button
               id="startGemini"
@@ -283,37 +305,6 @@
               class="engine-menu"
               role="menu"
               aria-label="Geminiのモデル"
-              hidden
-            ></span>
-          </span>
-          <span class="engine-control">
-            <button
-              id="startPlamo"
-              class="translate-button"
-              aria-label="PLaMoで翻訳"
-              aria-busy="false"
-              title="PLaMoで翻訳。ブラウザ内で実行し、文章は外部に送られません。"
-            >
-              PLaMo
-            </button>
-            <button
-              id="plamoModels"
-              class="engine-menu-button"
-              aria-haspopup="menu"
-              aria-expanded="false"
-              aria-controls="plamoMenu"
-              aria-label="PLaMoのモデルを選ぶ"
-              title="PLaMoのモデルを選ぶ"
-            >
-              <svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m7 10 5 5 5-5" />
-              </svg>
-            </button>
-            <span
-              id="plamoMenu"
-              class="engine-menu"
-              role="menu"
-              aria-label="PLaMoのモデル"
               hidden
             ></span>
           </span>
@@ -368,20 +359,26 @@
           />
         </label>
         <p id="autoTranslateHelp" class="note">
-          下で選んだエンジンで日本語に翻訳します。変更は次にPDFを開いたときから適用されます。
+          下の「ローカルAIの既定」で日本語に翻訳します。変更は次にPDFを開いたときから適用されます。
         </p>
         <div class="field">
-          <label for="autoTranslateEngine">自動翻訳に使うエンジン</label>
-          <select id="autoTranslateEngine">
-            <option value="chrome">ブラウザ内蔵ローカルAI（既定）</option>
-            <option value="plamo">
-              PLaMo（ブラウザ内。モデルのダウンロードが必要）
+          <label for="localEngine">ローカルAIの既定</label>
+          <select id="localEngine">
+            <option value="chrome">ブラウザ内蔵AI</option>
+            <option value="plamo-3-translate-0.8b">
+              PLaMo 3 Translate 0.8B（約573MB）
+            </option>
+            <option value="plamo-3-translate-2b">
+              PLaMo 3 Translate 2B（約1.81GB）
             </option>
           </select>
+          <span class="note"
+            >PDFを開いたときの自動翻訳と、「ローカルAI」ボタンで最初に選ばれているエンジンです。ボタンの▾では、開いているPDFだけ切り替えられます。PLaMoのモデルがまだないときは、自動ではダウンロードしません。</span
+          >
         </div>
         <h3>PLaMo ブラウザ内翻訳</h3>
         <p class="note">
-          モデルは、ツールバーの「PLaMo」ボタンの右にある▾で選びます。まだないモデルは、ボタンを押したときに確認してからダウンロードします。
+          モデルは、ツールバーの「ローカルAI」ボタンの右にある▾で選びます。まだないモデルは、ボタンを押したときに確認してからダウンロードします。
         </p>
         <div class="field">
           <span class="name">保存してあるモデル</span>

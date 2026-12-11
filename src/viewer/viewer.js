@@ -90,6 +90,11 @@ const state = {
   spread: localStorage.getItem("spread") === "1", // 片側表示で2ページを横に並べる
   settings: await loadSettings(),
 };
+// 「ローカルAI」ボタンで選んでいるエンジン: "chrome"（ブラウザ内蔵）か、PLaMoのモデル。
+// 開いたときは設定の既定。▾で選び直しても、このPDFのタブだけに効く
+state.localEngine = state.settings.localEngine;
+// いま（最後に）PLaMoで訳しているモデル。再試行や言語の変更では、同じモデルで訳し直す
+state.plamoModel = null;
 let pageNavigationFrame = null;
 let citationDialog = null;
 let autoTranslatePending = true;
@@ -155,36 +160,43 @@ function beginTranslation() {
   };
 }
 
-// 翻訳ボタンの右の▾で開く一覧。field: 選んだモデルを入れる設定の項目
+const isPlamoModel = (id) => Object.hasOwn(PLAMO_MODELS, id);
+// ローカルAIのエンジンの、翻訳の種類（chrome / plamo）とボタンの表示名
+const localKind = (id = state.localEngine) =>
+  isPlamoModel(id) ? "plamo" : "chrome";
+const localLabel = (id = state.localEngine) =>
+  isPlamoModel(id) ? modelInfo(id).short : "ローカルAI";
+
+// 翻訳ボタンの右の▾で開く一覧。choices: 一覧の項目、selected: 選んでいるもの、choose: 選んだときの処理
 const MODEL_MENUS = {
+  local: {
+    button: "#localModels",
+    menu: "#localMenu",
+    choices: localChoices,
+    selected: () => state.localEngine,
+    choose: chooseLocalEngine,
+  },
   gemini: {
     button: "#geminiModels",
     menu: "#geminiMenu",
-    field: "geminiModel",
+    choices: geminiChoices,
+    selected: () => state.settings.geminiModel,
+    choose: chooseGeminiModel,
   },
-  plamo: { button: "#plamoModels", menu: "#plamoMenu", field: "plamoModel" },
 };
 
 function updateStartButton() {
   const busy = [...translationActivities].some(
     (a) => a.version === state.translationVersion
   );
-  for (const [engine, selector, label] of [
-    ["chrome", "#startLocal", "ローカルAI"],
-    ["gemini", "#startGemini", "Gemini"],
-    [
-      "plamo",
-      "#startPlamo",
-      state.settings.plamoModel === "plamo-3-translate-2b"
-        ? "PLaMo 2B"
-        : "PLaMo 0.8B",
-    ],
+  for (const [engine, selector, label, menu] of [
+    [localKind(), "#startLocal", localLabel(), "local"],
+    ["gemini", "#startGemini", "Gemini", "gemini"],
   ]) {
     const button = $(selector),
       active = busy && state.engine === engine;
     button.disabled = state.exporting;
-    const models = MODEL_MENUS[engine];
-    if (models) $(models.button).disabled = state.exporting;
+    $(MODEL_MENUS[menu].button).disabled = state.exporting;
     button.classList.toggle("loading", active);
     button.setAttribute("aria-busy", String(active));
     button.textContent = active ? "中断" : label;
@@ -781,11 +793,7 @@ async function autoTranslateOnOpen() {
   if (srcSel.value === "ja") return; // 日本語の原文を日本語へ再翻訳しない。
   // このPDFのGeminiの訳を、今の設定で最後まで保存してあれば、APIを呼ばずにそれを表示する
   const saved = await savedTranslations;
-  const { geminiKey, geminiModel } = state.settings;
-  if (state.settings.autoTranslateEngine === "plamo") {
-    await start("plamo", { auto: true });
-    return;
-  }
+  const { geminiKey, geminiModel, localEngine } = state.settings;
   if (
     geminiKey &&
     saved?.settings.get(geminiCacheKey(geminiModel, srcSel.value, dstSel.value))
@@ -794,7 +802,10 @@ async function autoTranslateOnOpen() {
     await start("gemini", { savedOnly: true });
     return;
   }
-  await start("chrome");
+  // ローカルAIの既定で訳す。PLaMoは保存した訳を使い、ない段落だけをその場で訳す
+  if (isPlamoModel(localEngine))
+    await start("plamo", { auto: true, model: localEngine });
+  else await start("chrome");
 }
 
 function geminiCacheKey(model, sourceLanguage, targetLanguage) {
@@ -1586,14 +1597,15 @@ function stopTranslation(announce = true) {
   if (announce) setStatus("翻訳を中断しました。完了した訳文は保持しています");
 }
 
-function chooseTranslation(engine) {
+// model: PLaMoのモデル（ローカルAIのボタンで選んでいるもの）
+function chooseTranslation(engine, model) {
   autoTranslatePending = false;
   if (state.exporting) return;
   if (translationBusy()) {
     const stopOnly = state.engine === engine;
     stopTranslation(stopOnly);
     if (stopOnly) return;
-    return start(engine);
+    return start(engine, { model });
   }
   // 訳が出ている状態で同じボタンをもう一度押したら、保存を使わずに訳し直す。
   // Geminiは全文が完了しているときだけ（中断・不足のあとは残りだけを送る）
@@ -1602,9 +1614,9 @@ function chooseTranslation(engine) {
     state.engine === engine &&
     (["gemini", "plamo"].includes(engine)
       ? !!state.translator?.completed &&
-        state.translator.cacheKey === documentCacheKey(engine)
+        state.translator.cacheKey === documentCacheKey(engine, model)
       : !!state.translator);
-  return start(engine, { fresh: again });
+  return start(engine, { fresh: again, model });
 }
 
 // 日本語で書かれていて、訳さずにそのまま見せているページ（読み取りが済んだ範囲）
@@ -1650,9 +1662,9 @@ function completionMessage(translator) {
 // savedOnly: Geminiでは保存した訳だけを表示し、訳のない段落は不足として残す（送信しない）
 // fresh: 保存（とタブ内の記憶）にある訳を使わずに全文を訳し直す。新しい訳で保存を上書きする
 // 全文を1つの処理で訳すエンジン（Gemini・PLaMo）の、いまの設定での訳の保存キー
-function documentCacheKey(engine) {
+function documentCacheKey(engine, model) {
   return engine === "plamo"
-    ? plamoCacheKey(state.settings.plamoModel, srcSel.value, dstSel.value)
+    ? plamoCacheKey(model, srcSel.value, dstSel.value)
     : geminiCacheKey(state.settings.geminiModel, srcSel.value, dstSel.value);
 }
 
@@ -1668,9 +1680,10 @@ function confirmModelDownload(model) {
 }
 
 // auto: PDFを開いたときの自動翻訳。確認の要ること（モデルのダウンロード）は始めない
+// model: PLaMoのモデル。省くと、いま訳しているモデル（なければボタンで選んでいるもの）
 async function start(
   engine = state.engine,
-  { savedOnly = false, fresh = false, auto = false } = {}
+  { savedOnly = false, fresh = false, auto = false, model } = {}
 ) {
   if (state.exporting) {
     setStatus("PDFの保存が終わってから翻訳を切り替えてください");
@@ -1686,7 +1699,7 @@ async function start(
   }
   if (!state.pdf) return;
   if (!["chrome", "gemini", "plamo"].includes(engine)) {
-    setStatus("ローカルAI・Gemini・PLaMoの翻訳ボタンを選んでください");
+    setStatus("ローカルAIかGeminiの翻訳ボタンを選んでください");
     return;
   }
   const { geminiKey, geminiModel } = state.settings;
@@ -1697,7 +1710,14 @@ async function start(
   }
 
   // PLaMo: まだないモデルは、確認してからダウンロードして、そのまま翻訳を始める
-  const plamoModel = state.settings.plamoModel;
+  const plamoModel =
+    engine !== "plamo"
+      ? null
+      : model ||
+        state.plamoModel ||
+        (isPlamoModel(state.localEngine)
+          ? state.localEngine
+          : Object.keys(PLAMO_MODELS)[0]);
   let downloadModel = false;
   if (engine === "plamo") {
     const asked = state.translationVersion;
@@ -1705,7 +1725,7 @@ async function start(
       if (!(await modelStatus(plamoModel)).ready) {
         if (auto) {
           setStatus(
-            `${modelInfo(plamoModel).label}がまだありません。「PLaMo」ボタンを押すと、ダウンロードして翻訳します`
+            `${modelInfo(plamoModel).label}がまだありません。「${modelInfo(plamoModel).short}」ボタンを押すと、ダウンロードして翻訳します`
           );
           return;
         }
@@ -1716,15 +1736,13 @@ async function start(
       setStatus(e.message);
       return;
     }
-    // 確認を待つ間に、別の翻訳が始まった・モデルを選び直した
-    if (
-      asked !== state.translationVersion ||
-      plamoModel !== state.settings.plamoModel
-    )
-      return;
+    // 確認を待つ間に、別の翻訳が始まった
+    if (asked !== state.translationVersion) return;
   }
 
-  const previousEngine = state.engine;
+  const previousEngine = state.engine,
+    previousPlamoModel = state.plamoModel;
+  if (plamoModel) state.plamoModel = plamoModel;
   cancelBlockGemini();
   const version = ++state.translationVersion;
   const controller = new AbortController();
@@ -1915,7 +1933,10 @@ async function start(
     if (state.preparingAbort === controller) state.preparingAbort = null;
     if (!prepared) {
       controller.abort();
-      if (version === state.translationVersion) state.engine = previousEngine;
+      if (version === state.translationVersion) {
+        state.engine = previousEngine;
+        state.plamoModel = previousPlamoModel;
+      }
     }
     finish();
   }
@@ -2752,15 +2773,11 @@ async function showSettings() {
 }
 
 function applySettings(next) {
-  // PLaMoのモデルを選び直したら、前のモデルで進めている翻訳は止める。
-  // 終わっている翻訳はそのまま残す（表示も保存もできる）
-  if (
-    state.engine === "plamo" &&
-    state.settings.plamoModel !== next.plamoModel &&
-    translationBusy()
-  )
-    stopTranslation(false);
+  const localChanged =
+    !!next.localEngine && next.localEngine !== state.settings.localEngine;
   state.settings = next;
+  // ローカルAIの既定を変えたら、このタブのボタンもそれに合わせる
+  if (localChanged) chooseLocalEngine(next.localEngine);
   updateStartButton();
   if (toolsFor) showTools(toolsFor, toolsOnSource);
 }
@@ -2793,10 +2810,9 @@ function geminiChoices() {
   return choices;
 }
 
-// 一覧に出すモデル: { id, label, note }。run があれば、選ぶ代わりにそれを実行する
-async function modelChoices(engine) {
-  if (engine === "gemini") return geminiChoices();
-  return Promise.all(
+// ローカルAIの一覧: ブラウザ内蔵AIとPLaMoのモデル。設定の既定には「（既定）」を付ける
+async function localChoices() {
+  const plamo = await Promise.all(
     Object.keys(PLAMO_MODELS).map(async (id) => {
       const ready = await modelStatus(id).then(
         (status) => status.ready,
@@ -2809,6 +2825,17 @@ async function modelChoices(engine) {
       };
     })
   );
+  const choices = [
+    {
+      id: "chrome",
+      label: "ブラウザ内蔵AI",
+      note: "Chrome・Edgeの翻訳機能。表示中のページから先読みして訳します",
+    },
+    ...plamo,
+  ];
+  for (const choice of choices)
+    if (choice.id === state.settings.localEngine) choice.label += "（既定）";
+  return choices;
 }
 
 function closeModelMenus() {
@@ -2820,13 +2847,13 @@ function closeModelMenus() {
 
 let modelMenuRequest = 0;
 async function toggleModelMenu(engine) {
-  const { button, menu, field } = MODEL_MENUS[engine];
+  const { button, menu, choices: list, selected } = MODEL_MENUS[engine];
   const open = $(menu).hidden;
   const request = ++modelMenuRequest;
   closeModelMenus();
   closeDownloadMenu();
   if (!open) return;
-  const choices = await modelChoices(engine);
+  const choices = await list();
   if (request !== modelMenuRequest) return; // 待つ間に閉じた・別の一覧を開いた
   $(menu).replaceChildren(
     ...choices.map((choice) => {
@@ -2834,10 +2861,7 @@ async function toggleModelMenu(engine) {
       if (choice.run) item.setAttribute("role", "menuitem");
       else {
         item.setAttribute("role", "menuitemradio");
-        item.setAttribute(
-          "aria-checked",
-          String(choice.id === state.settings[field])
-        );
+        item.setAttribute("aria-checked", String(choice.id === selected()));
       }
       const name = document.createElement("span");
       name.textContent = choice.label;
@@ -2859,12 +2883,26 @@ async function toggleModelMenu(engine) {
 }
 
 // モデルを選ぶだけで、翻訳は始めない（始めるのは左のボタン）
-async function chooseModel(engine, model) {
+function chooseModel(engine, model) {
   ++modelMenuRequest;
   closeModelMenus();
-  const { field } = MODEL_MENUS[engine];
-  if (state.settings[field] === model) return;
-  const next = { ...state.settings, [field]: model };
+  return MODEL_MENUS[engine].choose(model);
+}
+
+// ローカルAIのエンジンを選ぶ。このタブだけに効き、設定（既定）は変えない。
+// このボタンで進めている翻訳は止める。終わっている翻訳は残す（表示も保存もできる）
+function chooseLocalEngine(id) {
+  if (state.localEngine === id) return;
+  if (translationBusy() && ["chrome", "plamo"].includes(state.engine))
+    stopTranslation();
+  state.localEngine = id;
+  updateStartButton();
+}
+
+// Geminiのモデルは設定そのもの。選ぶと保存する
+async function chooseGeminiModel(model) {
+  if (state.settings.geminiModel === model) return;
+  const next = { ...state.settings, geminiModel: model };
   try {
     await saveSettings(next);
   } catch (e) {
@@ -2872,7 +2910,7 @@ async function chooseModel(engine, model) {
     return;
   }
   // 段落単位のGemini翻訳は、前のモデルで進めているので止める（設定を保存したときと同じ）
-  if (engine === "gemini") cancelBlockGemini();
+  cancelBlockGemini();
   applySettings(next);
 }
 
@@ -2955,9 +2993,9 @@ self.chrome?.runtime?.onMessage?.addListener((message, _sender, reply) => {
   }
 });
 
-$("#startLocal").onclick = () => chooseTranslation("chrome");
+$("#startLocal").onclick = () =>
+  chooseTranslation(localKind(), state.localEngine);
 $("#startGemini").onclick = () => chooseTranslation("gemini");
-$("#startPlamo").onclick = () => chooseTranslation("plamo");
 for (const [engine, { button }] of Object.entries(MODEL_MENUS))
   $(button).onclick = () => toggleModelMenu(engine);
 // 選んであるモデルを、翻訳を始める前からボタンに出す

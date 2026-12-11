@@ -267,7 +267,7 @@ async function viewer(
       engine,
       geminiKey: "mock-key",
       geminiModel: "gemini-3.5-flash-lite",
-      plamoModel: "plamo-3-translate-0.8b",
+      localEngine: engine === "plamo" ? "plamo-3-translate-0.8b" : "chrome",
     }),
     openSettings: async () => nextSettings,
     Translator: {
@@ -342,7 +342,7 @@ async function viewer(
   api.updatePageNavigation();
   api.element("#downloadMenu").hidden = true;
   api.element("#viewerMenu").hidden = true;
-  api.element("#plamoMenu").hidden = true;
+  api.element("#localMenu").hidden = true;
   api.element("#geminiMenu").hidden = true;
   return api;
 }
@@ -3915,7 +3915,7 @@ test("retrying a failed PLaMo re-translation runs the model again instead of sho
   assert.equal(api.status(), "全文の翻訳が完了しました");
   // Translating again fails before anything is translated.
   broken = true;
-  await api.element("#startPlamo").onclick();
+  await api.element("#startLocal").onclick();
   await idle(api);
   assert.equal(calls, 4);
   assert.match(api.status(), /test model failure/);
@@ -3942,7 +3942,7 @@ test("pressing PLaMo without its model asks first, downloads it and then transla
   });
   // Declining downloads nothing and translates nothing.
   api.confirmation.answer = false;
-  await api.element("#startPlamo").onclick();
+  await api.element("#startLocal").onclick();
   await idle(api);
   assert.equal(api.confirmation.asked.length, 1);
   assert.equal(
@@ -3956,7 +3956,7 @@ test("pressing PLaMo without its model asks first, downloads it and then transla
   api.confirmation.answer = true;
   const statuses = [];
   api.plamo.downloading = async () => statuses.push(api.status());
-  await api.element("#startPlamo").onclick();
+  await api.element("#startLocal").onclick();
   await idle(api);
   await api.translateAll();
   assert.deepEqual(api.plamo.downloads, ["plamo-3-translate-0.8b"]);
@@ -3966,7 +3966,7 @@ test("pressing PLaMo without its model asks first, downloads it and then transla
   assert.equal(calls, 3);
   assert.equal(api.status(), "全文の翻訳が完了しました");
   // With the model kept, the next start does not ask again.
-  await api.element("#startPlamo").onclick();
+  await api.element("#startLocal").onclick();
   await idle(api);
   assert.equal(api.confirmation.asked.length, 2);
   assert.deepEqual(api.plamo.downloads, ["plamo-3-translate-0.8b"]);
@@ -3982,16 +3982,16 @@ test("a model download is stopped by the same button and nothing is translated",
     missing: new Set(["plamo-3-translate-0.8b"]),
   });
   api.plamo.downloading = () => new Promise((resolve) => (release = resolve));
-  const started = api.element("#startPlamo").onclick();
+  const started = api.element("#startLocal").onclick();
   await until(() => release);
-  assert.equal(api.element("#startPlamo").textContent, "中断");
-  await api.element("#startPlamo").onclick();
+  assert.equal(api.element("#startLocal").textContent, "中断");
+  await api.element("#startLocal").onclick();
   release();
   await started;
   await idle(api);
   assert.equal(calls, 0);
   assert.equal(api.state.translator, null);
-  assert.equal(api.element("#startPlamo").textContent, "PLaMo 0.8B");
+  assert.equal(api.element("#startLocal").textContent, "PLaMo 0.8B");
   assert.match(api.status(), /中断しました/);
 });
 
@@ -4005,18 +4005,17 @@ test("opening a PDF never downloads a PLaMo model on its own", async (t) => {
     { missing: new Set(["plamo-3-translate-0.8b"]) }
   );
   api.state.settings.autoTranslate = true;
-  api.state.settings.autoTranslateEngine = "plamo";
   await api.autoTranslateOnOpen();
   await idle(api);
   assert.equal(api.confirmation.asked.length, 0);
   assert.deepEqual(api.plamo.downloads, []);
   assert.equal(
     api.status(),
-    "PLaMo 3 Translate 0.8Bがまだありません。「PLaMo」ボタンを押すと、ダウンロードして翻訳します"
+    "PLaMo 3 Translate 0.8Bがまだありません。「PLaMo 0.8B」ボタンを押すと、ダウンロードして翻訳します"
   );
 });
 
-test("the PLaMo model is chosen from the list on its button without starting a translation", async (t) => {
+test("the local AI button chooses between the built-in translator and the PLaMo models for this tab only", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
     assert.fail("PLaMo must not call any API")
   );
@@ -4024,47 +4023,73 @@ test("the PLaMo model is chosen from the list on its button without starting a t
   const api = await plamoViewer(async () => plamoReply(`訳 ${++calls}`), null, {
     missing: new Set(["plamo-3-translate-2b"]),
   });
-  await api.start("plamo");
+  // The default in the settings is PLaMo 0.8B, so the button starts with it.
+  assert.equal(api.element("#startLocal").textContent, "PLaMo 0.8B");
+  await api.element("#startLocal").onclick();
   await idle(api);
   await api.translateAll();
   assert.equal(calls, 3);
   const translator = api.state.translator;
-  // The list shows both models, which one is selected and which is kept.
-  await api.element("#plamoModels").onclick();
-  const items = api.element("#plamoMenu").children;
-  assert.equal(api.element("#plamoMenu").hidden, false);
+  // The list: the built-in translator and both models, the selected one
+  // checked, the default marked, and which model is kept in the browser.
+  await api.element("#localModels").onclick();
+  const items = api.element("#localMenu").children;
+  assert.equal(api.element("#localMenu").hidden, false);
   assert.deepEqual(
     items.map((item) => item.getAttribute("aria-checked")),
-    ["true", "false"]
+    ["false", "true", "false"]
   );
+  assert.ok(created(api, "ブラウザ内蔵AI"));
+  assert.ok(created(api, "PLaMo 3 Translate 0.8B（既定）"));
   assert.ok(created(api, "PLaMo 3 Translate 2B"));
   assert.ok(created(api, "約573MB・ダウンロード済み"));
   assert.ok(
     created(api, "約1.81GB・未ダウンロード（翻訳を始めるときにダウンロード）")
   );
-  // Choosing 2B saves the choice and renames the button. Nothing is
-  // downloaded or translated, and the finished translation stays usable.
-  await items[1].onclick();
+  // Choosing 2B renames the button and saves nothing: the default stays.
+  // Nothing is downloaded or translated, and the finished translation stays usable.
+  await items[2].onclick();
   await idle(api);
-  assert.equal(api.element("#plamoMenu").hidden, true);
-  assert.equal(api.savedSettings.at(-1).plamoModel, "plamo-3-translate-2b");
-  assert.equal(api.savedSettings.at(-1).geminiKey, "mock-key");
-  assert.equal(api.element("#startPlamo").textContent, "PLaMo 2B");
+  assert.equal(api.element("#localMenu").hidden, true);
+  assert.deepEqual(api.savedSettings, []);
+  assert.equal(api.state.settings.localEngine, "plamo-3-translate-0.8b");
+  assert.equal(api.element("#startLocal").textContent, "PLaMo 2B");
   assert.deepEqual(api.plamo.downloads, []);
   assert.equal(calls, 3);
   assert.equal(api.state.translator, translator);
   assert.equal(api.state.rows[0].blocks[0].ja, "訳 1");
   // Pressing the button now is a first translation with 2B (it asks for the
   // download), not "translate again" with the model that was replaced.
-  await api.element("#startPlamo").onclick();
+  await api.element("#startLocal").onclick();
   await idle(api);
   await api.translateAll();
   assert.match(api.confirmation.asked.at(-1).message, /2B（約1.81GB）/);
   assert.deepEqual(api.plamo.downloads, ["plamo-3-translate-2b"]);
   assert.equal(calls, 6);
+  // Choosing the built-in translator gives the button its usual name back.
+  await api.element("#localModels").onclick();
+  await api.element("#localMenu").children[0].onclick();
+  assert.equal(api.element("#startLocal").textContent, "ローカルAI");
 });
 
-test("choosing another PLaMo model stops a translation that is running with the old one", async (t) => {
+test("changing the default local AI in the settings also switches the button of this tab", async () => {
+  const api = await viewer(
+    "chrome",
+    {},
+    {
+      autoTranslate: true,
+      geminiKey: "mock-key",
+      geminiModel: "gemini-3.5-flash-lite",
+      localEngine: "plamo-3-translate-2b",
+    }
+  );
+  assert.equal(api.element("#startLocal").textContent, "ローカルAI");
+  await api.settingsButton.onclick();
+  assert.equal(api.element("#startLocal").textContent, "PLaMo 2B");
+  assert.equal(api.state.localEngine, "plamo-3-translate-2b");
+});
+
+test("choosing another local engine stops a translation that is running with the old one", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
     assert.fail("PLaMo must not call any API")
   );
@@ -4074,14 +4099,52 @@ test("choosing another PLaMo model stops a translation that is running with the 
   );
   api.start("plamo");
   await until(() => release);
-  await api.element("#plamoModels").onclick();
-  await api.element("#plamoMenu").children[1].onclick();
+  await api.element("#localModels").onclick();
+  await api.element("#localMenu").children[2].onclick();
   release(plamoReply("訳"));
   await idle(api);
   assert.equal(api.state.translator, null);
-  assert.equal(api.element("#startPlamo").textContent, "PLaMo 2B");
+  assert.equal(api.element("#startLocal").textContent, "PLaMo 2B");
+  assert.match(api.status(), /中断しました/);
   // What the stopped run returns afterwards is not shown.
   assert.notEqual(api.state.rows[0].blocks[0].ja, "訳");
+});
+
+test("PLaMo translations are saved and reused on reopening without running the model", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  const store = createTranslationStore(memoryBackend());
+  let calls = 0;
+  const first = await plamoViewer(
+    async () => plamoReply(`訳 ${++calls}`),
+    store
+  );
+  await first.start("plamo");
+  await idle(first);
+  await first.translateAll();
+  assert.equal(calls, 3);
+  let record;
+  for (let i = 0; i < 100 && !record?.complete; i++) {
+    first.flushSavedTranslations();
+    [record] = (await store.load("document-hash")).values();
+    if (!record?.complete) await new Promise((r) => setTimeout(r, 10));
+  }
+  assert.equal(record.complete, true);
+  // Reopening with PLaMo 0.8B as the default shows the saved translation.
+  const second = await plamoViewer(
+    async () => assert.fail("the saved translation must be reused"),
+    store
+  );
+  second.state.settings.autoTranslate = true;
+  await second.autoTranslateOnOpen();
+  await idle(second);
+  await second.translateAll();
+  assert.deepEqual(
+    second.state.rows.map((r) => r.blocks[0].ja),
+    ["訳 1", "訳 2", "訳 3"]
+  );
+  assert.equal(second.status(), "全文の翻訳が完了しました");
 });
 
 test("the Gemini model is chosen from the list on its button and used by the next translation", async (t) => {

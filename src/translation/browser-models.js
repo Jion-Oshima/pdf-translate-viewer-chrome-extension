@@ -5,12 +5,14 @@ export const DEFAULT_PLAMO_MODEL = "plamo-3-translate-0.8b";
 export const PLAMO_MODELS = Object.freeze({
   "plamo-3-translate-0.8b": {
     label: "PLaMo 3 Translate 0.8B",
+    short: "PLaMo 0.8B",
     bytes: 573126848,
     revision: "437115d67f543bcf630eac1cdc0735f8cdee4b2e",
     sha256: "70891ec70dc7ab4205745a38307867c2881b99239f20327927633abfe4bc9ec6",
   },
   "plamo-3-translate-2b": {
     label: "PLaMo 3 Translate 2B",
+    short: "PLaMo 2B",
     bytes: 1807203040,
     revision: "784723518cc5a92bdca184a79b4b9934c9543b2d",
     sha256: "1ffd9073afcc70e35ccc942428aa2b73d7aa2b9ea779bf504b775369e0276c13",
@@ -75,7 +77,7 @@ export async function modelStatus(model) {
 export async function cachedModelFile(model) {
   if (!(await modelStatus(model)).ready)
     throw new Error(
-      "PLaMoのモデルがありません。「PLaMo」ボタンを押すとダウンロードできます"
+      "PLaMoのモデルがありません。「ローカルAI」ボタンの▾でPLaMoを選んでボタンを押すと、ダウンロードできます"
     );
   const info = modelInfo(model);
   return (await (await directory()).getFileHandle(info.filename)).getFile();
