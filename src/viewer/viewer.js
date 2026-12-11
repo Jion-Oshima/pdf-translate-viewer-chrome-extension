@@ -116,6 +116,7 @@ const setStatus = (t, actions = []) => {
 // 古い翻訳の終了で、新しい翻訳のローディングを消さないよう世代ごとに管理する。
 const translationActivities = new Set();
 const repairingTranslators = new WeakSet();
+const reportedErrors = new WeakSet();
 let blockGeminiJob = null;
 function beginTranslation() {
   const activity = { version: state.translationVersion };
@@ -1803,9 +1804,17 @@ async function pump() {
     error &&
     errorTranslator === state.translator &&
     state.rows.some((r) => r.failed)
-  )
-    setStatus("翻訳エラー: " + error.message, failureActions(state.translator));
-  else if (!state.exporting)
+  ) {
+    // 全文の翻訳の失敗は、ページが画面に入るたびに同じものが届く。
+    // 知らせるのは1回だけにして、閉じたステータスを出し直さない
+    if (!reportedErrors.has(error)) {
+      reportedErrors.add(error);
+      setStatus(
+        "翻訳エラー: " + error.message,
+        failureActions(state.translator)
+      );
+    }
+  } else if (!state.exporting)
     setStatus(
       state.translator.ready
         ? completionMessage(state.translator)

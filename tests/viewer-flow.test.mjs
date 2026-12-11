@@ -2249,6 +2249,13 @@ test("Gemini validation details expose problem pages, original text and withheld
   assert.equal(banners().length, 2);
   assert.ok(api.state.rows[2].failed);
   assert.ok(!mark(api.state.rows[2])?.classList.contains("issue"));
+  // The status is reported once: handling more pages does not bring a closed
+  // status back.
+  api.createdElements.find((el) => el.className === "status-close").onclick();
+  assert.equal(api.status(), "");
+  api.enqueue(api.state.rows[2]);
+  await idle(api);
+  assert.equal(api.status(), "");
   // A closed banner is not shown again for the same failure.
   const first = banners()[0];
   const close = api.createdElements.find(
