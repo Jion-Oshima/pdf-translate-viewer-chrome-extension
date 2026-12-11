@@ -86,7 +86,7 @@ function fixture(save = async () => {}, saved = {}, extra = {}) {
       openSettings(
         {
           plamoModel: DEFAULT_PLAMO_MODEL,
-          autoTranslateEngine: "plamo",
+          autoTranslateEngine: "chrome",
           ...settings,
         },
         options

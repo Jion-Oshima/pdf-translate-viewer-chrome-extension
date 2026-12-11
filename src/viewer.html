@@ -324,13 +324,15 @@
           />
         </label>
         <p id="autoTranslateHelp" class="note">
-          選択したローカルエンジンで日本語に翻訳します。変更は次にPDFを開いたときから適用されます。
+          下で選んだエンジンで日本語に翻訳します。変更は次にPDFを開いたときから適用されます。
         </p>
         <div class="field">
           <label for="autoTranslateEngine">自動翻訳に使うエンジン</label>
           <select id="autoTranslateEngine">
             <option value="chrome">ブラウザ内蔵ローカルAI（既定）</option>
-            <option value="plamo">PLaMo（ブラウザ内・サーバー不要）</option>
+            <option value="plamo">
+              PLaMo（ブラウザ内。モデルのダウンロードが必要）
+            </option>
           </select>
         </div>
         <h3>PLaMo ブラウザ内翻訳</h3>

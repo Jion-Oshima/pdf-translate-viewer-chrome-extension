@@ -11,7 +11,7 @@
 
 PLaMo 3 Translate 0.8B／2BをChrome内で実行できます。別の推論サーバーやOS固有の起動スクリプトは不要です。モデルは設定画面から初回に取得し、SHA256検証後にブラウザ内へ保存します。Geminiとブラウザ内蔵のTranslator APIも引き続き選べます。
 
-- 初期設定ではPLaMoを自動翻訳エンジンに使います。初回はモデル準備の設定画面が開きます。
+- PDFを開いたときの自動翻訳は、既定ではブラウザ内蔵のローカルAIです。設定の「自動翻訳に使うエンジン」でPLaMoに変えられます。
 - 0.8Bは約573 MB、2Bは約1.81 GBを取得します。準備済みのモデルは再利用します。
 - PLaMoの実行はWebAssembly CPU推論です。翻訳本文を外部の翻訳APIへ送りません。
 - [導入からPDF翻訳までの手順](docs/sharing/NOTION-PAGE.md) ／ [実機確認記録](reports/plamo-browser-verification.md)

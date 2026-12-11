@@ -87,11 +87,11 @@ const submit = () =>
     preventDefault() {},
   });
 
-test("browser inference is default and obsolete endpoint is not needed", async () => {
+test("the built-in translator stays the default engine and PLaMo needs no endpoint", async () => {
   saved = {};
   const current = await loadSettings();
   assert.equal(current.plamoModel, "plamo-3-translate-0.8b");
-  assert.equal(current.autoTranslateEngine, "plamo");
+  assert.equal(current.autoTranslateEngine, "chrome");
   assert.equal(current.plamoEndpoint, undefined);
 });
 

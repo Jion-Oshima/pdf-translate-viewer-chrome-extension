@@ -5,7 +5,7 @@ PDFビューア右上の設定でモデルを選び「モデルをダウンロ�
 0.8Bは約573 MB、2Bは約1.81 GBです。初回の保存と検証が完了したら、設定を保存し、
 PLaMoボタンで翻訳できます。次回以降はブラウザ内に保存したモデルを再利用します。
 別のサーバー、PowerShell、Python、Node.jsの起動は不要です。
-初期設定ではPLaMoによる自動翻訳がONです。ブラウザ内蔵翻訳とGeminiも選べます。
+自動翻訳の既定はブラウザ内蔵翻訳です。設定でPLaMoに変えられます。
 モデルにはPLaMo Community Licenseが適用されます。重みはこのZIPに含みません。
 https://plamo.preferredai.jp/plamo-community-license/
 対応する最新版デスクトップChromeを使用してください。実機確認はWindowsのChromeで実施。

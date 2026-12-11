@@ -18,7 +18,8 @@ const DEFAULTS = {
   geminiKey: "",
   geminiModel: DEFAULT_MODEL,
   plamoModel: DEFAULT_PLAMO_MODEL,
-  autoTranslateEngine: "plamo",
+  // PLaMoはモデルのダウンロードが要るので、選んだ人だけが使う
+  autoTranslateEngine: "chrome",
 };
 
 // 拡張機能の保存領域（この拡張だけが読める）に保存する。拡張の外で開いたとき（開発用）は localStorage
@@ -81,7 +82,8 @@ export function openSettings(current, { savedTranslations = null } = {}) {
     modelFile = $("#plamoFile"),
     modelInfoOut = $("#plamoModelInfo");
   plamoPreset.value = current.plamoModel;
-  autoEngine.value = current.autoTranslateEngine || "plamo";
+  autoEngine.value =
+    current.autoTranslateEngine === "plamo" ? "plamo" : "chrome";
   let plamoJob = null,
     statusVersion = 0;
   async function refreshModelStatus() {
