@@ -157,6 +157,11 @@ function beginTranslation() {
 
 // 翻訳ボタンの右の▾で開く一覧。field: 選んだモデルを入れる設定の項目
 const MODEL_MENUS = {
+  gemini: {
+    button: "#geminiModels",
+    menu: "#geminiMenu",
+    field: "geminiModel",
+  },
   plamo: { button: "#plamoModels", menu: "#plamoMenu", field: "plamoModel" },
 };
 
@@ -193,7 +198,7 @@ function updateStartButton() {
         ? "ローカルAIで翻訳。ブラウザ内蔵AIを使い、文章は外部に送られません。"
         : engine === "plamo"
           ? `${label}で翻訳。ブラウザ内で実行し、文章は外部に送られません。初めて使うモデルは、確認してからダウンロードします。`
-          : "Geminiで翻訳。PDF全文をGoogleへ送信します。APIキーが必要です。";
+          : `Gemini（${state.settings.geminiModel}）で翻訳。PDF全文をGoogleへ送信します。APIキーが必要です。`;
   }
 }
 
@@ -2762,9 +2767,35 @@ function applySettings(next) {
 
 // ---------- 翻訳ボタンのモデル選択 ----------
 
-// 一覧に出すモデル: { id, label, note }
+// Geminiのモデルの一覧は、設定画面の選択肢（名前 — 料金）から作る
+function geminiChoices() {
+  const choices = [...($("#modelPreset").options || [])]
+    .filter((option) => option.value !== "custom")
+    .map((option) => {
+      const [label, note = ""] = option.textContent
+        .trim()
+        .replace(/\s+/g, " ")
+        .split(" — ");
+      return { id: option.value, label, note };
+    });
+  const current = state.settings.geminiModel;
+  if (current && !choices.some((choice) => choice.id === current))
+    choices.push({
+      id: current,
+      label: current,
+      note: "設定で入力したモデルID",
+    });
+  choices.push({
+    label: "その他のモデルIDを入力…",
+    note: "設定を開きます（料金の説明と接続テストも設定にあります）",
+    run: showSettings,
+  });
+  return choices;
+}
+
+// 一覧に出すモデル: { id, label, note }。run があれば、選ぶ代わりにそれを実行する
 async function modelChoices(engine) {
-  if (engine !== "plamo") return [];
+  if (engine === "gemini") return geminiChoices();
   return Promise.all(
     Object.keys(PLAMO_MODELS).map(async (id) => {
       const ready = await modelStatus(id).then(
@@ -2800,18 +2831,26 @@ async function toggleModelMenu(engine) {
   $(menu).replaceChildren(
     ...choices.map((choice) => {
       const item = document.createElement("button");
-      item.setAttribute("role", "menuitemradio");
-      item.setAttribute(
-        "aria-checked",
-        String(choice.id === state.settings[field])
-      );
+      if (choice.run) item.setAttribute("role", "menuitem");
+      else {
+        item.setAttribute("role", "menuitemradio");
+        item.setAttribute(
+          "aria-checked",
+          String(choice.id === state.settings[field])
+        );
+      }
       const name = document.createElement("span");
       name.textContent = choice.label;
       const note = document.createElement("span");
       note.className = "model-note";
       note.textContent = choice.note;
       item.append(name, note);
-      item.onclick = () => chooseModel(engine, choice.id);
+      item.onclick = () => {
+        if (!choice.run) return chooseModel(engine, choice.id);
+        ++modelMenuRequest;
+        closeModelMenus();
+        return choice.run();
+      };
       return item;
     })
   );
@@ -2832,6 +2871,8 @@ async function chooseModel(engine, model) {
     setStatus("設定を保存できませんでした: " + e.message);
     return;
   }
+  // 段落単位のGemini翻訳は、前のモデルで進めているので止める（設定を保存したときと同じ）
+  if (engine === "gemini") cancelBlockGemini();
   applySettings(next);
 }
 

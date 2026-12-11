@@ -255,15 +255,37 @@
           >
             ローカルAI
           </button>
-          <button
-            id="startGemini"
-            class="translate-button"
-            aria-label="Geminiで翻訳"
-            aria-busy="false"
-            title="Geminiで翻訳。PDF全文をGoogleへ送信します。APIキーが必要です。"
-          >
-            Gemini
-          </button>
+          <span class="engine-control">
+            <button
+              id="startGemini"
+              class="translate-button"
+              aria-label="Geminiで翻訳"
+              aria-busy="false"
+              title="Geminiで翻訳。PDF全文をGoogleへ送信します。APIキーが必要です。"
+            >
+              Gemini
+            </button>
+            <button
+              id="geminiModels"
+              class="engine-menu-button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="geminiMenu"
+              aria-label="Geminiのモデルを選ぶ"
+              title="Geminiのモデルを選ぶ"
+            >
+              <svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m7 10 5 5 5-5" />
+              </svg>
+            </button>
+            <span
+              id="geminiMenu"
+              class="engine-menu"
+              role="menu"
+              aria-label="Geminiのモデル"
+              hidden
+            ></span>
+          </span>
           <span class="engine-control">
             <button
               id="startPlamo"

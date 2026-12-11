@@ -343,6 +343,7 @@ async function viewer(
   api.element("#downloadMenu").hidden = true;
   api.element("#viewerMenu").hidden = true;
   api.element("#plamoMenu").hidden = true;
+  api.element("#geminiMenu").hidden = true;
   return api;
 }
 async function idle(api) {
@@ -4081,6 +4082,63 @@ test("choosing another PLaMo model stops a translation that is running with the 
   assert.equal(api.element("#startPlamo").textContent, "PLaMo 2B");
   // What the stopped run returns afterwards is not shown.
   assert.notEqual(api.state.rows[0].blocks[0].ja, "訳");
+});
+
+test("the Gemini model is chosen from the list on its button and used by the next translation", async (t) => {
+  const store = createTranslationStore(memoryBackend());
+  const models = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const request = JSON.parse(init.body);
+    models.push(request.model);
+    return keyedReply(request, `${request.model}:`);
+  });
+  const api = await savingViewer(t, store);
+  api.element("#modelPreset").options = [
+    {
+      value: "gemini-3.5-flash-lite",
+      textContent:
+        "\n  Gemini 3.5 Flash-Lite（標準） — 入力 $0.30 / 出力 $2.50\n",
+    },
+    {
+      value: "gemini-4-neon",
+      textContent: "Gemini 4 Neon — 入力 $3 / 出力 $15（無料枠なし）",
+    },
+    { value: "custom", textContent: "その他（モデルIDを入力）" },
+  ];
+  await api.startButton.onclick();
+  await idle(api);
+  await api.translateAll();
+  assert.deepEqual(models, ["gemini-3.5-flash-lite"]);
+  // The list: the presets with their prices, then the way to enter another ID.
+  await api.element("#geminiModels").onclick();
+  const items = api.element("#geminiMenu").children;
+  assert.deepEqual(
+    items.map((item) => [
+      item.getAttribute("role"),
+      item.getAttribute("aria-checked") ?? null,
+    ]),
+    [
+      ["menuitemradio", "true"],
+      ["menuitemradio", "false"],
+      ["menuitem", null],
+    ]
+  );
+  assert.ok(created(api, "Gemini 3.5 Flash-Lite（標準）"));
+  assert.ok(created(api, "入力 $3 / 出力 $15（無料枠なし）"));
+  // Choosing a model saves it and sends nothing.
+  await items[1].onclick();
+  await idle(api);
+  assert.equal(api.savedSettings.at(-1).geminiModel, "gemini-4-neon");
+  assert.equal(api.savedSettings.at(-1).geminiKey, "mock-key");
+  assert.deepEqual(models, ["gemini-3.5-flash-lite"]);
+  assert.match(api.startButton.title, /gemini-4-neon/);
+  // The next press translates with the chosen model. It is that model's
+  // first translation, and the one shown stays until it is replaced.
+  await api.startButton.onclick();
+  await idle(api);
+  await api.translateAll();
+  assert.deepEqual(models, ["gemini-3.5-flash-lite", "gemini-4-neon"]);
+  assert.equal(api.state.rows[0].blocks[0].ja, "gemini-4-neon: 1");
 });
 
 test("pressing Gemini on an unfinished saved translation sends only the missing paragraphs", async (t) => {
