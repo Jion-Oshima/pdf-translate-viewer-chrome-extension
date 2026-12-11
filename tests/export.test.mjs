@@ -33,9 +33,17 @@ test("a saved translation covers the block once and keeps the rest of the source
     colors: { bg: [255, 255, 255], fg: [0, 0, 0] },
     ja: "TEST $x_{1}$ AGAIN END",
   };
+  // A translation equal to its source keeps the source page: nothing is drawn.
+  const kept = {
+    ...block,
+    top: 140,
+    bottom: 170,
+    text: "KEPT_AS_WRITTEN",
+    ja: "KEPT_AS_WRITTEN",
+  };
   const viewport = { scale: 1, convertToPdfPoint: (x, y) => [x, 300 - y] };
   const result = await exportPdf("ja", await doc.save(), [
-    { index: 1, vp: viewport, blocks: [block] },
+    { index: 1, vp: viewport, blocks: [block, kept] },
   ]);
   const pdf = await pdfjs.getDocument({
     data: result,
@@ -51,6 +59,7 @@ test("a saved translation covers the block once and keeps the rest of the source
     assert.ok(text.includes("TEST"));
     assert.ok(text.includes("AGAIN"));
     assert.ok(!text.includes("_{"));
+    assert.ok(!text.includes("KEPT_AS_WRITTEN"));
   } finally {
     await pdf.destroy();
   }

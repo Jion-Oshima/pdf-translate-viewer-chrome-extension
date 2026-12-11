@@ -1,5 +1,8 @@
 // One required property per source block. Keep the source beside its value's schema.
-import { pageContinuations } from "./translation-continuations.js";
+import {
+  blockContinuations,
+  pageContinuations,
+} from "./translation-continuations.js";
 export async function buildKeyedTask(
   pages,
   ids,
@@ -71,11 +74,14 @@ export async function buildKeyedTask(
   }
   const fixedCitations = new Map();
   if (sourceLanguage === "English")
-    for (const { a, b, fixedA, fixedB } of pageContinuations(pages)) {
+    for (const { a, b, fixedA, fixedB } of [
+      ...pageContinuations(pages),
+      ...blockContinuations(pages),
+    ]) {
       const key = keys.get(a.id),
         next = keys.get(b.id);
-      // Do not widen an existing number/unit group or infer a group from only
-      // the requested subset of the document's paragraphs.
+      // Do not widen an existing group or infer a group from only the
+      // requested subset of the document's paragraphs.
       if (
         !key ||
         !next ||
@@ -136,6 +142,23 @@ export function keyedPrompt(system, sourceLanguage, targetLanguage) {
     );
 }
 
+// A LaTeX command written with a single backslash inside a JSON string is read
+// as a JSON escape: \text arrives as a tab followed by "ext", and \frac
+// as a form feed followed by "rac". Put the backslash back.
+// - A tab, form feed, backspace or carriage return never belongs in a
+//   translated paragraph, so before a letter it is always a swallowed command.
+// - A line break can be real. It is restored only in math (between dollar
+//   signs or \( \)) and only where the letters after it complete a command
+//   that starts with "n": a line that starts with a variable stays as it is.
+const ESCAPE = { "\t": "\\t", "\f": "\\f", "\b": "\\b", "\r": "\\r" };
+const AFTER_N = /\n(?=(?:u|abla|eq|ot[a-z]*|eg|olimits)(?![A-Za-z]))/g;
+export const restoreLatexCommands = (text) =>
+  text
+    .replace(/[\t\f\b\r](?=[A-Za-z])/g, (char) => ESCAPE[char])
+    .replace(/\$\$[\s\S]+?\$\$|\$[^$]+?\$|\\\([\s\S]+?\\\)/g, (math) =>
+      math.replace(AFTER_N, "\\n")
+    );
+
 // Incrementally scan string members without losing duplicates to JSON.parse.
 export function keyedMembers(onItem = () => {}) {
   let text = "",
@@ -171,7 +194,7 @@ export function keyedMembers(onItem = () => {}) {
             key = value;
             state = "colon";
           } else {
-            const item = { id: key, text: value };
+            const item = { id: key, text: restoreLatexCommands(value) };
             entries.push(item);
             onItem(item);
             state = "separator";
@@ -230,30 +253,34 @@ const citationList = (text) =>
   );
 const citations = (text) => citationList(text).sort().join(",");
 
-export function blockIssue(source, translated, sourceLanguage, targetLanguage) {
-  if (citations(source.text) !== citations(translated)) return "citation";
-  if (
-    sourceLanguage === "English" &&
-    targetLanguage !== "English" &&
-    source.text.normalize("NFKC").trim() === translated.normalize("NFKC").trim()
-  ) {
-    // Names/numbers/formulas may stay unchanged; descriptive English headings may not.
-    const ordinary =
-      source.text.match(
-        /\b(?:a|an|the|with|without|from|for|of|in|into|and|or|is|are|was|were|to|by)\b/gi
-      ) || [];
-    const section = source.text.replace(/^\s*\d+(?:\.\d+)*[.)]?\s+/, "").trim();
-    const descriptive =
-      ordinary.length ||
-      /^(?:abstract|introduction|background|overview|methods|results|discussion|conclusions?|references|appendix|acknowledg(?:e)?ments|experiments|evaluation|related work|implementation details)$/i.test(
-        section
-      );
-    // Captions are explanatory prose too. Bibliographies and author/affiliation
-    // paragraphs may retain publication names, so do not reject them by length.
-    if (["heading", "title", "caption"].includes(source.kind) && descriptive)
-      return "unchanged";
+// A footnote mark of the source ("gradients 4.") that the translation turned
+// into a citation ("[4]") is put back as a raised mark. Without it the block
+// would be rejected for a citation the source does not have. When the source
+// also cites the same number, the two cannot be told apart and nothing changes.
+export function restoreFootnoteMarks(source, translated) {
+  const marks = new Set(source.footnoteMarks || []);
+  if (!marks.size) return translated;
+  const cited = new Set(citationList(source.text));
+  let text = translated;
+  for (const mark of marks) {
+    if (cited.has(Number(mark))) continue;
+    const digits = [...mark]
+      .map((d) => `[${d}${String.fromCharCode(0xff10 + Number(d))}]`)
+      .join("");
+    text = text.replace(
+      new RegExp(`\\s*[\\[［]\\s*${digits}\\s*[\\]］]`, "g"),
+      () => `$^{${mark}}$`
+    );
   }
-  return null;
+  return text;
+}
+
+// A translation that repeats its source is accepted: the model may keep a
+// paper title, a name or a term as written, and the reader sees at once when a
+// block stayed in the source language. Only a changed citation is rejected,
+// because a wrong reference number cannot be noticed by reading the translation.
+export function blockIssue(source, translated) {
+  return citations(source.text) !== citations(translated) ? "citation" : null;
 }
 
 export function taskIssue(task, key, values, src, dst) {
