@@ -16,6 +16,7 @@ import { createCitationDialog } from "../citations/citation-ui.js";
 import { createSourceTextLayer } from "./source-text.js";
 import { resolvePdfSource, viewerDestinationUrl } from "./pdf-source.js";
 import { createPaperTitle } from "./paper-title.js";
+import { confirmDialog } from "./confirm-dialog.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "../lib/pdf.worker.min.mjs",
@@ -2100,6 +2101,12 @@ function showPageError(r, e) {
 async function repairMissingTranslations() {
   const translator = state.translator;
   if (!translator?.missingCount || repairingTranslators.has(translator)) return;
+  // 訳せなかった段落を残したままの保存中は、ページの再翻訳ボタンが押せる状態で残っている。
+  // 保存の途中で訳が差し替わると、確認した内容と違うPDFになる（色を拾っていない訳も混ざる）
+  if (state.exporting) {
+    setStatus("PDFの保存が終わってから再翻訳してください");
+    return;
+  }
   repairingTranslators.add(translator);
   const finish = beginTranslation();
   for (const r of state.rows) {
@@ -2285,6 +2292,46 @@ function canExportTranslation() {
   );
 }
 
+// Geminiの翻訳で一部の段落だけが訳せなかったとき。訳せた段落は画面に出ているので、
+// 確認のうえで、訳せなかった段落を残したまま保存できる
+function canExportWithGaps() {
+  const translator = state.translator;
+  return (
+    !blockGeminiJob &&
+    state.enabled &&
+    !!translator?.missingCount &&
+    !repairingTranslators.has(translator) &&
+    state.rows.some((r) => r.blocks?.some((b) => typeof b.ja === "string"))
+  );
+}
+
+// 訳せなかった段落を残して保存する準備。翻訳の完了を待たず、いま出ている訳をそのまま使う。
+// まだ描いていないページの訳は、書き込みに使う背景色・文字色をページ画像から拾っておく
+async function prepareShownTranslations() {
+  const translator = state.translator;
+  for (const r of state.rows) {
+    const blocks = (r.blocks || []).filter(
+      (b) => typeof b.ja === "string" && !b.colors
+    );
+    if (!blocks.length) continue;
+    setStatus(`保存の準備中… ${r.index}/${state.rows.length}ページ`);
+    const job = {};
+    r.busy = job;
+    try {
+      await renderPage(r);
+      if (translator !== state.translator)
+        throw new Error("翻訳がやり直されました");
+      const pixels = readPagePixels(r);
+      for (const b of blocks) b.colors = pickColors(r, pixels, b);
+    } finally {
+      if (r.busy === job) {
+        r.busy = false;
+        if (!r.visible) releasePage(r);
+      }
+    }
+  }
+}
+
 function closeDownloadMenu() {
   $("#downloadMenu").hidden = true;
   $("#download").setAttribute("aria-expanded", "false");
@@ -2293,9 +2340,9 @@ function closeDownloadMenu() {
 function toggleDownloadMenu() {
   const menu = $("#downloadMenu");
   $("#downloadOriginal").disabled = !state.pdf || state.exporting;
-  $("#downloadTranslated").disabled =
-    !canExportTranslation() || state.exporting;
-  $("#downloadBoth").disabled = !canExportTranslation() || state.exporting;
+  const translated = canExportTranslation() || canExportWithGaps();
+  $("#downloadTranslated").disabled = !translated || state.exporting;
+  $("#downloadBoth").disabled = !translated || state.exporting;
   menu.hidden = !menu.hidden;
   $("#download").setAttribute("aria-expanded", String(!menu.hidden));
 }
@@ -2304,9 +2351,24 @@ async function download(mode) {
   closeDownloadMenu();
   if (!state.pdf) return;
   if (!["orig", "ja", "both"].includes(mode)) return;
+  // 訳せなかった段落が残っているときは、確認してから、いまの表示のまま保存する
+  let gaps = 0;
   if (mode !== "orig" && !canExportTranslation()) {
-    setStatus("翻訳が完了してから保存してください");
-    return;
+    if (!canExportWithGaps()) {
+      setStatus("翻訳が完了してから保存してください");
+      return;
+    }
+    const translator = state.translator;
+    gaps = translator.missingCount;
+    const agreed = await confirmDialog($("#confirm"), {
+      message: `${gaps}段落が翻訳できていません。このまま保存しますか？`,
+      detail:
+        "翻訳できなかった段落は、いま画面に出ているまま（原文、または前の訳）で保存されます。PDFにエラーの印は入りません。",
+      action: "このまま保存",
+    });
+    // 確認を待つ間に翻訳がやり直されたら、その状態で押し直してもらう
+    if (!agreed || translator !== state.translator || !canExportWithGaps())
+      return;
   }
   const btn = $("#download");
   btn.disabled = true;
@@ -2314,7 +2376,8 @@ async function download(mode) {
   updateStartButton();
   try {
     if (mode !== "orig") {
-      await translateAll();
+      if (gaps) await prepareShownTranslations();
+      else await translateAll();
     }
     setStatus("PDFを作成中…");
     // 原文はPDFのバイト列をそのまま保存する。翻訳処理も書き込み用ライブラリも不要。
@@ -2322,16 +2385,15 @@ async function download(mode) {
     const bytes =
       mode === "orig"
         ? original
-        : await (
-            await import("../pdf/export.js")
-          ).exportPdf(mode, original, state.rows, setStatus);
+        : await exportPdf(mode, original, state.rows, setStatus);
     const base = state.name.replace(/\.pdf$/i, "");
     const suffix = { orig: "", ja: "_ja", both: "_対訳" }[mode];
     saveFile(bytes, `${base}${suffix}.pdf`);
     setStatus(
-      mode === "both"
+      (mode === "both"
         ? "保存しました（原文と訳文のページが交互に並びます。PDFビューアの見開き表示で左右に並べて読めます）"
-        : "保存しました"
+        : "保存しました") +
+        (gaps ? `（${gaps}段落は翻訳できていないままです）` : "")
     );
   } catch (e) {
     console.error(e);
@@ -2341,6 +2403,11 @@ async function download(mode) {
     updateStartButton();
     btn.disabled = false;
   }
+}
+
+// 書き込み用のライブラリは大きいので、訳文を保存するときにだけ読み込む
+async function exportPdf(...args) {
+  return (await import("../pdf/export.js")).exportPdf(...args);
 }
 
 // まだ訳していないページもすべて訳し終わるまで待つ
