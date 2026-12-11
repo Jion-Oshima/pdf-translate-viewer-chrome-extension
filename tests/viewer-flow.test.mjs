@@ -517,7 +517,13 @@ test("a source-identical keyed title cannot replace a previous local translation
   await idle(api);
   assert.equal(block.ja, previous);
   assert.equal(api.state.translator.missingCount, 1);
-  assert.match(api.status(), /未翻訳1件/);
+  assert.equal(api.status(), "1段落を翻訳できませんでした");
+  // The reason is given in plain words on the line below the message.
+  assert.match(
+    api.createdElements.find((el) => el.className === "status-detail")
+      .textContent,
+    /ほかの段落の訳はそのまま読めます。理由: 訳されず、原文のまま返ってきた 1件/
+  );
   api.element("#download").onclick();
   assert.equal(api.element("#downloadTranslated").disabled, true);
   assert.equal(calls, 1);
@@ -828,7 +834,7 @@ test("missing-only retry button repairs one paragraph and reuses the full result
   await assert.rejects(api.translateAll());
   assert.equal(calls, 1);
   const retry = api.createdElements.find(
-    (e) => e.textContent === "不足1段落だけ再翻訳"
+    (e) => e.textContent === "この1段落を再翻訳"
   );
   assert.ok(retry);
   const repairing = retry.onclick();
@@ -2222,26 +2228,29 @@ test("Gemini validation details expose problem pages, original text and withheld
     api.createdElements.filter((el) => el.className === "page-msg err");
   // Only the visible first page was handled: it lists its own block alone.
   assert.equal(banners().length, 1);
-  assert.match(shown(), /1: 参照番号が原文と不一致/);
+  assert.match(shown(), /1: 引用番号（\[12\]など）が原文と合わない/);
   assert.match(shown(), /原文: Prior work \[4,5,18\]/);
-  assert.match(shown(), /検証で保留した訳文: 引用が欠落/);
-  assert.doesNotMatch(shown(), /原文のまま未翻訳/);
+  assert.match(shown(), /採用しなかった訳文: 引用が欠落/);
+  assert.doesNotMatch(shown(), /1: 訳されず、原文のまま返ってきた/);
   const mark = (row) =>
     api.placedBlocks.find((p) => p.block === row.blocks[0])?.el;
   assert.ok(mark(api.state.rows[0]).classList.contains("issue"));
   assert.equal(mark(api.state.rows[0]).getAttribute("data-issue"), "1");
-  assert.equal(mark(api.state.rows[0]).title, "参照番号が原文と不一致");
+  assert.equal(
+    mark(api.state.rows[0]).title,
+    "引用番号（[12]など）が原文と合わない"
+  );
   // The status offers the repair and the pages that have a problem.
   const statusButtons = api.createdElements
     .filter((el) => el.tagName === "button" && !el.className)
     .map((el) => el.textContent);
-  assert.ok(statusButtons.includes("不足2段落だけ再翻訳"));
+  assert.ok(statusButtons.includes("この2段落を再翻訳"));
   assert.ok(statusButtons.includes("2"));
   // The second page shows its own block once it is handled.
   api.enqueue(api.state.rows[1]);
   await idle(api);
   assert.equal(banners().length, 2);
-  assert.match(shown(), /1: 原文のまま未翻訳/);
+  assert.match(shown(), /1: 訳されず、原文のまま返ってきた/);
   assert.ok(mark(api.state.rows[1]).classList.contains("issue"));
   // A page without a problem gets neither a banner nor a mark.
   api.enqueue(api.state.rows[2]);
@@ -3239,7 +3248,7 @@ test("a saved translation that misses some paragraphs sends nothing until a repa
   await api.autoTranslateOnOpen();
   await idle(api);
   assert.equal(api.state.rows[0].blocks[0].ja, "保存訳 1");
-  assert.match(api.status(), /保存した訳がない段落が2/);
+  assert.match(api.status(), /2段落は保存した訳がなく、原文のまま/);
   assert.equal(api.state.translator.missingCount, 2);
 });
 

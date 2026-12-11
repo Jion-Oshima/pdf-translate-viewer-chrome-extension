@@ -83,14 +83,28 @@ let citationDialog = null;
 let autoTranslatePending = true;
 
 let statusTimer;
-// actions: 文のあとに並べる操作。{ label, title, run } はボタン、文字列はそのまま出す
+// actions: 文の下に並べるもの。{ detail } は補足の1行、{ label, title, run } はボタン、
+// 文字列はボタンの列にそのまま出す
 const setStatus = (t, actions = []) => {
   clearTimeout(statusTimer);
   const status = $("#status");
   status.textContent = t;
+  let row = null;
   for (const action of actions) {
+    if (action.detail !== undefined) {
+      const detail = document.createElement("span");
+      detail.className = "status-detail";
+      detail.textContent = action.detail;
+      status.append(detail);
+      continue;
+    }
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "status-actions";
+      status.append(row);
+    }
     if (typeof action === "string") {
-      status.append(action);
+      row.append(action);
       continue;
     }
     const button = document.createElement("button");
@@ -98,7 +112,8 @@ const setStatus = (t, actions = []) => {
     if (action.title) button.title = action.title;
     if (action.className) button.className = action.className;
     button.onclick = action.run;
-    status.append(button);
+    // 閉じるボタンは、列ではなく右上の角に置く
+    (action.className === "status-close" ? status : row).append(button);
   }
   status.hidden = !t;
   const error =
@@ -1653,12 +1668,7 @@ async function start(
         })
         .catch((e) => {
           if (translator !== state.translator) return;
-          setStatus(
-            translator.savedOnly && e.name === "MissingTranslationsError"
-              ? `保存した翻訳を表示しました。${e.message}（「不足…段落だけ再翻訳」で訳せます）`
-              : "全文の翻訳に失敗しました: " + e.message,
-            failureActions(translator)
-          );
+          reportFailure(translator, e);
         })
         .finally(finishDocument);
     }
@@ -1807,13 +1817,7 @@ async function pump() {
   ) {
     // 全文の翻訳の失敗は、ページが画面に入るたびに同じものが届く。
     // 知らせるのは1回だけにして、閉じたステータスを出し直さない
-    if (!reportedErrors.has(error)) {
-      reportedErrors.add(error);
-      setStatus(
-        "翻訳エラー: " + error.message,
-        failureActions(state.translator)
-      );
-    }
+    if (!reportedErrors.has(error)) reportFailure(state.translator, error);
   } else if (!state.exporting)
     setStatus(
       state.translator.ready
@@ -1823,37 +1827,94 @@ async function pump() {
 }
 
 const REPAIR_TITLE =
-  "全文を文脈として添え、不足分だけを翻訳します。対象が多い場合は複数回に分けて送信します。";
+  "翻訳できなかった段落だけを、全文を文脈として添えてGeminiへ送り直します。対象が多い場合は複数回に分けて送信します。";
 const ISSUE_REASONS = {
-  citation: "参照番号が原文と不一致",
-  unchanged: "原文のまま未翻訳",
-  missing: "訳文が未受信",
-  pending: "関連ブロックが未受信",
-  request: "API呼び出しが未完了",
+  citation: "引用番号（[12]など）が原文と合わない",
+  unchanged: "訳されず、原文のまま返ってきた",
+  missing: "訳文が返ってこなかった",
+  pending: "つながっている段落の訳が返ってこなかった",
+  request: "Geminiへの送信が完了しなかった",
 };
-const issueReason = (issue) => ISSUE_REASONS[issue.reason] || "検証に失敗";
+const issueReason = (issue) =>
+  ISSUE_REASONS[issue.reason] || "訳文の検査に通らなかった";
 
-// 全文を1つの処理で訳す翻訳（Gemini）が失敗したとき、ステータスに並べる操作。
-// 再試行のボタンと、問題のあるページへ移動するボタン
-function failureActions(translator) {
+// 理由ごとの件数を1行にまとめる（例: 引用番号…が原文と合わない 2件、訳文が返ってこなかった 1件）
+function issueSummary(issues) {
+  const counts = new Map();
+  for (const issue of issues) {
+    const reason = issueReason(issue);
+    counts.set(reason, (counts.get(reason) || 0) + 1);
+  }
+  return [...counts]
+    .map(([reason, count]) => `${reason} ${count}件`)
+    .join("、");
+}
+
+// 全文を1つの処理で訳す翻訳（Gemini）の失敗を、ステータスで知らせる。
+// 一部の段落だけが訳せなかったときは、その数・理由・再翻訳のボタン・該当ページを出す。
+// repair: 再翻訳を試したあとの失敗
+function reportFailure(translator, error, { repair = false } = {}) {
+  reportedErrors.add(error);
+  const missing = translator.ready ? translator.missingCount : 0;
+  if (!missing) {
+    setStatus(
+      (translator.ready ? "翻訳に失敗しました: " : "翻訳エラー: ") +
+        error.message,
+      failureActions(translator)
+    );
+    return;
+  }
+  const kept = "ほかの段落の訳はそのまま読めます。";
+  if (error.name !== "MissingTranslationsError") {
+    // 通信の失敗など。翻訳できなかった段落は、前のまま残っている
+    setStatus(
+      `${repair ? "再翻訳" : "翻訳"}に失敗しました: ${error.message}`,
+      failureActions(translator, {
+        detail: `${missing}段落がまだ翻訳できていません。${kept}`,
+      })
+    );
+    return;
+  }
+  if (translator.savedOnly && !translator.repaired && !repair) {
+    setStatus(
+      `保存した翻訳を表示しました。${missing}段落は保存した訳がなく、原文のままです`,
+      failureActions(translator, {
+        retry: `この${missing}段落をGeminiで翻訳`,
+      })
+    );
+    return;
+  }
+  setStatus(
+    repair
+      ? `再翻訳しても、${missing}段落を翻訳できませんでした`
+      : `${missing}段落を翻訳できませんでした`,
+    failureActions(translator, {
+      detail: `${kept}理由: ${issueSummary(translator.issues)}`,
+    })
+  );
+}
+
+// ステータスの文の下に並べるもの: 補足の1行、再試行のボタン、該当ページへ移動するボタン、閉じるボタン
+function failureActions(translator, { detail, retry } = {}) {
   if (!translator?.ready) return [];
   const run = (action) => () => {
     if (translator === state.translator) return action();
   };
-  const actions = [
+  const actions = detail ? [{ detail }] : [];
+  actions.push(
     translator.missingCount
       ? {
-          label: `不足${translator.missingCount}段落だけ再翻訳`,
+          label: retry ?? `この${translator.missingCount}段落を再翻訳`,
           title: REPAIR_TITLE,
           run: run(repairMissingTranslations),
         }
-      : { label: "全文を再試行", run: run(() => start()) },
-  ];
+      : { label: "全文を再試行", run: run(() => start()) }
+  );
   const pages = [...new Set(translator.issues.map((issue) => issue.page))]
     .filter(Number.isSafeInteger)
     .sort((a, b) => a - b);
   const MAX_PAGES = 12;
-  if (pages.length) actions.push(" 問題のあるページ:");
+  if (pages.length) actions.push("該当ページ:");
   for (const page of pages.slice(0, MAX_PAGES))
     actions.push({
       label: String(page),
@@ -1861,7 +1922,7 @@ function failureActions(translator) {
       run: () => goToPage(page),
     });
   if (pages.length > MAX_PAGES)
-    actions.push(` ほか${pages.length - MAX_PAGES}ページ`);
+    actions.push(`ほか${pages.length - MAX_PAGES}ページ`);
   // エラーは自動では消えず、ページの上に重なるので、閉じられるようにする
   actions.push({
     label: "×",
@@ -1938,9 +1999,12 @@ function showPageError(r, e) {
       : "翻訳エラー: " + e.message + " "
   );
   const retry = document.createElement("button");
-  retry.textContent = translator.ready
-    ? `不足${translator.missingCount}段落だけ再翻訳`
-    : "このページを再試行";
+  // 再翻訳は文書全体の分をまとめて送るので、ほかのページにもあるときは全体の数を示す
+  retry.textContent = !translator.ready
+    ? "このページを再試行"
+    : issues.length === translator.missingCount
+      ? `この${issues.length}段落を再翻訳`
+      : `文書全体の${translator.missingCount}段落を再翻訳`;
   if (translator.ready) retry.title = REPAIR_TITLE;
   retry.onclick = () => {
     if (translator !== state.translator) return;
@@ -1962,7 +2026,7 @@ function showPageError(r, e) {
   if (issues.length) {
     const details = document.createElement("details");
     const summary = document.createElement("summary");
-    summary.textContent = `問題の${issues.length}ブロックを確認`;
+    summary.textContent = "理由と原文を見る";
     details.append(summary);
     issues.forEach((issue, i) => {
       const item = document.createElement("div");
@@ -1974,7 +2038,7 @@ function showPageError(r, e) {
       source.textContent = "原文: " + issue.source;
       const translated = document.createElement("p");
       translated.textContent =
-        "検証で保留した訳文: " + (issue.translated || "（未受信）");
+        "採用しなかった訳文: " + (issue.translated || "（なし）");
       item.append(jump, source, translated);
       details.append(item);
     });
@@ -2006,10 +2070,7 @@ async function repairMissingTranslations() {
     for (const r of state.rows) if (r.visible) enqueue(r);
   } catch (e) {
     if (translator !== state.translator) return;
-    setStatus(
-      "不足分の再翻訳に失敗しました: " + e.message,
-      failureActions(translator)
-    );
+    reportFailure(translator, e, { repair: true });
     for (const r of state.rows) if (r.visible) showPageError(r, e);
   } finally {
     repairingTranslators.delete(translator);

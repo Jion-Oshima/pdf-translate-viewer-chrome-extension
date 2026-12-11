@@ -382,11 +382,25 @@ button:disabled {
   border-color: #a95353;
   color: #ffb5ad;
 }
-/* ステータスの文のあとに並べる操作（再試行、問題のあるページへの移動） */
+/* エラーのステータス：文の下に、補足の1行と、操作（再試行、該当ページへの移動）の列を並べる */
+#status:has(.status-close) {
+  padding-right: 36px;
+}
+#status .status-detail {
+  display: block;
+  margin-top: 2px;
+  opacity: 0.82;
+}
+#status .status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
 .viewer-toolbar #status button {
   height: auto;
   min-width: 0;
-  margin-left: 6px;
   padding: 1px 8px;
   border: 1px solid currentColor;
   border-radius: 4px;
@@ -400,6 +414,9 @@ button:disabled {
   background: #ffffff1f;
 }
 .viewer-toolbar #status .status-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
   border-color: transparent;
   padding: 1px 6px;
 }
