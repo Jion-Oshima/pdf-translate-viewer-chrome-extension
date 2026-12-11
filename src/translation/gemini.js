@@ -4,6 +4,7 @@ import {
   buildKeyedTask,
   keyedPrompt,
   keyedMembers,
+  restoreFootnoteMarks,
   taskIssue,
 } from "./keyed-translations.js";
 import { readApiError, redactApiError } from "./api-error.js";
@@ -323,7 +324,7 @@ export function createGeminiTranslator({
                 return;
               }
               seen.add(item.id);
-              keyedValues.set(item.id, item.text);
+              keyedValues.set(item.id, restoreFootnoteMarks(source, item.text));
               if (!taskIssue(task, item.id, keyedValues, src, dst)) {
                 for (const key of task.groups.get(item.id))
                   onTranslation(
@@ -484,6 +485,12 @@ function parseKeyed(body, task, src, dst) {
   } catch {
     throw new BadOutput("翻訳応答の形式が不正です。全文を再試行してください");
   }
+  entries = entries.map((entry) => {
+    const source = task.byKey.get(entry.id);
+    return source
+      ? { ...entry, text: restoreFootnoteMarks(source, entry.text) }
+      : entry;
+  });
   const seen = new Set(),
     out = new Map(),
     values = new Map(entries.map((b) => [b.id, b.text]));
