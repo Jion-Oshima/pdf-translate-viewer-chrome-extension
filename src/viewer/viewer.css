@@ -399,6 +399,10 @@ button:disabled {
 .viewer-toolbar #status button:hover {
   background: #ffffff1f;
 }
+.viewer-toolbar #status .status-close {
+  border-color: transparent;
+  padding: 1px 6px;
+}
 @media (max-width: 1540px) {
   .toolbar-row {
     grid-template-columns: minmax(80px, 1fr) auto auto;
@@ -1078,6 +1082,12 @@ body[data-view="orig"] .row {
 }
 .blk.issue {
   z-index: 1;
+}
+/* 一覧から選んだとき・マウスを乗せたときは、実線と外側の光で強調する */
+.blk.issue.hot,
+.src.issue.hot {
+  outline: 2px solid #d93025;
+  box-shadow: 0 0 0 5px rgba(217, 48, 37, 0.28);
 }
 .blk.issue::before,
 .src.issue::before {

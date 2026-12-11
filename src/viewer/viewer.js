@@ -96,6 +96,7 @@ const setStatus = (t, actions = []) => {
     const button = document.createElement("button");
     button.textContent = action.label;
     if (action.title) button.title = action.title;
+    if (action.className) button.className = action.className;
     button.onclick = action.run;
     status.append(button);
   }
@@ -1842,9 +1843,8 @@ function failureActions(translator) {
   const pages = [...new Set(translator.issues.map((issue) => issue.page))]
     .filter(Number.isSafeInteger)
     .sort((a, b) => a - b);
-  if (!pages.length) return actions;
   const MAX_PAGES = 12;
-  actions.push(" 問題のあるページ:");
+  if (pages.length) actions.push(" 問題のあるページ:");
   for (const page of pages.slice(0, MAX_PAGES))
     actions.push({
       label: String(page),
@@ -1853,6 +1853,13 @@ function failureActions(translator) {
     });
   if (pages.length > MAX_PAGES)
     actions.push(` ほか${pages.length - MAX_PAGES}ページ`);
+  // エラーは自動では消えず、ページの上に重なるので、閉じられるようにする
+  actions.push({
+    label: "×",
+    title: "この表示を閉じる",
+    className: "status-close",
+    run: () => setStatus(""),
+  });
   return actions;
 }
 
