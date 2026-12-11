@@ -1,5 +1,6 @@
 import * as pdfjsLib from "../lib/pdf.min.mjs";
 import { sourceMathSpans } from "./math-spans.js";
+import { footnoteMarks } from "./footnote-marks.js";
 import { isReferenceHeading } from "./translation-scope.js";
 import { drawingGeometry, excludeFigureText } from "./figure-regions.js";
 
@@ -127,6 +128,8 @@ export async function extractBlocks(r, operators) {
     const math = sourceMathSpans(b);
     b.mathSpans = math.spans;
     b.mathUncertain = math.uncertain;
+    const marks = footnoteMarks(b);
+    if (marks.length) b.footnoteMarks = marks;
   }
   operators ??= await r.page.getOperatorList?.();
   if (operators)

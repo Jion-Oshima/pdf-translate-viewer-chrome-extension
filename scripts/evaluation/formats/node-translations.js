@@ -196,7 +196,7 @@ export async function buildNodeTask(pages, ids, src, dst, signal) {
         .map((p) => p.text)
         .join(" ");
       // Names and bibliography text may remain English. Reject dropping all
-      // ordinary prose; descriptive headings retain blockIssue's stricter check.
+      // ordinary prose.
       if (/\p{L}{2}/u.test(ordinarySource) && !prose.trim())
         return { issue: "unchanged" };
     }

@@ -8,6 +8,8 @@ import { createDocumentTranslator } from "../src/translation/document-translator
 import {
   buildKeyedTask,
   keyedMembers,
+  restoreLatexCommands,
+  restoreFootnoteMarks,
   blockIssue,
   taskIssue,
 } from "../src/translation/keyed-translations.js";
@@ -88,6 +90,92 @@ test("keyed stream handles every character boundary, escaped keys and embedded J
   assert.equal(seen.length, 2);
 });
 
+test("LaTeX commands that a single backslash turned into JSON escapes are restored", () => {
+  // The model wrote \text, \frac, \beta, \rho and \nu with one backslash each.
+  const collector = keyedMembers();
+  collector.append(
+    '{"a":"次元は $d_{\\text{model}}$、重みは $\\frac{1}{\\\\sqrt{d_k}}$、$\\beta + \\rho + \\nu$ である。","b":"1行目\\n2行目 $x$\\tです"}'
+  );
+  assert.deepEqual(collector.finish(), [
+    {
+      id: "a",
+      text: "次元は $d_{\\text{model}}$、重みは $\\frac{1}{\\sqrt{d_k}}$、$\\beta + \\rho + \\nu$ である。",
+    },
+    // A line break in prose and a tab that is not before a letter stay.
+    { id: "b", text: "1行目\n2行目 $x$\tです" },
+  ]);
+  const restore = (written, expected) =>
+    assert.equal(restoreLatexCommands(written), expected);
+  restore("\\(a\times b\\)", "\\(a\\times b\\)");
+  // Japanese inside \text{} does not stop the repair.
+  restore("$L_{\text{合計}}$", "$L_{\\text{合計}}$");
+  // A price before the formula does not shift where the formula is found.
+  restore("価格は$5で、$\frac{1}{2}$", "価格は$5で、$\\frac{1}{2}$");
+  // A real line break stays: before a variable in a displayed formula, and
+  // between two prices.
+  restore("$$\nx = 1\n$$", "$$\nx = 1\n$$");
+  restore("$5です。\nand $6", "$5です。\nand $6");
+  // Outside math a line break is never a command.
+  restore("訳文\nnu", "訳文\nnu");
+});
+
+test("a footnote mark that the translation turned into a citation is put back as a raised mark", async (t) => {
+  const source = {
+    text: "Additive attention outperforms dot product attention [3]. We suspect that the softmax has extremely small gradients 4.",
+    kind: "paragraph",
+    footnoteMarks: ["4"],
+  };
+  const translated =
+    "加法アテンションの方が優れている [3]。勾配が極めて小さくなると推測している [4]。";
+  assert.equal(
+    blockIssue(source, translated, "English", "Japanese"),
+    "citation"
+  );
+  const restored = restoreFootnoteMarks(source, translated);
+  assert.equal(
+    restored,
+    "加法アテンションの方が優れている [3]。勾配が極めて小さくなると推測している$^{4}$。"
+  );
+  assert.equal(blockIssue(source, restored, "English", "Japanese"), null);
+  // Full-width brackets and digits are the same mark.
+  assert.equal(
+    restoreFootnoteMarks(source, "推測している［４］。"),
+    "推測している$^{4}$。"
+  );
+  // Without a mark in the source, an added citation stays an error.
+  assert.equal(
+    restoreFootnoteMarks({ ...source, footnoteMarks: undefined }, translated),
+    translated
+  );
+  assert.equal(
+    restoreFootnoteMarks({ ...source, footnoteMarks: ["5"] }, translated),
+    translated
+  );
+  // A real citation with the same number cannot be told from the mark.
+  const both = { ...source, text: source.text + " See also [4]." };
+  assert.equal(restoreFootnoteMarks(both, translated), translated);
+
+  // The whole path: the block is accepted and shows the raised mark.
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const keys = Object.keys(
+      JSON.parse(init.body).response_format.schema.properties
+    );
+    return Response.json(body(JSON.stringify({ [keys[0]]: translated })));
+  });
+  const row = { index: 1 };
+  const tr = createDocumentTranslator({
+    rows: [row],
+    getBlocks: async () => [{ ...source, translate: true }],
+    translator: createKeyedGeminiTranslator(options),
+  });
+  const shown = [];
+  await tr.translatePage(row, (i, text) => {
+    shown[i] = text;
+  });
+  assert.deepEqual(shown, [restored]);
+  assert.equal(tr.missingCount, 0);
+});
+
 test("keyed collector rejects non-string duplicates even if JSON.parse would hide the first value", () => {
   for (const value of ["123", "{}", "[]", "null", "true", "false"]) {
     const collector = keyedMembers();
@@ -126,61 +214,30 @@ test("citation checks preserve repeated markers while tolerating spacing and ful
   );
 });
 
-test("ordinary source headings cannot silently remain English, while names and formulas can", () => {
-  const title = {
-    text: "Learning from Images with a Predictive Architecture",
-    kind: "heading",
-  };
-  assert.equal(
-    blockIssue(title, title.text, "English", "Japanese"),
-    "unchanged"
-  );
+test("a translation that repeats its source is accepted, and only a changed citation is rejected", () => {
+  // A paper title, a heading, a caption or a name may be kept as written.
   for (const source of [
+    { text: "Attention Is All You Need", kind: "title" },
     {
-      text: "Learning From Images With A Predictive Architecture",
+      text: "Learning from Images with a Predictive Architecture",
       kind: "heading",
-    },
-    {
-      text: "Learning from images with a predictive architecture",
-      kind: "title",
     },
     { text: "ABSTRACT", kind: "heading" },
     { text: "1. Introduction", kind: "heading" },
+    {
+      text: "Figure 7. For each image, the first column contains the original image.",
+      kind: "caption",
+    },
+    { text: "I-JEPA", kind: "paragraph" },
+    { text: "Prior work [4].", kind: "paragraph" },
   ])
-    assert.equal(
-      blockIssue(source, source.text, "English", "Japanese"),
-      "unchanged"
-    );
-  for (const text of [
-    "I-JEPA",
-    "Mahmoud Assran",
-    "University of Oxford",
-    "$x$",
-  ]) {
-    assert.equal(
-      blockIssue({ text, kind: "paragraph" }, text, "English", "Japanese"),
-      null
-    );
-  }
-});
-
-test("unchanged explanatory captions are withheld rather than accepted as translated", () => {
-  const source = {
-    text: "Figure 7. For each image, the first column contains the original image.",
-    kind: "caption",
-  };
-  assert.equal(
-    blockIssue(source, source.text, "English", "Japanese"),
-    "unchanged"
-  );
+    assert.equal(blockIssue(source, source.text), null);
   assert.equal(
     blockIssue(
-      source,
-      "図7。各画像の最初の列は元の画像である。",
-      "English",
-      "Japanese"
+      { text: "Prior work [4].", kind: "paragraph" },
+      "Prior work [5]."
     ),
-    null
+    "citation"
   );
 });
 
@@ -409,6 +466,108 @@ test("only adjacent number/unit fragments share citation checks; table labels re
   assert.equal(task.groups.get(keys[3]).length, 1);
 });
 
+test("a sentence cut in two inside a page shares its citation between the halves", async () => {
+  // A detached root sign ends the first block in the middle of the sentence.
+  const input = [
+    {
+      page: 5,
+      blocks: [
+        {
+          id: "a",
+          text: "We also use the usual learned transformation [9]. In our model, we share the same weight matrix between the two embedding layers and the pre-softmax",
+          kind: "paragraph",
+        },
+        { id: "root", text: "√", kind: "other", translate: false },
+        {
+          id: "b",
+          text: "linear transformation, similar to [30]. In the embedding layers, we multiply those weights [24].",
+          kind: "paragraph",
+        },
+      ],
+    },
+  ];
+  const task = await buildKeyedTask(input, ["a", "b"], "English", "Japanese"),
+    [first, second] = [...task.byKey.keys()];
+  assert.deepEqual(task.groups.get(first), [first, second]);
+  const issue = (a, b) =>
+    taskIssue(
+      task,
+      first,
+      new Map([
+        [first, a],
+        [second, b],
+      ])
+    );
+  // Japanese word order moves [30] into the first half.
+  assert.equal(
+    issue(
+      "通常の学習済み変換も使用する [9]。本モデルでは、[30] と同様に、2つの埋め込み層とソフトマックス前の",
+      "線形変換の間で同じ重み行列を共有している。埋め込み層では、これらの重みを掛ける [24]。"
+    ),
+    null
+  );
+  // Citations of the other sentences stay in their own half.
+  assert.equal(
+    issue(
+      "通常の学習済み変換も使用する。本モデルでは、[30] と同様に、2つの埋め込み層とソフトマックス前の",
+      "線形変換の間で同じ重み行列を共有している [9]。埋め込み層では、これらの重みを掛ける [24]。"
+    ),
+    "citation"
+  );
+  // A lost or an added citation is still rejected.
+  assert.equal(
+    issue(
+      "通常の学習済み変換も使用する [9]。本モデルでは、2つの埋め込み層とソフトマックス前の",
+      "線形変換の間で同じ重み行列を共有している。埋め込み層では、これらの重みを掛ける [24]。"
+    ),
+    "citation"
+  );
+});
+
+test("labels, names and complete paragraphs are not joined as halves of a sentence", async () => {
+  const paragraph = (id, text) => ({ id, text, kind: "paragraph" });
+  for (const blocks of [
+    // A figure label before the text.
+    [
+      paragraph("a", "Scaled Dot-Product Attention"),
+      paragraph("b", "of the values, where the weight is computed [3]."),
+    ],
+    // A complete paragraph followed by one that starts in lower case.
+    [
+      paragraph("a", "We share the same weight matrix between the two layers."),
+      paragraph(
+        "b",
+        "linear transformation, similar to [30]. It is used later."
+      ),
+    ],
+    // A name that starts with a lower-case letter.
+    [
+      paragraph("a", "We compare the proposed method with the one called"),
+      paragraph("b", "iBOT [79]. It uses masked image modeling."),
+    ],
+    // Unrelated text in between.
+    [
+      paragraph(
+        "a",
+        "We share the same weight matrix between the layers and the"
+      ),
+      { id: "label", text: "Intervening figure label" },
+      paragraph(
+        "b",
+        "linear transformation, similar to [30]. It is used later."
+      ),
+    ],
+  ]) {
+    const task = await buildKeyedTask(
+      [{ page: 1, blocks }],
+      ["a", "b"],
+      "English",
+      "Japanese"
+    );
+    assert.ok([...task.groups.values()].every((group) => group.length === 1));
+  }
+});
+
 test("citation groups cannot cross complete sentences, reference-only blocks or page boundaries", async () => {
   const a = { id: "a", text: "We train for 10", kind: "paragraph" },
     b = { id: "b", text: "iterations using settings [13].", kind: "paragraph" };
@@ -526,7 +685,7 @@ test("diagnostics shrink after partial repair, survive invalid repair and clear 
         translate: true,
       },
     ],
-    [{ text: "Abstract", kind: "heading", translate: true }],
+    [{ text: "Later work [7].", kind: "paragraph", translate: true }],
   ];
   let calls = 0;
   t.mock.method(globalThis, "fetch", async (_url, init) => {
@@ -535,9 +694,9 @@ test("diagnostics shrink after partial repair, survive invalid repair and clear 
       keys = Object.keys(request.response_format.schema.properties);
     const values =
       calls === 1
-        ? ['保留 <svg onload="attack()">', "Abstract"]
+        ? ['保留 <svg onload="attack()">', "後の研究"]
         : calls === 2
-          ? ["別の保留", "要旨"]
+          ? ["別の保留", "後の研究 [7]"]
           : ["引用 [4]"];
     return Response.json(
       body(
@@ -560,7 +719,7 @@ test("diagnostics shrink after partial repair, survive invalid repair and clear 
     tr.issues.map(({ page, block, reason }) => [page, block, reason]),
     [
       [1, 1, "citation"],
-      [2, 1, "unchanged"],
+      [2, 1, "citation"],
     ]
   );
   assert.equal(tr.issues[0].source, blocks[0][1].text);

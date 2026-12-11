@@ -8,8 +8,10 @@ import {
   createTranslationStore,
   documentKey,
 } from "../translation/translation-store.js";
+import { keepsSource } from "../translation/kept-source.js";
 import { extractBlocks } from "../pdf/pdf-layout.js";
 import { loadTranslationBlocks } from "../pdf/translation-scope.js";
+import { keepTargetLanguage } from "../pdf/target-language.js";
 import { createPdfLoadProgress } from "./pdf-load-progress.js";
 import { horizontalZoomShift, verticalZoomShift } from "./zoom-anchor.js";
 import { toRuns } from "../pdf/math.js";
@@ -18,6 +20,7 @@ import { createCitationDialog } from "../citations/citation-ui.js";
 import { createSourceTextLayer } from "./source-text.js";
 import { resolvePdfSource, viewerDestinationUrl } from "./pdf-source.js";
 import { createPaperTitle } from "./paper-title.js";
+import { confirmDialog } from "./confirm-dialog.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "../lib/pdf.worker.min.mjs",
@@ -78,6 +81,7 @@ const state = {
   zoom: Number(localStorage.getItem("zoom")) || 1, // ユーザーが選んだ倍率
   fitMode: null, // width / height。手動の倍率変更で解除する
   fit: 2, // 片側だけ表示するときに画面幅に合わせる倍率（buildRows で計算）
+  spread: localStorage.getItem("spread") === "1", // 片側表示で2ページを横に並べる
   settings: await loadSettings(),
 };
 let pageNavigationFrame = null;
@@ -85,17 +89,45 @@ let citationDialog = null;
 let autoTranslatePending = true;
 
 let statusTimer;
-const setStatus = (t) => {
+// actions: 文の下に並べるもの。{ detail } は補足の1行、{ label, title, run } はボタン、
+// 文字列はボタンの列にそのまま出す
+const setStatus = (t, actions = []) => {
   clearTimeout(statusTimer);
   const status = $("#status");
   status.textContent = t;
+  let row = null;
+  for (const action of actions) {
+    if (action.detail !== undefined) {
+      const detail = document.createElement("span");
+      detail.className = "status-detail";
+      detail.textContent = action.detail;
+      status.append(detail);
+      continue;
+    }
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "status-actions";
+      status.append(row);
+    }
+    if (typeof action === "string") {
+      row.append(action);
+      continue;
+    }
+    const button = document.createElement("button");
+    button.textContent = action.label;
+    if (action.title) button.title = action.title;
+    if (action.className) button.className = action.className;
+    button.onclick = action.run;
+    // 閉じるボタンは、列ではなく右上の角に置く
+    (action.className === "status-close" ? status : row).append(button);
+  }
   status.hidden = !t;
   const error =
     /失敗|エラー|未対応|できません|拒否|正しくありません|APIキーを入力|同じ言語/.test(
       t
     );
   status.classList.toggle("error", error);
-  if (!error && /完了しました|翻訳済み|保存しました/.test(t)) {
+  if (!error && /完了しました|翻訳済み|保存しました|原文のまま表示/.test(t)) {
     statusTimer = setTimeout(() => {
       status.hidden = true;
     }, 3000);
@@ -105,6 +137,7 @@ const setStatus = (t) => {
 // 古い翻訳の終了で、新しい翻訳のローディングを消さないよう世代ごとに管理する。
 const translationActivities = new Set();
 const repairingTranslators = new WeakSet();
+const reportedErrors = new WeakSet();
 let blockGeminiJob = null;
 function beginTranslation() {
   const activity = { version: state.translationVersion };
@@ -157,17 +190,43 @@ dstSel.value = localStorage.getItem("dst") || "ja";
 viewSel.value = localStorage.getItem("view") || "both";
 
 // ---------- 表示の切り替え（保存もこの表示に合わせる） ----------
+// 2ページ表示：原文だけ・訳文だけのとき、隣り合う2ページ（1・2、3・4…）を横に並べる。
+// 「両方」は原文と訳文で2列を使うので、対象にしない
+const isSpread = () => state.spread && viewSel.value !== "both";
+// 横に並ぶページの数
+const columns = () => (viewSel.value === "both" || state.spread ? 2 : 1);
+// 2ページ表示で、その行と同じ段の左に置かれる行
+const spreadLead = (r) =>
+  isSpread() && r ? state.rows[r.index - 1 - ((r.index - 1) % 2)] || r : r;
+
 function applyView() {
   const fitRow = state.fitMode ? currentFitRow() : null;
   document.body.dataset.view = viewSel.value;
+  if (isSpread()) document.body.dataset.spread = "on";
+  else delete document.body.dataset.spread;
+  const spreadButton = $("#spread");
+  // 「両方」では使えない。disabled属性にすると、カーソルが処理中の形になり、
+  // マウスを乗せても理由を出せない。aria-disabledで示し、理由はすぐ出る吹き出し
+  // （data-tip、CSSで表示）にする。標準のtitleは出るまで2秒近くかかる
+  const unavailable = viewSel.value === "both";
+  spreadButton.setAttribute("aria-disabled", String(unavailable));
+  spreadButton.title = unavailable ? "" : "2ページを横に並べて表示";
+  if (unavailable)
+    spreadButton.setAttribute(
+      "data-tip",
+      "2ページ表示は「原文のみ」「翻訳後のみ」で使えます"
+    );
+  else spreadButton.removeAttribute("data-tip");
+  spreadButton.setAttribute("aria-pressed", String(isSpread()));
   localStorage.setItem("view", viewSel.value);
+  localStorage.setItem("spread", state.spread ? "1" : "0");
   if (state.fitMode && fitRow) fitToViewport(state.fitMode, fitRow);
   else applyZoom();
 }
 
 // ---------- 拡大・縮小 ----------
-// 表示上の倍率。片側表示のときは、空いた幅いっぱいまで大きくする
-const viewZoom = () => state.zoom * (viewSel.value === "both" ? 1 : state.fit);
+// 表示上の倍率。1ページだけを横に置くときは、空いた幅いっぱいまで大きくする
+const viewZoom = () => state.zoom * (columns() === 2 ? 1 : state.fit);
 const ZOOM_SETTLE_MS = 140;
 const ZOOM_GESTURE_SENSITIVITY = 0.007; // ピンチ・ホイールの移動量に対する倍率変化
 let wheelZoom = 0,
@@ -231,10 +290,28 @@ function applyZoom(anchor = null, { deferRender = false } = {}) {
 // ここではCSS pxの幅を明示し、余白用の倍率補正が二重に掛からないようにする。
 function setRowWidth(r, available) {
   if (!r.element || !r.vp) return;
-  const columns = viewSel.value === "both" ? 2 : 1;
-  const content = r.vp.width * columns + GAP * (columns - 1);
+  if (isSpread()) {
+    // 行は1ページ分の幅にし、左右の並びと中央寄せは #pages のグリッドに任せる
+    r.element.style.width = r.vp.width + "px";
+    return;
+  }
+  const count = columns();
+  const content = r.vp.width * count + GAP * (count - 1);
   const scale = zoomGesture?.base ?? viewZoom(); // 操作中はプレビュー前のレイアウト幅を保つ
   r.element.style.width = Math.max(content, available / scale) + "px";
+}
+
+// 2ページ表示の横位置。収まる間は中央、はみ出したら左端を保って右へ広げる
+// （中央寄せのままだと、左にはみ出した分へスクロールできない）
+function alignSpread(available) {
+  if (!isSpread()) {
+    pagesEl.style.justifyContent = "";
+    return;
+  }
+  const widest = Math.max(0, ...state.rows.map((r) => r.vp?.width || 0));
+  const scale = zoomGesture?.base ?? viewZoom();
+  pagesEl.style.justifyContent =
+    (widest * 2 + GAP) * scale <= available ? "center" : "start";
 }
 
 function updateRowWidths() {
@@ -246,6 +323,7 @@ function updateRowWidths() {
     (parseFloat(cs.paddingRight) || 0);
   if (available <= 0) return;
   for (const r of state.rows) setRowWidth(r, available);
+  alignSpread(available);
 }
 
 function stepZoom(dir) {
@@ -282,12 +360,12 @@ function fitToViewport(mode, row = currentFitRow(), align = true) {
     document.documentElement.clientHeight -
     headerHeight -
     2 * padding("paddingTop");
-  const columns = viewSel.value === "both" ? 2 : 1;
+  const count = columns();
   const displayScale =
     mode === "width"
-      ? width / (row.vp.width * columns + GAP * (columns - 1))
+      ? width / (row.vp.width * count + GAP * (count - 1))
       : height / row.vp.height;
-  const zoom = displayScale / (columns === 2 ? 1 : state.fit);
+  const zoom = displayScale / (count === 2 ? 1 : state.fit);
   if (!Number.isFinite(zoom) || zoom <= 0) return;
   const changed = state.fitMode !== mode || Math.abs(state.zoom - zoom) > 1e-6;
   state.fitMode = mode;
@@ -351,15 +429,17 @@ function startZoomGesture(e) {
     rowElement?._row ||
     state.rows.find((r) => r.left === pageElement || r.right === pageElement) ||
     currentFitRow();
-  const first = viewSel.value === "ja" ? row?.right : row?.left;
+  // 横方向の基準は、並んだページの左端（2ページ表示では同じ段の左のページ）
+  const lead = spreadLead(row);
+  const first = viewSel.value === "ja" ? lead?.right : lead?.left;
   // 余白上のピンチでも、幅が変わらない外側コンテナではなくPDFを基準にする。
   const element = pageElement || first || rowElement || pagesEl;
   const box = element.getBoundingClientRect();
   const firstBox = first === element ? box : first?.getBoundingClientRect?.();
   const cs = getComputedStyle(pagesEl);
-  const columns = viewSel.value === "both" ? 2 : 1;
+  const count = columns();
   const width =
-    row?.vp && (row.vp.width * columns + GAP * (columns - 1)) * viewZoom();
+    row?.vp && (row.vp.width * count + GAP * (count - 1)) * viewZoom();
   const horizontal =
     firstBox && Number.isFinite(firstBox.left) && Number.isFinite(width)
       ? {
@@ -495,8 +575,10 @@ function updatePageNavigation(page = state.currentPage) {
   input.disabled = !ready;
   input.style.width = `${Math.max(2, String(total).length) + 2}ch`;
   $("#pageTotal").textContent = String(total);
+  // 2ページ表示では段ごとに進むので、最後の段の左のページが終点になる
+  const last = isSpread() ? total - ((total - 1) % 2) : total;
   $("#prevPage").disabled = !ready || state.currentPage <= 1;
-  $("#nextPage").disabled = !ready || state.currentPage >= total;
+  $("#nextPage").disabled = !ready || state.currentPage >= last;
 }
 
 function schedulePageNavigation() {
@@ -551,8 +633,10 @@ function goToPage(page) {
   return true;
 }
 
-$("#prevPage").onclick = () => goToPage(state.currentPage - 1);
-$("#nextPage").onclick = () => goToPage(state.currentPage + 1);
+// 2ページ表示では、1段（2ページ）ずつ動かす
+const pageStep = () => (isSpread() ? 2 : 1);
+$("#prevPage").onclick = () => goToPage(state.currentPage - pageStep());
+$("#nextPage").onclick = () => goToPage(state.currentPage + pageStep());
 $("#pageNumber").onfocus = () => $("#pageNumber").select();
 $("#pageNumber").onblur = () => updatePageNavigation();
 $("#pageNumber").onkeydown = (e) => {
@@ -590,6 +674,14 @@ function rerenderVisible({ defer = false } = {}) {
 }
 
 applyView();
+$("#spread").onclick = () => {
+  if (viewSel.value === "both") return; // 使えない理由はボタンのtitleに出している
+  const page = state.currentPage;
+  state.spread = !state.spread;
+  applyView();
+  // 並べ方が変わると高さの割合では同じページに戻らないので、見ていたページへ合わせ直す
+  if (!state.fitMode && page) goToPage(page);
+};
 viewSel.onchange = () => {
   applyView();
   if (viewSel.value === "ja" && !state.enabled && state.pdf) start(); // 訳文だけ見たいなら翻訳も始める
@@ -767,6 +859,7 @@ async function buildRows() {
     state.rows.push(r);
     io.observe(row);
   }
+  alignSpread(inner);
   updatePageNavigation(1);
   schedulePageNavigation();
   if (state.fitMode) fitToViewport(state.fitMode);
@@ -857,14 +950,18 @@ function renderPage(r) {
     r.srcCanvas = canvas;
     r.scale = scale;
     let cachedPixels;
-    for (const block of r.blocks || [])
-      if (typeof block.ja === "string" && !r.blockEls?.has(block)) {
-        if (!block.colors) {
-          cachedPixels ??= readPagePixels(r);
-          block.colors = pickColors(r, cachedPixels, block);
-        }
-        fillBlock(blockElement(r, block), block, block.ja);
+    for (const block of r.blocks || []) {
+      if (typeof block.ja !== "string") continue;
+      // 印だけを先に付けたブロック（_unfilled）にも、残っている訳を描く
+      const el = r.blockEls?.get(block);
+      if (el && !el._unfilled) continue;
+      if (!block.colors) {
+        cachedPixels ??= readPagePixels(r);
+        block.colors = pickColors(r, cachedPixels, block);
       }
+      if (el) fillKeptTranslation(r, el, block);
+      else fillBlock(blockElement(r, block), block, block.ja);
+    }
     r.sourceText ??= createSourceTextLayer(r, pdfjsLib.TextLayer, document);
     // Text extraction failure must not hide an otherwise readable PDF.
     try {
@@ -895,7 +992,7 @@ function releasePage(r) {
 }
 
 // ---------- レイアウト解析（文字 → 行 → ブロック） ----------
-function getPageBlocks(r) {
+function readPageBlocks(r) {
   // 全文を先に読む場合も、フォント情報を読み込んでから段落を判定する。
   return loadTranslationBlocks(
     r,
@@ -910,6 +1007,21 @@ function getPageBlocks(r) {
         .getTextContent()
         .then((content) => content.items.map((item) => item.str ?? ""))
   );
+}
+
+// 訳文の言語で書かれたブロックは、翻訳の対象から外して原文のまま見せる。
+// 言語の組を変えたら、判定し直す。
+async function getPageBlocks(r) {
+  const blocks = await readPageBlocks(r);
+  const pair = `${srcSel.value}:${dstSel.value}`;
+  if (r.languagePair !== pair) {
+    r.languagePair = pair;
+    r.keptLanguage = keepTargetLanguage(blocks, {
+      sourceLanguage: srcSel.value,
+      targetLanguage: dstSel.value,
+    });
+  }
+  return blocks;
 }
 
 // ---------- 色の推定（背景色と文字色をページ画像から拾う） ----------
@@ -1113,11 +1225,13 @@ function fillBlock(el, b, text) {
   el.title = "";
   el.classList.remove("pending");
   el.classList.remove("untranslated");
+  clearIssueMark(el);
   el.classList.add(b.bold ? "bold" : b.sans ? "sans" : "serif");
   el.style.textAlign = b.align;
   el.style.background = `rgb(${b.colors.bg})`;
   el.style.color = `rgb(${b.colors.fg})`;
-  el.classList.toggle("off", !!b.hidden);
+  // 原文と同じ訳（題名や名称をそのまま残したもの）は、重ねずに原文の紙面を見せる
+  el.classList.toggle("off", !!b.hidden || keepsSource(b, text));
   renderRuns(el, text);
   fitText(el, b);
 }
@@ -1193,11 +1307,19 @@ function showTools(el, onSource = false) {
       : "選択範囲をGeminiで翻訳";
   redoBtn.title = "前後の段落を参照して、この段落を訳し直します";
   toggleBtn.hidden =
-    !!b.failed || typeof b.ja !== "string" || el.classList.contains("pending");
+    !!b.failed ||
+    typeof b.ja !== "string" ||
+    el.classList.contains("pending") ||
+    keepsSource(b, b.ja); // 原文と同じ訳は、もともと原文を見せている
   toggleBtn.textContent = b.hidden ? "訳を表示" : "原文を表示";
   toggleBtn.title = b.hidden
     ? "この段落の訳を元に戻します"
     : "この段落の訳を消して、原文が見えるようにします";
+  if (blockGeminiBtn.hidden && redoBtn.hidden && toggleBtn.hidden) {
+    tools.remove(); // 出せる操作がないときは、空の枠を出さない
+    toolsFor = null;
+    return;
+  }
   // ページ端で操作が切れない幅に折り返し、上に収まらないときは枠の内側。
   const top = parseFloat(el.style.top);
   const pageWidth = el._row?.vp?.width || 612;
@@ -1437,6 +1559,7 @@ function stopTranslation(announce = true) {
         }
       }
     for (const el of row.dstLayer.querySelectorAll(".page-msg")) el.remove();
+    clearIssueMarks(row);
     if (!row.visible) releasePage(row);
   }
   tools.remove();
@@ -1464,12 +1587,43 @@ function chooseTranslation(engine) {
   return start(engine, { fresh: again });
 }
 
+// 日本語で書かれていて、訳さずにそのまま見せているページ（読み取りが済んだ範囲）
+function keptPages() {
+  return state.rows.filter((r) => r.keptLanguage).length;
+}
+
+// counted: 全ページを読み終えているときだけ、ページ数を添える
+// （ローカルAIは先読みした範囲しか読まないので、数が途中で変わる）
+function keptPagesNote(counted) {
+  const kept = keptPages();
+  if (!kept) return "";
+  return `（日本語の${counted ? kept : ""}ページは原文のまま表示）`;
+}
+
+// 全文を訳し直すときは、それまでの訳（タブ内の記憶と、読み込んだ保存分）を使わないようにする。
+// 訳し直しが失敗・中断したあとの再試行は、保存を使う普通の開始になる。そこで前の訳が残っていると、
+// 何も送らずに前の訳で「完了」になってしまう。消したあとは、訳し直しで届いた分だけが再利用される。
+// 保存領域の中身は、新しい訳が届くまで書き換えない（開き直せば前の訳を表示できる）
+function forgetGeminiTranslations(saved, cacheKey) {
+  for (const r of state.rows)
+    for (const b of r.blocks || [])
+      if (b.geminiTranslation?.key === cacheKey) b.geminiTranslation = null;
+  const record = saved?.settings.get(cacheKey);
+  if (!record) return;
+  record.texts.clear();
+  record.complete = false;
+}
+
 function completionMessage(translator) {
+  if (keptPages() === state.rows.length)
+    return "日本語のPDFなので、原文のまま表示しています";
   if (translator.savedOnly && !translator.repaired)
-    return "保存した翻訳を表示しました";
-  return translator.originalCount
-    ? `翻訳が完了しました（数式の読み取りが不確かな${translator.originalCount}ブロックは原文で保持）`
-    : "全文の翻訳が完了しました";
+    return "保存した翻訳を表示しました" + keptPagesNote(true);
+  return (
+    (translator.originalCount
+      ? `翻訳が完了しました（数式の読み取りが不確かな${translator.originalCount}ブロックは原文で保持）`
+      : "全文の翻訳が完了しました") + keptPagesNote(true)
+  );
 }
 
 // savedOnly: Geminiでは保存した訳だけを表示し、訳のない段落は不足として残す（送信しない）
@@ -1544,6 +1698,7 @@ async function start(
         : geminiCacheKey(geminiModel, sourceLanguage, targetLanguage);
       const saved = await savedTranslations;
       if (version !== state.translationVersion) return;
+      if (fresh) forgetGeminiTranslations(saved, cacheKey);
       translator = createDocumentTranslator({
         rows: state.rows,
         engineLabel: isPlamo ? "PLaMo" : "Gemini",
@@ -1633,6 +1788,8 @@ async function start(
       r.translated = false;
       r.queued = false;
       r.failed = false;
+      // 言語の組が変わったら、読み直していないページの古い判定を残さない
+      if (r.languagePair !== pair) r.keptLanguage = false;
       r.previewEls = new Map();
       r.previousTranslations = preserve
         ? new Map(
@@ -1665,6 +1822,8 @@ async function start(
         }
       }
       for (const el of r.dstLayer.querySelectorAll(".page-msg")) el.remove();
+      clearIssueMarks(r);
+      r.dismissedError = null;
     }
     state.enabled = true;
     setStatus("翻訳中…");
@@ -1679,11 +1838,7 @@ async function start(
         })
         .catch((e) => {
           if (translator !== state.translator) return;
-          setStatus(
-            translator.savedOnly && e.name === "MissingTranslationsError"
-              ? `保存した翻訳を表示しました。${e.message}（「不足…段落だけ再翻訳」で訳せます）`
-              : "全文の翻訳に失敗しました: " + e.message
-          );
+          reportFailure(translator, e);
         })
         .finally(finishDocument);
     }
@@ -1829,17 +1984,189 @@ async function pump() {
     error &&
     errorTranslator === state.translator &&
     state.rows.some((r) => r.failed)
-  )
-    setStatus("翻訳エラー: " + error.message);
-  else if (!state.exporting)
+  ) {
+    // 全文の翻訳の失敗は、ページが画面に入るたびに同じものが届く。
+    // 知らせるのは1回だけにして、閉じたステータスを出し直さない
+    if (!reportedErrors.has(error)) reportFailure(state.translator, error);
+  } else if (!state.exporting)
     setStatus(
-      state.translator.ready
+      state.translator.ready || keptPages() === state.rows.length
         ? completionMessage(state.translator)
-        : "先読み範囲の翻訳が完了しました"
+        : "先読み範囲の翻訳が完了しました" + keptPagesNote(false)
     );
 }
 
-// 訳せなかった段落は原文の表示に戻し、ページの上にエラーと「再試行」ボタンを出す
+const REPAIR_TITLE =
+  "翻訳できなかった段落だけを、全文を文脈として添えてGeminiへ送り直します。対象が多い場合は複数回に分けて送信します。";
+const ISSUE_REASONS = {
+  citation: "引用番号（[12]など）が原文と合わない",
+  missing: "訳文が返ってこなかった",
+  unsaved: "保存した訳がない（まだ送っていない）",
+  pending: "つながっている段落の訳が返ってこなかった",
+  request: "Geminiへの送信が完了しなかった",
+};
+const issueReason = (issue) =>
+  ISSUE_REASONS[issue.reason] || "訳文の検査に通らなかった";
+
+// 理由ごとの件数を1行にまとめる（例: 引用番号…が原文と合わない 2件、訳文が返ってこなかった 1件）
+function issueSummary(issues) {
+  const counts = new Map();
+  for (const issue of issues) {
+    const reason = issueReason(issue);
+    counts.set(reason, (counts.get(reason) || 0) + 1);
+  }
+  return [...counts]
+    .map(([reason, count]) => `${reason} ${count}件`)
+    .join("、");
+}
+
+// 全文を1つの処理で訳す翻訳（Gemini）の失敗を、ステータスで知らせる。
+// 一部の段落だけが訳せなかったときは、その数・理由・再翻訳のボタン・該当ページを出す。
+// repair: 再翻訳を試したあとの失敗
+function reportFailure(translator, error, { repair = false } = {}) {
+  reportedErrors.add(error);
+  const missing = translator.ready ? translator.missingCount : 0;
+  if (!missing) {
+    setStatus(
+      (translator.ready ? "翻訳に失敗しました: " : "翻訳エラー: ") +
+        error.message,
+      failureActions(translator)
+    );
+    return;
+  }
+  const kept = "ほかの段落の訳はそのまま読めます。";
+  if (error.name !== "MissingTranslationsError") {
+    // 通信の失敗など。翻訳できなかった段落は、前のまま残っている
+    setStatus(
+      `${repair ? "再翻訳" : "翻訳"}に失敗しました: ${error.message}`,
+      failureActions(translator, {
+        detail: `${missing}段落がまだ翻訳できていません。${kept}`,
+      })
+    );
+    return;
+  }
+  if (translator.savedOnly && !translator.repaired && !repair) {
+    setStatus(
+      `保存した翻訳を表示しました。${missing}段落は保存した訳がなく、原文のままです`,
+      failureActions(translator, {
+        retry: `この${missing}段落をGeminiで翻訳`,
+      })
+    );
+    return;
+  }
+  setStatus(
+    repair
+      ? `再翻訳しても、${missing}段落を翻訳できませんでした`
+      : `${missing}段落を翻訳できませんでした`,
+    failureActions(translator, {
+      detail: `${kept}理由: ${issueSummary(translator.issues)}`,
+    })
+  );
+}
+
+// ステータスの文の下に並べるもの: 補足の1行、再試行のボタン、該当ページへ移動するボタン、閉じるボタン
+function failureActions(translator, { detail, retry } = {}) {
+  if (!translator?.ready) return [];
+  const run = (action) => () => {
+    if (translator === state.translator) return action();
+  };
+  const actions = detail ? [{ detail }] : [];
+  actions.push(
+    translator.missingCount
+      ? {
+          label: retry ?? `この${translator.missingCount}段落を再翻訳`,
+          title: REPAIR_TITLE,
+          run: run(repairMissingTranslations),
+        }
+      : { label: "全文を再試行", run: run(() => start()) }
+  );
+  const pages = [...new Set(translator.issues.map((issue) => issue.page))]
+    .filter(Number.isSafeInteger)
+    .sort((a, b) => a - b);
+  const MAX_PAGES = 12;
+  if (pages.length) actions.push("該当ページ:");
+  for (const page of pages.slice(0, MAX_PAGES))
+    actions.push({
+      label: String(page),
+      title: `${page}ページへ移動`,
+      run: () => goToPage(page),
+    });
+  if (pages.length > MAX_PAGES)
+    actions.push(`ほか${pages.length - MAX_PAGES}ページ`);
+  // エラーは自動では消えず、ページの上に重なるので、閉じられるようにする
+  actions.push({
+    label: "×",
+    title: "この表示を閉じる",
+    className: "status-close",
+    run: () => setStatus(""),
+  });
+  return actions;
+}
+
+function clearIssueMark(el) {
+  el.classList.remove("issue");
+  el.removeAttribute?.("data-issue");
+  el._src?.classList.remove("issue");
+  el._src?.removeAttribute("data-issue");
+}
+
+function clearIssueMarks(r) {
+  for (const el of r.blockEls?.values() || []) clearIssueMark(el);
+}
+
+// 問題のあるブロックを、紙面のその位置で示す。番号は、ページ上部の一覧と対応する
+function setIssueMark(el, number, reason) {
+  for (const marked of [el, el._src]) {
+    marked?.classList.add("issue");
+    marked?.setAttribute("data-issue", String(number));
+  }
+  el.title = reason;
+}
+
+// 前の訳が残っているブロックに、その訳を描く。fillBlockは印を消すので、付け直す
+function fillKeptTranslation(r, el, b) {
+  const number = el.getAttribute?.("data-issue"),
+    reason = el.title;
+  if (!b.colors) b.colors = pickColors(r, readPagePixels(r), b);
+  fillBlock(el, b, b.ja);
+  el._unfilled = false;
+  if (number) setIssueMark(el, number, reason);
+}
+
+function markIssues(r, issues) {
+  return issues.map((issue, i) => {
+    const b = issue.target,
+      existed = !!r.blockEls?.has(b),
+      kept = typeof b.ja === "string";
+    const el = blockElement(r, b);
+    el.classList.remove("pending");
+    // 訳がまだないブロックは、原文を見せたまま枠だけ付ける
+    if (!kept) el.classList.add("untranslated");
+    setIssueMark(el, i + 1, issueReason(issue));
+    // 前の訳が残っているのに、まだ描いていないブロック（失敗のあとに初めて開いたページ）。
+    // 中身のない枠だけにすると、画面は原文なのに保存には前の訳が入ってしまうので、その訳を見せる。
+    // ページの画像がまだなければ、描画のときに描く
+    if (kept && !existed) {
+      el._unfilled = true;
+      if (r.srcCanvas) fillKeptTranslation(r, el, b);
+    }
+    return el;
+  });
+}
+
+// 一覧から選んだブロックまで動かし、しばらく強調する
+function focusBlock(el) {
+  const shown = viewSel.value === "orig" ? el._src : el;
+  shown?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  el._hot?.(true);
+  setTimeout(() => {
+    if (toolsFor !== el) el._hot?.(false);
+  }, 1600);
+}
+
+// 訳せなかった段落は原文の表示に戻し、ページの上にエラーと「再試行」ボタンを出す。
+// 全文を1つの処理で訳す翻訳（Gemini）では、問題のあるブロックを持つページにだけ、そのページの分を出す。
+// 文書全体の失敗（通信、APIキーなど）はステータスに出し、ページには出さない
 function showPageError(r, e) {
   for (const [b, el] of r.blockEls || [])
     if (el.classList.contains("pending")) {
@@ -1852,53 +2179,69 @@ function showPageError(r, e) {
     el.remove();
   }
   for (const el of r.dstLayer.querySelectorAll(".page-msg")) el.remove();
+  clearIssueMarks(r);
+  const translator = state.translator;
+  const issues = translator.ready ? translator.pageIssues(r) : [];
+  if (translator.ready && !issues.length) return;
+  const marks = markIssues(r, issues);
+  if (r.dismissedError === e) return; // 閉じた表示は、同じ失敗では出し直さない
   const msg = document.createElement("div");
   msg.className = "page-msg err";
-  msg.append("翻訳エラー: " + e.message + " ");
+  // 保存した訳だけを表示しているとき: 何も送っていないので「翻訳できなかった」とは言わない
+  const unsaved =
+    issues.length > 0 && issues.every((issue) => issue.reason === "unsaved");
+  msg.append(
+    !translator.ready
+      ? "翻訳エラー: " + e.message + " "
+      : unsaved
+        ? `このページの${issues.length}段落は、保存した訳がありません `
+        : `このページの${issues.length}段落を翻訳できませんでした `
+  );
+  const verb = unsaved ? "Geminiで翻訳" : "再翻訳";
   const retry = document.createElement("button");
-  const translator = state.translator;
-  retry.textContent = translator.missingCount
-    ? `不足${translator.missingCount}段落だけ再翻訳`
-    : translator.ready
-      ? "全文を再試行"
-      : "このページを再試行";
-  if (translator.missingCount)
-    retry.title =
-      "全文を文脈として添え、不足分だけを翻訳します。対象が多い場合は複数回に分けて送信します。";
+  // 再翻訳は文書全体の分をまとめて送るので、ほかのページにもあるときは全体の数を示す
+  retry.textContent = !translator.ready
+    ? "このページを再試行"
+    : issues.length === translator.missingCount
+      ? `この${issues.length}段落を${verb}`
+      : `文書全体の${translator.missingCount}段落を${verb}`;
+  if (translator.ready) retry.title = REPAIR_TITLE;
   retry.onclick = () => {
     if (translator !== state.translator) return;
-    if (translator.missingCount) return repairMissingTranslations();
+    if (translator.ready) return repairMissingTranslations();
     msg.remove();
-    return translator.ready ? start() : enqueue(r);
+    return enqueue(r);
   };
   msg.append(retry);
-  if (translator.issues?.length) {
+  const close = document.createElement("button");
+  close.className = "page-msg-close";
+  close.textContent = "×";
+  close.title = "この表示を閉じる";
+  close.setAttribute("aria-label", "この表示を閉じる");
+  close.onclick = () => {
+    r.dismissedError = e;
+    msg.remove();
+  };
+  msg.append(close);
+  if (issues.length) {
     const details = document.createElement("details");
     const summary = document.createElement("summary");
-    summary.textContent = `問題の${translator.issues.length}ブロックを確認`;
+    summary.textContent = "理由と原文を見る";
     details.append(summary);
-    const reasons = {
-      citation: "参照番号が原文と不一致",
-      unchanged: "原文のまま未翻訳",
-      missing: "訳文が未受信",
-      pending: "関連ブロックが未受信",
-      request: "API呼び出しが未完了",
-    };
-    for (const issue of translator.issues) {
+    issues.forEach((issue, i) => {
       const item = document.createElement("div");
       const jump = document.createElement("button");
-      jump.textContent = `${issue.page}ページ・対象ブロック${issue.block}へ移動`;
-      jump.onclick = () => goToPage(issue.page);
-      const reason = document.createElement("p");
-      reason.textContent = reasons[issue.reason] || "検証に失敗";
+      jump.textContent = `${i + 1}: ${issueReason(issue)}`;
+      jump.title = "このブロックへ移動";
+      jump.onclick = () => focusBlock(marks[i]);
       const source = document.createElement("p");
       source.textContent = "原文: " + issue.source;
       const translated = document.createElement("p");
       translated.textContent =
-        "検証で保留した訳文: " + (issue.translated || "（未受信）");
-      item.append(jump, reason, source, translated);
+        "採用しなかった訳文: " + (issue.translated || "（なし）");
+      item.append(jump, source, translated);
       details.append(item);
-    }
+    });
     msg.append(details);
   }
   r.dstLayer.appendChild(msg);
@@ -1907,6 +2250,12 @@ function showPageError(r, e) {
 async function repairMissingTranslations() {
   const translator = state.translator;
   if (!translator?.missingCount || repairingTranslators.has(translator)) return;
+  // 訳せなかった段落を残したままの保存中は、ページの再翻訳ボタンが押せる状態で残っている。
+  // 保存の途中で訳が差し替わると、確認した内容と違うPDFになる（色を拾っていない訳も混ざる）
+  if (state.exporting) {
+    setStatus("PDFの保存が終わってから再翻訳してください");
+    return;
+  }
   repairingTranslators.add(translator);
   const finish = beginTranslation();
   for (const r of state.rows) {
@@ -1921,12 +2270,13 @@ async function repairMissingTranslations() {
     for (const r of state.rows) {
       r.failed = false;
       for (const el of r.dstLayer.querySelectorAll(".page-msg")) el.remove();
+      clearIssueMarks(r);
     }
     setStatus(completionMessage(translator));
     for (const r of state.rows) if (r.visible) enqueue(r);
   } catch (e) {
     if (translator !== state.translator) return;
-    setStatus("不足分の再翻訳に失敗しました: " + e.message);
+    reportFailure(translator, e, { repair: true });
     for (const r of state.rows) if (r.visible) showPageError(r, e);
   } finally {
     repairingTranslators.delete(translator);
@@ -2025,11 +2375,13 @@ async function translatePageInner(r, translator) {
   if (translator !== state.translator) return; // 待っている間にやり直された
   for (const b of r.blocks) b.failed = false;
   for (const el of r.dstLayer.querySelectorAll(".page-msg")) el.remove();
+  clearIssueMarks(r);
 
   const targets = r.blocks.filter((b) => b.translate);
   if (!targets.length) {
-    // Bibliographies and figure-only pages intentionally keep their originals.
-    if (!r.blocks.some((b) => b.translationSkip)) {
+    // Bibliographies, figure-only pages and pages already in the target
+    // language intentionally keep their originals.
+    if (!r.keptLanguage && !r.blocks.some((b) => b.translationSkip)) {
       const msg = document.createElement("div");
       msg.className = "page-msg";
       msg.textContent =
@@ -2090,6 +2442,46 @@ function canExportTranslation() {
   );
 }
 
+// Geminiの翻訳で一部の段落だけが訳せなかったとき。訳せた段落は画面に出ているので、
+// 確認のうえで、訳せなかった段落を残したまま保存できる
+function canExportWithGaps() {
+  const translator = state.translator;
+  return (
+    !blockGeminiJob &&
+    state.enabled &&
+    !!translator?.missingCount &&
+    !repairingTranslators.has(translator) &&
+    state.rows.some((r) => r.blocks?.some((b) => typeof b.ja === "string"))
+  );
+}
+
+// 訳せなかった段落を残して保存する準備。翻訳の完了を待たず、いま出ている訳をそのまま使う。
+// まだ描いていないページの訳は、書き込みに使う背景色・文字色をページ画像から拾っておく
+async function prepareShownTranslations() {
+  const translator = state.translator;
+  for (const r of state.rows) {
+    const blocks = (r.blocks || []).filter(
+      (b) => typeof b.ja === "string" && !b.colors
+    );
+    if (!blocks.length) continue;
+    setStatus(`保存の準備中… ${r.index}/${state.rows.length}ページ`);
+    const job = {};
+    r.busy = job;
+    try {
+      await renderPage(r);
+      if (translator !== state.translator)
+        throw new Error("翻訳がやり直されました");
+      const pixels = readPagePixels(r);
+      for (const b of blocks) b.colors = pickColors(r, pixels, b);
+    } finally {
+      if (r.busy === job) {
+        r.busy = false;
+        if (!r.visible) releasePage(r);
+      }
+    }
+  }
+}
+
 function closeDownloadMenu() {
   $("#downloadMenu").hidden = true;
   $("#download").setAttribute("aria-expanded", "false");
@@ -2098,9 +2490,9 @@ function closeDownloadMenu() {
 function toggleDownloadMenu() {
   const menu = $("#downloadMenu");
   $("#downloadOriginal").disabled = !state.pdf || state.exporting;
-  $("#downloadTranslated").disabled =
-    !canExportTranslation() || state.exporting;
-  $("#downloadBoth").disabled = !canExportTranslation() || state.exporting;
+  const translated = canExportTranslation() || canExportWithGaps();
+  $("#downloadTranslated").disabled = !translated || state.exporting;
+  $("#downloadBoth").disabled = !translated || state.exporting;
   menu.hidden = !menu.hidden;
   $("#download").setAttribute("aria-expanded", String(!menu.hidden));
 }
@@ -2109,9 +2501,24 @@ async function download(mode) {
   closeDownloadMenu();
   if (!state.pdf) return;
   if (!["orig", "ja", "both"].includes(mode)) return;
+  // 訳せなかった段落が残っているときは、確認してから、いまの表示のまま保存する
+  let gaps = 0;
   if (mode !== "orig" && !canExportTranslation()) {
-    setStatus("翻訳が完了してから保存してください");
-    return;
+    if (!canExportWithGaps()) {
+      setStatus("翻訳が完了してから保存してください");
+      return;
+    }
+    const translator = state.translator;
+    gaps = translator.missingCount;
+    const agreed = await confirmDialog($("#confirm"), {
+      message: `${gaps}段落が翻訳できていません。このまま保存しますか？`,
+      detail:
+        "翻訳できなかった段落は、いま画面に出ているまま（原文、または前の訳）で保存されます。PDFにエラーの印は入りません。",
+      action: "このまま保存",
+    });
+    // 確認を待つ間に翻訳がやり直されたら、その状態で押し直してもらう
+    if (!agreed || translator !== state.translator || !canExportWithGaps())
+      return;
   }
   const btn = $("#download");
   btn.disabled = true;
@@ -2119,7 +2526,8 @@ async function download(mode) {
   updateStartButton();
   try {
     if (mode !== "orig") {
-      await translateAll();
+      if (gaps) await prepareShownTranslations();
+      else await translateAll();
     }
     setStatus("PDFを作成中…");
     // 原文はPDFのバイト列をそのまま保存する。翻訳処理も書き込み用ライブラリも不要。
@@ -2127,16 +2535,15 @@ async function download(mode) {
     const bytes =
       mode === "orig"
         ? original
-        : await (
-            await import("../pdf/export.js")
-          ).exportPdf(mode, original, state.rows, setStatus);
+        : await exportPdf(mode, original, state.rows, setStatus);
     const base = state.name.replace(/\.pdf$/i, "");
     const suffix = { orig: "", ja: "_ja", both: "_対訳" }[mode];
     saveFile(bytes, `${base}${suffix}.pdf`);
     setStatus(
-      mode === "both"
+      (mode === "both"
         ? "保存しました（原文と訳文のページが交互に並びます。PDFビューアの見開き表示で左右に並べて読めます）"
-        : "保存しました"
+        : "保存しました") +
+        (gaps ? `（${gaps}段落は翻訳できていないままです）` : "")
     );
   } catch (e) {
     console.error(e);
@@ -2146,6 +2553,11 @@ async function download(mode) {
     updateStartButton();
     btn.disabled = false;
   }
+}
+
+// 書き込み用のライブラリは大きいので、訳文を保存するときにだけ読み込む
+async function exportPdf(...args) {
+  return (await import("../pdf/export.js")).exportPdf(...args);
 }
 
 // まだ訳していないページもすべて訳し終わるまで待つ

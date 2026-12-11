@@ -340,12 +340,12 @@ test("a single request checkpoints verified partial translations without changin
     const r = JSON.parse(init.body),
       keys = r.response_format.schema.required;
     return Response.json(
-      body({ [keys[0]]: "有効な訳", [keys[1]]: "Abstract" })
+      body({ [keys[0]]: "有効な訳", [keys[1]]: "先行研究" })
     );
   });
   const blocks = [
       { text: "An ordinary paragraph.", translate: true },
-      { text: "Abstract", kind: "heading", translate: true },
+      { text: "Prior work [4].", translate: true },
     ],
     committed = [];
   const tr = createDocumentTranslator({
@@ -359,7 +359,7 @@ test("a single request checkpoints verified partial translations without changin
     (e) =>
       e instanceof MissingTranslationsError &&
       e.missingIds.length === 1 &&
-      /未翻訳1件/.test(e.message)
+      /参照番号不一致1件/.test(e.message)
   );
   assert.equal(committed.length, 1);
   assert.equal(committed[0].text, "有効な訳");

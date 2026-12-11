@@ -350,6 +350,11 @@ test("281 valid translations are retained and only the missing target is repaire
       assert.fail("must not display incomplete document")
     )
   );
+  // Only the page that holds the missing paragraph reports it, with its block.
+  assert.deepEqual(tr.pageIssues(rows[0]), []);
+  const [issue] = tr.pageIssues(rows[1]);
+  assert.equal(issue.id, "p2-b30");
+  assert.equal(issue.target, blocks[1][30]);
   assert.equal(requests.length, 1);
   const repair = tr.repairMissing();
   assert.equal(tr.repairMissing(), repair);

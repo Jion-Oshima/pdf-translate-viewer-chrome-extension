@@ -20,6 +20,8 @@ import {
 import { createPaperTitle } from "../src/viewer/paper-title.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 import { toRuns } from "../src/pdf/math.js";
+import { keepTargetLanguage } from "../src/pdf/target-language.js";
+import { keepsSource } from "../src/translation/kept-source.js";
 import { createTranslationStore } from "../src/translation/translation-store.js";
 import { memoryBackend } from "./helpers/memory-store.mjs";
 import { createProtectedGeminiTranslator } from "../scripts/evaluation/formats/protected-translator.js";
@@ -85,6 +87,9 @@ async function viewer(
   const placedBlocks = [];
   const nativeZoomCalls = [];
   const sourceTextCalls = [];
+  // The confirmation dialog: tests choose the answer and read what was asked.
+  const confirmation = { answer: true, asked: [] };
+  const exportedPdfs = [];
   const tabs = {
     getCurrent: async () => ({ id: 42 }),
     setZoomSettings: async (id, settings) => {
@@ -128,6 +133,7 @@ async function viewer(
     window,
     createdElements,
     savedFiles,
+    exportedPdfs,
     placedBlocks,
     self: {
       indexedDB: translationStore ? {} : undefined,
@@ -217,7 +223,13 @@ async function viewer(
     horizontalZoomShift,
     verticalZoomShift,
     toRuns,
+    keepTargetLanguage,
+    keepsSource,
     createCitationDialog: () => ({ open() {}, position() {} }),
+    confirmDialog: async (_dialog, options) => {
+      confirmation.asked.push(options);
+      return confirmation.answer;
+    },
     loadSettings: async () => ({
       engine,
       geminiKey: "mock-key",
@@ -247,7 +259,7 @@ async function viewer(
     const rendering = { readPagePixels, pixelScale, makeCanvas, renderPage, releasePage, viewZoom, trackSourceHover, renderRuns,
       enable() { renderPage = rendering.renderPage; releasePage = rendering.releasePage; } };
     renderPage = async () => {};
-    getPageBlocks = async (r) => r.blocks;
+    readPageBlocks = async (r) => r.blocks;
     releasePage = () => {};
     placeBlock = (r, b) => {
       const el = elementStub();
@@ -261,6 +273,10 @@ async function viewer(
     };
     fillBlock = (el, b, text) => { b.ja = text; el.textContent = text; el.classList.remove('pending'); };
     saveFile = (bytes, name) => { savedFiles.push({bytes, name}); };
+    exportPdf = async (mode, original, rows) => {
+      exportedPdfs.push({ mode, texts: rows.map((r) => r.blocks.map((b) => b.ja ?? null)) });
+      return new Uint8Array([9, 9, 9]);
+    };
     return { reloadSaved: () => (savedTranslations = loadSavedTranslations()), flushSavedTranslations, state, buildRows, autoTranslateOnOpen, start, enqueue, enqueueVisiblePages, translateAll, redoBlock, translateBlockWithGemini, cancelBlockGemini, showTools, blockGeminiButton:blockGeminiBtn, redoButton:redoBtn, tools, createdElements, savedFiles, document, element: $, resize: dispatchResize, headerResize: dispatchHeaderResize, scroll: dispatchScroll, key: dispatchKey, wheel: dispatchWheel, flushPageFrames: dispatchPageFrames, scrollCalls, scrollY: () => scrollY, goToPage, updatePageNavigation, status: () => $('#status').textContent, startButton: $('#startGemini'), localButton: $('#startLocal'), settingsButton: $('#openSettings'), beginTranslation, finishZoomGesture, rendering, window, viewSelect: viewSel };
   `
     );
@@ -270,6 +286,8 @@ async function viewer(
     context
   );
   api.placedBlocks = placedBlocks;
+  api.confirmation = confirmation;
+  api.exportedPdfs = exportedPdfs;
   api.nativeZoomCalls = nativeZoomCalls;
   api.sourceTextCalls = sourceTextCalls;
   api.zoomSaves = zoomSaves;
@@ -403,6 +421,65 @@ test("viewer preserves Chrome local per-page translation", async (t) => {
   assert.ok(api.state.rows.every((r) => r.translated));
 });
 
+test("Japanese pages are kept as they are while the other pages are translated", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("must not use API")
+  );
+  const api = await viewer("chrome");
+  const [first, second] = api.state.rows;
+  first.blocks = [
+    { text: "Attention Is All You Need", translate: true, colors: {} },
+    {
+      text: "各トークンが他の全トークンを参照する仕組みを説明する",
+      translate: true,
+      colors: {},
+    },
+  ];
+  await api.start("chrome");
+  await idle(api);
+  assert.ok(first.translated);
+  assert.ok(first.blocks.every((b) => b.ja == null && !b.translate));
+  assert.equal(
+    api.createdElements.filter((el) => el.className === "page-msg").length,
+    0
+  );
+  assert.equal(second.blocks[0].ja, "ローカル訳: Paragraph on page 2");
+  assert.match(api.status(), /日本語のページは原文のまま表示/);
+  // Translating from Japanese makes the same blocks targets again, and no
+  // page is reported as kept, including pages that were not read again.
+  api.state.rows[2].keptLanguage = true;
+  api.state.rows[2].languagePair = "en:ja";
+  api.element("#src").value = "ja";
+  api.element("#dst").value = "en";
+  await api.start("chrome");
+  await idle(api);
+  assert.ok(api.state.rows.every((r) => !r.keptLanguage));
+  assert.doesNotMatch(api.status(), /原文のまま表示/);
+  assert.equal(
+    first.blocks[1].ja,
+    "ローカル訳: 各トークンが他の全トークンを参照する仕組みを説明する"
+  );
+});
+
+test("a PDF written in Japanese sends nothing to Gemini", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("must not use API")
+  );
+  const api = await viewer();
+  for (const row of api.state.rows)
+    row.blocks = [
+      {
+        text: `${row.index}枚目のスライドは日本語で書かれている`,
+        translate: true,
+        colors: {},
+      },
+    ];
+  await api.start("gemini");
+  await idle(api);
+  assert.ok(api.state.rows.every((r) => r.blocks[0].ja == null));
+  assert.equal(api.status(), "日本語のPDFなので、原文のまま表示しています");
+});
+
 test("keyed Gemini viewer maps reordered properties to source blocks and shares the result with export", async (t) => {
   let calls = 0;
   t.mock.method(globalThis, "fetch", async (_url, init) => {
@@ -480,7 +557,7 @@ test("keyed Gemini streams complete values without exposing partial strings", as
   assert.equal(api.state.translator.completed, true);
 });
 
-test("a source-identical keyed title cannot replace a previous local translation or enable export", async (t) => {
+test("a title that Gemini returns as written is accepted, replaces the local translation and allows export", async (t) => {
   let calls = 0;
   const api = await viewer(
     "chrome",
@@ -515,11 +592,18 @@ test("a source-identical keyed title cannot replace a previous local translation
   });
   await api.start("gemini");
   await idle(api);
-  assert.equal(block.ja, previous);
-  assert.equal(api.state.translator.missingCount, 1);
-  assert.match(api.status(), /未翻訳1件/);
+  // Keeping a title as written is the translator's choice, not a failure.
+  assert.notEqual(previous, block.text);
+  assert.equal(block.ja, block.text);
+  assert.equal(api.state.translator.missingCount, 0);
+  assert.equal(api.state.translator.completed, true);
+  assert.equal(api.status(), "全文の翻訳が完了しました");
+  assert.equal(
+    api.createdElements.filter((el) => el.className === "page-msg err").length,
+    0
+  );
   api.element("#download").onclick();
-  assert.equal(api.element("#downloadTranslated").disabled, true);
+  assert.equal(api.element("#downloadTranslated").disabled, false);
   assert.equal(calls, 1);
 });
 
@@ -766,6 +850,19 @@ test("viewer rejects incomplete output and export without additional requests", 
   assert.match(api.status(), /失敗|エラー/);
   assert.equal(api.startButton.disabled, false);
   assert.equal(api.startButton.getAttribute("aria-busy"), "false");
+  // A failure of the whole document is reported once in the status, with a
+  // retry, and not on the pages.
+  assert.equal(
+    api.createdElements.filter((el) => el.className === "page-msg err").length,
+    0
+  );
+  const retry = api.createdElements.find(
+    (el) => el.textContent === "全文を再試行"
+  );
+  assert.ok(retry);
+  await retry.onclick();
+  await idle(api);
+  assert.equal(calls, 2);
 });
 
 test("missing-only retry button repairs one paragraph and reuses the full result for export", async (t) => {
@@ -815,7 +912,7 @@ test("missing-only retry button repairs one paragraph and reuses the full result
   await assert.rejects(api.translateAll());
   assert.equal(calls, 1);
   const retry = api.createdElements.find(
-    (e) => e.textContent === "不足1段落だけ再翻訳"
+    (e) => e.textContent === "この1段落を再翻訳"
   );
   assert.ok(retry);
   const repairing = retry.onclick();
@@ -1306,6 +1403,84 @@ test("download menu offers the original only before translation and saves its ex
   assert.equal(api.savedFiles[0].name, "paper.pdf");
   assert.equal(api.element("#downloadMenu").hidden, true);
   assert.equal(api.state.enabled, false);
+});
+
+test("a translation with paragraphs left untranslated is saved as shown after a confirmation", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    calls++;
+    const request = JSON.parse(init.body),
+      keys = Object.keys(request.response_format.schema.properties);
+    // The second paragraph never arrives.
+    return Response.json({
+      status: "completed",
+      steps: [
+        {
+          type: "model_output",
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({ [keys[0]]: "訳 1", [keys[2]]: "訳 3" }),
+            },
+          ],
+        },
+      ],
+    });
+  });
+  const api = await viewer(
+    "gemini",
+    {},
+    null,
+    1,
+    null,
+    createKeyedGeminiTranslator
+  );
+  api.state.pdf.getData = async () => new Uint8Array([37, 80, 68, 70]);
+  api.state.name = "paper.pdf";
+  await api.start("gemini");
+  await idle(api);
+  assert.equal(api.state.translator.missingCount, 1);
+  api.element("#download").onclick();
+  assert.equal(api.element("#downloadTranslated").disabled, false);
+  assert.equal(api.element("#downloadBoth").disabled, false);
+  // Declining keeps everything as it is.
+  api.confirmation.answer = false;
+  await api.element("#downloadTranslated").onclick();
+  assert.equal(api.confirmation.asked.length, 1);
+  assert.match(api.confirmation.asked[0].message, /1段落が翻訳できていません/);
+  assert.equal(api.exportedPdfs.length, 0);
+  assert.equal(api.savedFiles.length, 0);
+  assert.equal(api.state.exporting, false);
+  // Agreeing saves what is shown: the missing paragraph stays the original.
+  api.confirmation.answer = true;
+  await api.element("#downloadTranslated").onclick();
+  assert.equal(api.confirmation.asked.length, 2);
+  // (Compared as JSON: the rows were collected inside the viewer's context.)
+  assert.equal(
+    JSON.stringify(api.exportedPdfs),
+    JSON.stringify([{ mode: "ja", texts: [["訳 1"], [null], ["訳 3"]] }])
+  );
+  assert.equal(api.savedFiles.length, 1);
+  assert.equal(api.savedFiles[0].name, "paper_ja.pdf");
+  assert.equal(api.status(), "保存しました（1段落は翻訳できていないままです）");
+  // Saving sends nothing and leaves the failure in place for a later repair.
+  assert.equal(calls, 1);
+  assert.equal(api.state.translator.missingCount, 1);
+  assert.equal(api.state.exporting, false);
+  // While the file is being written, the page's repair button sends nothing:
+  // the translation must not change under the save.
+  const retry = api.createdElements.find((el) =>
+    /\d+段落(?:だけ|を)再翻訳$/.test(el.textContent || "")
+  );
+  assert.ok(retry);
+  api.state.exporting = true;
+  await retry.onclick();
+  assert.equal(calls, 1);
+  assert.match(api.status(), /保存が終わってから再翻訳/);
+  api.state.exporting = false;
+  await retry.onclick();
+  await idle(api);
+  assert.equal(calls, 2);
 });
 
 test("translated download choices become available after local translation", async () => {
@@ -1879,6 +2054,119 @@ test("saved 70% startup centers the pair seam and both single-page views using e
   );
 });
 
+test("two-page view lays single-language pages out in pairs at the two-column scale", async () => {
+  const api = await viewer("gemini", {}, null, 0.7);
+  fitFixture(api);
+  api.document.documentElement.clientWidth = 2048;
+  api.element("#pages").clientWidth = 2048;
+  api.state.rows = [];
+  api.state.pdf = {
+    numPages: 3,
+    getPage: async () => ({
+      getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale }),
+    }),
+  };
+  await api.buildRows();
+  for (const row of api.state.rows)
+    row.left.getBoundingClientRect = row.right.getBoundingClientRect = () => ({
+      top: 80,
+      bottom: 880,
+      height: 800,
+    });
+  const pages = api.element("#pages"),
+    button = api.element("#spread"),
+    row = api.state.rows[0];
+  const pageWidth = parseFloat(row.left.style.width);
+  // "Both" already uses two columns, so the button is unavailable there. It
+  // is not a disabled element, so that hovering it shows the reason.
+  assert.equal(button.getAttribute("aria-disabled"), "true");
+  assert.match(
+    button.getAttribute("data-tip"),
+    /「原文のみ」「翻訳後のみ」で使えます/
+  );
+  assert.equal(button.title, ""); // The slow native tooltip is not used here.
+  assert.ok(!button.disabled);
+  button.onclick();
+  assert.equal(api.document.body.dataset.spread, undefined);
+  assert.equal(api.state.spread, false);
+  api.viewSelect.value = "orig";
+  api.viewSelect.onchange();
+  assert.equal(button.getAttribute("aria-disabled"), "false");
+  assert.equal(button.title, "2ページを横に並べて表示");
+  assert.equal(button.getAttribute("data-tip"), undefined);
+  assert.equal(button.getAttribute("aria-pressed"), "false");
+  const single = api.rendering.viewZoom();
+  button.onclick();
+  assert.equal(api.document.body.dataset.spread, "on");
+  assert.equal(button.getAttribute("aria-pressed"), "true");
+  // Two pages share the width, as in "both": no single-page enlargement.
+  near(api.rendering.viewZoom(), 0.7);
+  assert.ok(single > api.rendering.viewZoom());
+  for (const r of api.state.rows)
+    near(parseFloat(r.element.style.width), pageWidth);
+  assert.equal(pages.style.justifyContent, "center");
+  // Fit to width uses the pair, not one page.
+  api.element("#fitWidth").onclick();
+  near((pageWidth * 2 + 12) * api.rendering.viewZoom(), 2048 - 28);
+  // Once the pair is wider than the window, it stays reachable from the left.
+  api.element("#zoomIn").onclick();
+  assert.equal(pages.style.justifyContent, "start");
+  api.element("#zoomReset").onclick();
+  assert.equal(pages.style.justifyContent, "center");
+  // The translated side pairs up the same way.
+  api.viewSelect.value = "ja";
+  api.document.body.dataset.view = "ja";
+  api.state.enabled = true; // Showing translations must not start a request here.
+  api.viewSelect.onchange();
+  assert.equal(api.document.body.dataset.spread, "on");
+  near(parseFloat(row.element.style.width), pageWidth);
+  // "Both" returns to one page per row and keeps the choice for later.
+  api.viewSelect.value = "both";
+  api.viewSelect.onchange();
+  assert.equal(api.document.body.dataset.spread, undefined);
+  assert.equal(button.getAttribute("aria-disabled"), "true");
+  assert.equal(pages.style.justifyContent, "");
+  near(
+    parseFloat(row.element.style.width) * api.rendering.viewZoom(),
+    2048 - 28
+  );
+  api.viewSelect.value = "orig";
+  api.viewSelect.onchange();
+  assert.equal(api.document.body.dataset.spread, "on");
+  button.onclick();
+  assert.equal(api.document.body.dataset.spread, undefined);
+  // The zoom was reset to 100% above: one page fills the width again.
+  near(api.rendering.viewZoom(), single / 0.7);
+});
+
+test("two-page view moves one pair at a time and stops at the last pair", async () => {
+  const api = await viewer();
+  fitFixture(api);
+  api.viewSelect.value = "orig";
+  api.viewSelect.onchange();
+  api.element("#spread").onclick();
+  assert.equal(api.state.currentPage, 1);
+  api.element("#nextPage").onclick();
+  assert.equal(api.state.currentPage, 3);
+  // Page 3 stands alone in the last pair of a three-page PDF.
+  assert.equal(api.element("#nextPage").disabled, true);
+  api.element("#prevPage").onclick();
+  assert.equal(api.state.currentPage, 1);
+  assert.equal(api.element("#prevPage").disabled, true);
+  // With four pages, the last pair starts at page 3 as well.
+  api.state.rows.push({ ...api.state.rows[2], index: 4 });
+  api.state.pdf = { numPages: 4 };
+  api.goToPage(3);
+  assert.equal(api.element("#nextPage").disabled, true);
+  api.goToPage(2);
+  assert.equal(api.element("#nextPage").disabled, false);
+  // One page at a time again once the two-page view is off.
+  api.element("#spread").onclick();
+  api.goToPage(1);
+  api.element("#nextPage").onclick();
+  assert.equal(api.state.currentPage, 2);
+});
+
 test("vertical zoom limit uses the document start rather than the currently pointed page", async () => {
   const api = await viewer();
   fitFixture(api);
@@ -2171,7 +2459,7 @@ test("Gemini validation details expose problem pages, original text and withheld
                 Object.fromEntries(
                   keys.map((key, i) => [
                     key,
-                    ["引用が欠落", "Abstract", "問題のない訳"][i],
+                    ["引用が欠落", "番号が違う [9]", "問題のない訳"][i],
                   ])
                 )
               ),
@@ -2190,8 +2478,7 @@ test("Gemini validation details expose problem pages, original text and withheld
     createKeyedGeminiTranslator
   );
   api.state.rows[0].blocks[0].text = "Prior work [4,5,18].";
-  api.state.rows[1].blocks[0].text = "Abstract";
-  api.state.rows[1].blocks[0].kind = "heading";
+  api.state.rows[1].blocks[0].text = "Later work [7].";
   await api.start("gemini");
   await idle(api);
   const issues = api.state.translator.issues;
@@ -2200,17 +2487,122 @@ test("Gemini validation details expose problem pages, original text and withheld
     issues.map(({ page, block, reason }) => [page, block, reason]),
     [
       [1, 1, "citation"],
-      [2, 1, "unchanged"],
+      [2, 1, "citation"],
     ]
   );
-  const text = api.createdElements.map((el) => el.textContent || "").join("\n");
-  assert.match(text, /1ページ・対象ブロック1へ移動/);
-  assert.match(text, /2ページ・対象ブロック1へ移動/);
-  assert.match(text, /原文: Prior work \[4,5,18\]/);
-  assert.match(text, /検証で保留した訳文: 引用が欠落/);
+  const shown = () =>
+    api.createdElements.map((el) => el.textContent || "").join("\n");
+  const banners = () =>
+    api.createdElements.filter((el) => el.className === "page-msg err");
+  // Only the visible first page was handled: it lists its own block alone.
+  assert.equal(banners().length, 1);
+  assert.match(shown(), /1: 引用番号（\[12\]など）が原文と合わない/);
+  assert.match(shown(), /原文: Prior work \[4,5,18\]/);
+  assert.match(shown(), /採用しなかった訳文: 引用が欠落/);
+  assert.doesNotMatch(shown(), /原文: Later work/);
+  const mark = (row) =>
+    api.placedBlocks.find((p) => p.block === row.blocks[0])?.el;
+  assert.ok(mark(api.state.rows[0]).classList.contains("issue"));
+  assert.equal(mark(api.state.rows[0]).getAttribute("data-issue"), "1");
+  assert.equal(
+    mark(api.state.rows[0]).title,
+    "引用番号（[12]など）が原文と合わない"
+  );
+  // The status offers the repair and the pages that have a problem.
+  const statusButtons = api.createdElements
+    .filter((el) => el.tagName === "button" && !el.className)
+    .map((el) => el.textContent);
+  assert.ok(statusButtons.includes("この2段落を再翻訳"));
+  assert.ok(statusButtons.includes("2"));
+  // The second page shows its own block once it is handled.
+  api.enqueue(api.state.rows[1]);
+  await idle(api);
+  assert.equal(banners().length, 2);
+  assert.match(shown(), /原文: Later work \[7\]/);
+  assert.ok(mark(api.state.rows[1]).classList.contains("issue"));
+  // A page without a problem gets neither a banner nor a mark.
+  api.enqueue(api.state.rows[2]);
+  await idle(api);
+  assert.equal(banners().length, 2);
+  assert.ok(api.state.rows[2].failed);
+  assert.ok(!mark(api.state.rows[2])?.classList.contains("issue"));
+  // The status is reported once: handling more pages does not bring a closed
+  // status back.
+  api.createdElements.find((el) => el.className === "status-close").onclick();
+  assert.equal(api.status(), "");
+  api.enqueue(api.state.rows[2]);
+  await idle(api);
+  assert.equal(api.status(), "");
+  // A closed banner is not shown again for the same failure.
+  const first = banners()[0];
+  const close = api.createdElements.find(
+    (el) => el.className === "page-msg-close"
+  );
+  close.onclick();
+  api.enqueue(api.state.rows[0]);
+  await idle(api);
+  assert.equal(banners().length, 2);
+  assert.ok(first);
+  assert.ok(mark(api.state.rows[0]).classList.contains("issue"));
   issues[0].reason = "tampered";
   assert.equal(api.state.translator.issues[0].reason, "citation");
   assert.equal(api.state.translator.completed, false);
+});
+
+test("a problem block on a page opened after the failure shows the translation it still has", async (t) => {
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const request = JSON.parse(init.body),
+      keys = Object.keys(request.response_format.schema.properties);
+    // The citations of pages 2 and 3 are dropped.
+    return Response.json({
+      status: "completed",
+      steps: [
+        {
+          type: "model_output",
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                Object.fromEntries(keys.map((key) => [key, "引用のない訳"]))
+              ),
+            },
+          ],
+        },
+      ],
+    });
+  });
+  const api = await viewer(
+    "gemini",
+    {},
+    null,
+    1,
+    null,
+    createKeyedGeminiTranslator
+  );
+  const [, second, third] = api.state.rows;
+  for (const row of [second, third]) {
+    row.blocks[0].text = `Prior work on page ${row.index} [4].`;
+    row.blocks[0].ja = "前のローカル訳";
+  }
+  api.state.translationPair = "en:ja"; // The earlier translation is kept.
+  second.srcCanvas = {}; // The image of page 2 is already there.
+  await api.start("gemini");
+  await idle(api);
+  const mark = (row) =>
+    api.placedBlocks.find((p) => p.block === row.blocks[0])?.el;
+  assert.equal(mark(second), undefined);
+  api.enqueue(second);
+  api.enqueue(third);
+  await idle(api);
+  // The block shows what a save would write, with its mark.
+  assert.equal(second.blocks[0].ja, "前のローカル訳");
+  assert.equal(mark(second).textContent, "前のローカル訳");
+  assert.ok(mark(second).classList.contains("issue"));
+  assert.equal(mark(second).getAttribute("data-issue"), "1");
+  assert.equal(mark(second)._unfilled, false);
+  // Without the page image, it is drawn when the page is rendered.
+  assert.equal(mark(third)._unfilled, true);
+  assert.ok(mark(third).classList.contains("issue"));
 });
 
 test("automatic local work can switch to Gemini without waiting for an old local promise", async (t) => {
@@ -3180,8 +3572,19 @@ test("a saved translation that misses some paragraphs sends nothing until a repa
   await api.autoTranslateOnOpen();
   await idle(api);
   assert.equal(api.state.rows[0].blocks[0].ja, "保存訳 1");
-  assert.match(api.status(), /保存した訳がない段落が2/);
+  assert.match(api.status(), /2段落は保存した訳がなく、原文のまま/);
   assert.equal(api.state.translator.missingCount, 2);
+  // Nothing was sent, so the page does not say that translating failed.
+  api.enqueue(api.state.rows[1]);
+  await idle(api);
+  const shown = api.createdElements.map((el) => el.textContent || "");
+  assert.ok(shown.includes("文書全体の2段落をGeminiで翻訳"));
+  assert.ok(!shown.some((text) => /再翻訳/.test(text)));
+  assert.equal(
+    api.placedBlocks.find((p) => p.block === api.state.rows[1].blocks[0]).el
+      .title,
+    "保存した訳がない（まだ送っていない）"
+  );
 });
 
 test("an unfinished saved translation does not replace the automatic local translation", async (t) => {
@@ -3312,6 +3715,51 @@ test("pressing Gemini again after a finished translation translates the whole do
     await new Promise((r) => setTimeout(r, 10));
   }
   assert.equal(texts.get("Paragraph on page 1"), "再訳 1");
+});
+
+test("retrying a failed re-translation sends the document again instead of showing the old translation", async (t) => {
+  const store = createTranslationStore(memoryBackend());
+  const requests = [];
+  let fail = false;
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const request = JSON.parse(init.body);
+    requests.push(Object.keys(request.response_format.schema.properties));
+    if (fail) return Response.json({ status: "incomplete", steps: [] });
+    return keyedReply(request, requests.length === 1 ? "初回" : "再訳");
+  });
+  const api = await savingViewer(t, store);
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(api.state.rows[0].blocks[0].ja, "初回 1");
+  // Translating again fails as a whole.
+  fail = true;
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(requests.length, 2);
+  assert.match(api.status(), /失敗|エラー/);
+  // The saved translation itself is untouched until a new one arrives.
+  api.flushSavedTranslations();
+  await new Promise((r) => setTimeout(r, 20));
+  const [stored] = (await store.load("document-hash")).values();
+  assert.equal(stored.texts.get("Paragraph on page 1"), "初回 1");
+  assert.equal(stored.complete, true);
+  // Both ways to retry send every paragraph again: the translation from
+  // before the failed attempt must not fill them in.
+  await api.start();
+  await idle(api);
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].length, 3);
+  fail = false;
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(requests.length, 4);
+  assert.equal(requests[3].length, 3);
+  await api.translateAll();
+  assert.deepEqual(
+    api.state.rows.map((r) => r.blocks[0].ja),
+    ["再訳 1", "再訳 2", "再訳 3"]
+  );
+  assert.equal(api.status(), "全文の翻訳が完了しました");
 });
 
 test("pressing Gemini on an unfinished saved translation sends only the missing paragraphs", async (t) => {

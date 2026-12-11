@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PDF翻訳ビューア",
   "version": "0.10.0",
-  "description": "PDFの対訳ビューア。PLaMo 0.8B/2Bをブラウザ内で実行（サーバー不要）。Gemini APIにも対応。",
+  "description": "PDFを原文と翻訳の左右並べで表示します",
   "mime_types_handler": {
     "application/pdf": {
       "handler_url": "viewer.html"
