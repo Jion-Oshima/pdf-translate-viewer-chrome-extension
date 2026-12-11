@@ -1859,6 +1859,12 @@ function showPageError(r, e) {
 async function repairMissingTranslations() {
   const translator = state.translator;
   if (!translator?.missingCount || repairingTranslators.has(translator)) return;
+  // 訳せなかった段落を残したままの保存中は、ページの再翻訳ボタンが押せる状態で残っている。
+  // 保存の途中で訳が差し替わると、確認した内容と違うPDFになる（色を拾っていない訳も混ざる）
+  if (state.exporting) {
+    setStatus("PDFの保存が終わってから再翻訳してください");
+    return;
+  }
   repairingTranslators.add(translator);
   const finish = beginTranslation();
   for (const r of state.rows) {

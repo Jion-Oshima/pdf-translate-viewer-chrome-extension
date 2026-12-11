@@ -1389,6 +1389,20 @@ test("a translation with paragraphs left untranslated is saved as shown after a 
   assert.equal(calls, 1);
   assert.equal(api.state.translator.missingCount, 1);
   assert.equal(api.state.exporting, false);
+  // While the file is being written, the page's repair button sends nothing:
+  // the translation must not change under the save.
+  const retry = api.createdElements.find((el) =>
+    /\d+段落(?:だけ|を)再翻訳$/.test(el.textContent || "")
+  );
+  assert.ok(retry);
+  api.state.exporting = true;
+  await retry.onclick();
+  assert.equal(calls, 1);
+  assert.match(api.status(), /保存が終わってから再翻訳/);
+  api.state.exporting = false;
+  await retry.onclick();
+  await idle(api);
+  assert.equal(calls, 2);
 });
 
 test("translated download choices become available after local translation", async () => {
