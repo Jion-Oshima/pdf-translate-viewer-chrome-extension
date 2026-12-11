@@ -30,11 +30,11 @@ WindowsのChrome for Testing 160.0.8195.19で、forkの `src/` を新規の専�
 
 推論サーバーは使用していない。検証用のlocalhost HTTPサーバーはPDFの配信だけに使用し、翻訳は拡張同梱のwllama/WASMがブラウザ内で実行した。GGUFモデルやChrome実行ファイル・プロファイルはリポジトリへ含めていない。
 
-![forkの0.8BでPDF対訳を表示](../docs/sharing/images/fork-0.8b.jpg)
+![forkの0.8BでPDF対訳を表示](../docs/plamo/fork-0.8b.jpg)
 
 ## 既存の確認結果と未確認事項
 
-移植前の配布版では、0.8Bと2Bの取得・PDF翻訳・切り替え・保存データの再利用をWindowsのChromeで確認済み（[0.8B](../docs/sharing/images/plamo-0.8b.jpg)、[2B](../docs/sharing/images/plamo-2b.jpg)）。今回のforkでの再実行は0.8Bのみで、2Bの再実行とは区別する。
+移植前の配布版では、0.8Bと2Bの取得・PDF翻訳・切り替え・保存データの再利用をWindowsのChromeで確認済み（[0.8B](../docs/plamo/plamo-0.8b.jpg)、[2B](../docs/plamo/plamo-2b.jpg)）。今回のforkでの再実行は0.8Bのみで、2Bの再実行とは区別する。
 
 Geminiは既存の自動テストで回帰確認したが、実APIへの送信は行っていない。macOS／Linuxの実機確認、長文論文の性能評価は未実施。数式を含む段落を原文で保持する制約は利用ガイドに記載している。
 
