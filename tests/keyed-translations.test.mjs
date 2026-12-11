@@ -8,6 +8,7 @@ import { createDocumentTranslator } from "../src/translation/document-translator
 import {
   buildKeyedTask,
   keyedMembers,
+  restoreLatexCommands,
   blockIssue,
   taskIssue,
 } from "../src/translation/keyed-translations.js";
@@ -86,6 +87,28 @@ test("keyed stream handles every character boundary, escaped keys and embedded J
     { id: "cd", text: "$x_{\\omega}$\n続き" },
   ]);
   assert.equal(seen.length, 2);
+});
+
+test("LaTeX commands that a single backslash turned into JSON escapes are restored inside math", () => {
+  // The model wrote \text, \frac, \beta, \rho and \nu with one backslash each.
+  const collector = keyedMembers();
+  collector.append(
+    '{"a":"次元は $d_{\\text{model}}$、重みは $\\frac{1}{\\\\sqrt{d_k}}$、$\\beta + \\rho + \\nu$ である。","b":"1行目\\n2行目 $x$\\tand"}'
+  );
+  assert.deepEqual(collector.finish(), [
+    {
+      id: "a",
+      text: "次元は $d_{\\text{model}}$、重みは $\\frac{1}{\\sqrt{d_k}}$、$\\beta + \\rho + \\nu$ である。",
+    },
+    // Outside math a line break or a tab is left as it is.
+    { id: "b", text: "1行目\n2行目 $x$\tand" },
+  ]);
+  // Dollar signs around Japanese are prose, not math.
+  assert.equal(
+    restoreLatexCommands("$5\tです。\nand $6"),
+    "$5\tです。\nand $6"
+  );
+  assert.equal(restoreLatexCommands("\\(a\times b\\)"), "\\(a\\times b\\)");
 });
 
 test("keyed collector rejects non-string duplicates even if JSON.parse would hide the first value", () => {

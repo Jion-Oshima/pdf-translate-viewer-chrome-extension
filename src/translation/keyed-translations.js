@@ -136,6 +136,24 @@ export function keyedPrompt(system, sourceLanguage, targetLanguage) {
     );
 }
 
+// A LaTeX command written with a single backslash inside a JSON string is read
+// as a JSON escape: \text arrives as a tab followed by "ext", and \frac
+// as a form feed followed by "rac". Inside math, put the backslash back. Text
+// between dollar signs that contains Japanese is prose (as in the renderer).
+const SWALLOWED = {
+  "\t": "\\t",
+  "\f": "\\f",
+  "\b": "\\b",
+  "\r": "\\r",
+  "\n": "\\n",
+};
+export const restoreLatexCommands = (text) =>
+  text.replace(/\$\$[\s\S]+?\$\$|\$[^$]+?\$|\\\([\s\S]+?\\\)/g, (math) =>
+    /[\u3040-\u30ff\u4e00-\u9fff]/.test(math)
+      ? math
+      : math.replace(/[\t\f\b\r\n](?=[A-Za-z])/g, (char) => SWALLOWED[char])
+  );
+
 // Incrementally scan string members without losing duplicates to JSON.parse.
 export function keyedMembers(onItem = () => {}) {
   let text = "",
@@ -171,7 +189,7 @@ export function keyedMembers(onItem = () => {}) {
             key = value;
             state = "colon";
           } else {
-            const item = { id: key, text: value };
+            const item = { id: key, text: restoreLatexCommands(value) };
             entries.push(item);
             onItem(item);
             state = "separator";
