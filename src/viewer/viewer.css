@@ -1041,3 +1041,29 @@ body[data-view="orig"] .row {
   color: #d93025;
   border-color: #f2b8b5;
 }
+
+/* Local PLaMo settings */
+#settings {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+#settings select {
+  font: inherit;
+  padding: 6px;
+  max-width: 100%;
+}
+#plamoTestResult {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#settings menu {
+  position: sticky;
+  bottom: -20px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding: 12px 0 4px;
+  z-index: 1;
+}
+#settings .row-input {
+  flex-wrap: wrap;
+}

@@ -4,6 +4,10 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { dismissOnOutsideClick } from "../src/viewer/dialog.js";
 import { showVersion } from "../src/viewer/app-version.js";
+import {
+  DEFAULT_PLAMO_MODEL,
+  modelInfo,
+} from "../src/translation/browser-models.js";
 
 const source = (
   await readFile(new URL("../src/viewer/settings.js", import.meta.url), "utf8")
@@ -64,13 +68,31 @@ function fixture(save = async () => {}, saved = {}, extra = {}) {
       dismissOnOutsideClick,
       showVersion,
       DEFAULT_MODEL: "mock-model",
+      DEFAULT_PLAMO_MODEL,
+      modelInfo,
+      modelStatus: async () => ({ ready: false }),
+      prepareModel: async () => {
+        throw new Error("Unexpected model download");
+      },
       AbortController,
       setTimeout,
       clearTimeout,
       ...extra,
     }
   );
-  return { $, openSettings, loadSettings };
+  return {
+    $,
+    openSettings: (settings, options) =>
+      openSettings(
+        {
+          plamoModel: DEFAULT_PLAMO_MODEL,
+          autoTranslateEngine: "plamo",
+          ...settings,
+        },
+        options
+      ),
+    loadSettings,
+  };
 }
 
 test("outside settings click cancels without saving credentials", async () => {
@@ -101,7 +123,9 @@ test("native dialog close during asynchronous save does not replace the saved se
     geminiModel: "mock-model",
   });
   f.$("#model").value = "updated-model";
-  const submit = f.$("form").onsubmit({ submitter: { value: "save" } });
+  const submit = f
+    .$("form")
+    .onsubmit({ submitter: { value: "save" }, preventDefault() {} });
   f.$("#settings").close(); // method=dialog closes before storage finishes.
   finish();
   await submit;
@@ -128,7 +152,9 @@ test("automatic translation can be disabled and enabled persistently without los
       geminiModel: "mock-model",
     });
     f.$("#autoTranslate").checked = enabled;
-    await f.$("form").onsubmit({ submitter: { value: "save" } });
+    await f
+      .$("form")
+      .onsubmit({ submitter: { value: "save" }, preventDefault() {} });
     assert.equal((await pending).autoTranslate, enabled);
     const saved = await f.loadSettings();
     assert.equal(saved.autoTranslate, enabled);
@@ -149,7 +175,9 @@ test("model selector switches presets and preserves saved custom IDs", async () 
   f.$("#modelPreset").value = "gemini-3.8-flash";
   f.$("#modelPreset").onchange();
   assert.equal(f.$("#model").hidden, true);
-  await f.$("form").onsubmit({ submitter: { value: "save" } });
+  await f
+    .$("form")
+    .onsubmit({ submitter: { value: "save" }, preventDefault() {} });
   assert.equal((await pending).geminiModel, "gemini-3.8-flash");
 });
 
@@ -161,7 +189,9 @@ test("switching away from and back to custom retains the custom model draft", as
   f.$("#modelPreset").value = "custom";
   f.$("#modelPreset").onchange();
   assert.equal(f.$("#model").value, "my-model");
-  await f.$("form").onsubmit({ submitter: { value: "save" } });
+  await f
+    .$("form")
+    .onsubmit({ submitter: { value: "save" }, preventDefault() {} });
   assert.equal((await pending).geminiModel, "my-model");
 });
 

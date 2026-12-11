@@ -254,6 +254,15 @@
             Gemini
           </button>
           <button
+            id="startPlamo"
+            class="translate-button"
+            aria-label="PLaMoで翻訳"
+            aria-busy="false"
+            title="PLaMoで翻訳。ブラウザ内で実行します。サーバーの起動は不要です。"
+          >
+            PLaMo
+          </button>
+          <button
             id="openSettings"
             class="icon-button"
             title="翻訳の設定"
@@ -304,7 +313,60 @@
           />
         </label>
         <p id="autoTranslateHelp" class="note">
-          ローカルAIで日本語に翻訳します。変更は次にPDFを開いたときから適用されます。
+          選択したローカルエンジンで日本語に翻訳します。変更は次にPDFを開いたときから適用されます。
+        </p>
+        <div class="field">
+          <label for="autoTranslateEngine">自動翻訳に使うエンジン</label>
+          <select id="autoTranslateEngine">
+            <option value="chrome">ブラウザ内蔵ローカルAI（既定）</option>
+            <option value="plamo">PLaMo（ブラウザ内・サーバー不要）</option>
+          </select>
+        </div>
+        <h3>PLaMo ブラウザ内翻訳</h3>
+        <div class="field">
+          <label for="plamoModelPreset">モデル</label>
+          <select id="plamoModelPreset">
+            <option value="plamo-3-translate-0.8b">
+              PLaMo 3 Translate 0.8B（標準・約573 MB）
+            </option>
+            <option value="plamo-3-translate-2b">
+              PLaMo 3 Translate 2B（約1.81 GB）
+            </option>
+          </select>
+          <span id="plamoModelInfo" class="note" role="status"></span>
+        </div>
+        <div class="field">
+          <div class="row-input">
+            <button type="button" id="downloadPlamo">
+              モデルをダウンロード
+            </button>
+            <button type="button" id="testPlamo">ブラウザ内で翻訳テスト</button>
+          </div>
+          <span id="plamoTestResult" role="status"></span>
+        </div>
+        <details class="note">
+          <summary>ダウンロード済みのGGUFを取り込む</summary>
+          <label for="plamoFile">選択モデルと同じ公式Q4_K_Mファイル</label>
+          <input id="plamoFile" type="file" accept=".gguf" />
+        </details>
+        <p class="note">
+          初回だけモデルを取得します。保存後はネット接続や別サーバーなしで翻訳できます。
+          翻訳はこのブラウザのCPUで実行し、本文を外部へ送信しません。
+          2Bは多くのメモリを使います。メモリ不足の場合は0.8Bを選択してください。
+        </p>
+        <p class="note">
+          モデルは<a
+            href="https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF"
+            target="_blank"
+            rel="noopener noreferrer"
+            >PFN公式配布</a
+          >から取得し、
+          <a
+            href="https://plamo.preferredai.jp/plamo-community-license/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >PLaMo Community License</a
+          >に従って利用します。
         </p>
         <h3>Gemini API</h3>
 
@@ -407,7 +469,7 @@
           <span id="savedTranslationsInfo"></span>
         </div>
         <p class="note">
-          GeminiとローカルAIの訳は、PDFごとにこのブラウザの中（この拡張機能専用の保存領域）に保存し、同じPDFを開き直したときに訳し直さずに表示します。新しい順に100文書まで残します。外部には送りません。
+          Gemini・PLaMo・ブラウザ内蔵ローカルAIの訳は、PDFごとにこのブラウザの中（この拡張機能専用の保存領域）に保存し、同じPDFを開き直したときに訳し直さずに表示します。新しい順に100文書まで残します。外部には送りません。
         </p>
 
         <menu>

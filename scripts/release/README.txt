@@ -1,5 +1,17 @@
 PDF翻訳ビューア v{{VERSION}}
 
+PLaMoブラウザ内翻訳（0.8B / 2B）
+PDFビューア右上の設定でモデルを選び「モデルをダウンロード」を押してください。
+0.8Bは約573 MB、2Bは約1.81 GBです。初回の保存と検証が完了したら、設定を保存し、
+PLaMoボタンで翻訳できます。次回以降はブラウザ内に保存したモデルを再利用します。
+別のサーバー、PowerShell、Python、Node.jsの起動は不要です。
+初期設定ではPLaMoによる自動翻訳がONです。ブラウザ内蔵翻訳とGeminiも選べます。
+モデルにはPLaMo Community Licenseが適用されます。重みはこのZIPに含みません。
+https://plamo.preferredai.jp/plamo-community-license/
+対応する最新版デスクトップChromeを使用してください。実機確認はWindowsのChromeで実施。
+
+以下は既存機能の説明です。「ローカルAI」はブラウザ内蔵翻訳を指します。
+
 インストール
 1. このZIPを展開し、できた pdf-translate-viewer フォルダを、消さない場所へ移します。
    例: Macは ~/Applications/pdf-translate-viewer

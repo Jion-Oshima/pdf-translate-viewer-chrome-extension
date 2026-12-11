@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "PDF翻訳ビューア",
-  "version": "0.9.0",
-  "description": "PDFを原文と翻訳の左右並べで表示します",
+  "version": "0.10.0",
+  "description": "PDFの対訳ビューア。PLaMo 0.8B/2Bをブラウザ内で実行（サーバー不要）。Gemini APIにも対応。",
   "mime_types_handler": {
     "application/pdf": {
       "handler_url": "viewer.html"
@@ -17,7 +17,8 @@
   "permissions": [
     "webNavigation",
     "storage",
-    "declarativeNetRequestWithHostAccess"
+    "declarativeNetRequestWithHostAccess",
+    "unlimitedStorage"
   ],
   "host_permissions": ["<all_urls>"],
   "content_scripts": [
@@ -43,5 +44,16 @@
       "resources": ["viewer.html"],
       "matches": ["<all_urls>"]
     }
-  ]
+  ],
+  "version_name": "0.10.0-plamo-browser",
+  "minimum_chrome_version": "137",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  },
+  "cross_origin_embedder_policy": {
+    "value": "require-corp"
+  },
+  "cross_origin_opener_policy": {
+    "value": "same-origin"
+  }
 }

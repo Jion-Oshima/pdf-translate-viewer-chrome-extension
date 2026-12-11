@@ -5,6 +5,7 @@ import { nearbyContext } from "./block-context.js";
 export function createDocumentTranslator({
   rows,
   translator,
+  engineLabel = "Gemini",
   getBlocks,
   getCached = () => undefined,
   onCommit = () => {},
@@ -123,7 +124,7 @@ export function createDocumentTranslator({
             new Map(),
             uncached
           );
-        onProgress(`全文をGeminiで翻訳中…（${ids.length}段落）`);
+        onProgress(`全文を${engineLabel}で翻訳中…（${ids.length}段落）`);
         const result = await streamDocument(pages, uncached);
         for (const [id, text] of result) partial.set(id, text);
         originalCount = [...partial.values()].filter((v) => v === null).length;
@@ -148,7 +149,9 @@ export function createDocumentTranslator({
       (id, text) => {
         signal?.throwIfAborted();
         preview.set(id, text);
-        onProgress(`Geminiで翻訳中…${batchLabel} ${shown()}/${ids.length}段落`);
+        onProgress(
+          `${engineLabel}で翻訳中…${batchLabel} ${shown()}/${ids.length}段落`
+        );
         onPreview(rowsById.get(id));
       },
       (batch) => {
@@ -167,7 +170,9 @@ export function createDocumentTranslator({
         }
         batchLabel =
           batch.total > 1 ? `（分割${batch.index}/${batch.total}）` : "";
-        onProgress(`Geminiで翻訳中…${batchLabel} ${shown()}/${ids.length}段落`);
+        onProgress(
+          `${engineLabel}で翻訳中…${batchLabel} ${shown()}/${ids.length}段落`
+        );
       }
     );
     signal?.throwIfAborted();
@@ -283,8 +288,8 @@ export function createDocumentTranslator({
     onTargets(related.map((id) => blocksById.get(id)));
     onProgress(
       context === "full"
-        ? "全文を参照してGeminiで翻訳中…"
-        : "前後の文脈を使ってGeminiで翻訳中…"
+        ? `全文を参照して${engineLabel}で翻訳中…`
+        : `前後の文脈を使って${engineLabel}で翻訳中…`
     );
     const result =
       !force && context !== "full" && related.every((id) => partial.has(id))

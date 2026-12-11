@@ -1,6 +1,8 @@
 import * as pdfjsLib from "../lib/pdf.min.mjs";
 import { loadSettings, openSettings } from "./settings.js";
 import { createKeyedGeminiTranslator as createGeminiTranslator } from "../translation/gemini.js";
+import { createPlamoTranslator, plamoCacheKey } from "../translation/plamo.js";
+import { modelStatus } from "../translation/browser-models.js";
 import { createDocumentTranslator } from "../translation/document-translator.js";
 import {
   createTranslationStore,
@@ -121,6 +123,13 @@ function updateStartButton() {
   for (const [engine, selector, label] of [
     ["chrome", "#startLocal", "ローカルAI"],
     ["gemini", "#startGemini", "Gemini"],
+    [
+      "plamo",
+      "#startPlamo",
+      state.settings.plamoModel === "plamo-3-translate-2b"
+        ? "PLaMo 2B"
+        : "PLaMo 0.8B",
+    ],
   ]) {
     const button = $(selector),
       active = busy && state.engine === engine;
@@ -136,7 +145,9 @@ function updateStartButton() {
       ? `${label}の翻訳を中断`
       : engine === "chrome"
         ? "ローカルAIで翻訳。ブラウザ内蔵AIを使い、文章は外部に送られません。"
-        : "Geminiで翻訳。PDF全文をGoogleへ送信します。APIキーが必要です。";
+        : engine === "plamo"
+          ? "PLaMoで翻訳。ブラウザ内で実行します。サーバーの起動は不要です。"
+          : "Geminiで翻訳。PDF全文をGoogleへ送信します。APIキーが必要です。";
   }
 }
 
@@ -661,6 +672,10 @@ async function autoTranslateOnOpen() {
   // このPDFのGeminiの訳を、今の設定で最後まで保存してあれば、APIを呼ばずにそれを表示する
   const saved = await savedTranslations;
   const { geminiKey, geminiModel } = state.settings;
+  if (state.settings.autoTranslateEngine === "plamo") {
+    await start("plamo");
+    return;
+  }
   if (
     geminiKey &&
     saved?.settings.get(geminiCacheKey(geminiModel, srcSel.value, dstSel.value))
@@ -1169,10 +1184,14 @@ function showTools(el, onSource = false) {
   // Chrome内蔵は何度訳しても同じ結果になるので、訳し直しは Gemini のときだけ
   redoBtn.hidden =
     (b.hidden && !b.failed) ||
-    state.engine !== "gemini" ||
+    !["gemini", "plamo"].includes(state.engine) ||
     !state.translator ||
     (state.translator?.ready && !state.translator.completed);
-  redoBtn.title = "前後最大2段落を参照して、この段落を訳し直します";
+  redoBtn.textContent =
+    state.engine === "plamo"
+      ? "選択範囲をPLaMoで翻訳"
+      : "選択範囲をGeminiで翻訳";
+  redoBtn.title = "前後の段落を参照して、この段落を訳し直します";
   toggleBtn.hidden =
     !!b.failed || typeof b.ja !== "string" || el.classList.contains("pending");
   toggleBtn.textContent = b.hidden ? "訳を表示" : "原文を表示";
@@ -1439,7 +1458,9 @@ function chooseTranslation(engine) {
   // Geminiは全文が完了しているときだけ（中断・不足のあとは残りだけを送る）
   const again =
     state.engine === engine &&
-    (engine === "gemini" ? !!state.translator?.completed : !!state.translator);
+    (["gemini", "plamo"].includes(engine)
+      ? !!state.translator?.completed
+      : !!state.translator);
   return start(engine, { fresh: again });
 }
 
@@ -1470,8 +1491,8 @@ async function start(
     return;
   }
   if (!state.pdf) return;
-  if (engine !== "chrome" && engine !== "gemini") {
-    setStatus("ローカルAIかGeminiの翻訳ボタンを選んでください");
+  if (!["chrome", "gemini", "plamo"].includes(engine)) {
+    setStatus("ローカルAI・Gemini・PLaMoの翻訳ボタンを選んでください");
     return;
   }
   const { geminiKey, geminiModel } = state.settings;
@@ -1479,6 +1500,21 @@ async function start(
     setStatus("設定でGeminiのAPIキーを入力してください");
     showSettings();
     return;
+  }
+
+  if (engine === "plamo") {
+    try {
+      if (!(await modelStatus(state.settings.plamoModel)).ready) {
+        setStatus(
+          "初回のモデル準備が必要です。設定画面でダウンロードしてください"
+        );
+        await showSettings();
+        return;
+      }
+    } catch (e) {
+      setStatus(e.message);
+      return;
+    }
   }
 
   const previousEngine = state.engine;
@@ -1493,32 +1529,37 @@ async function start(
   let prepared = false;
   try {
     let translator;
-    if (engine === "gemini") {
+    if (engine === "gemini" || engine === "plamo") {
+      const isPlamo = engine === "plamo";
+      const cacheField = isPlamo ? "plamoTranslation" : "geminiTranslation";
       const onProgress = (message) => {
         if (version === state.translationVersion) setStatus(message);
       };
-      const cacheKey = geminiCacheKey(
-        geminiModel,
-        sourceLanguage,
-        targetLanguage
-      );
+      const cacheKey = isPlamo
+        ? plamoCacheKey(
+            state.settings.plamoModel,
+            sourceLanguage,
+            targetLanguage
+          )
+        : geminiCacheKey(geminiModel, sourceLanguage, targetLanguage);
       const saved = await savedTranslations;
       if (version !== state.translationVersion) return;
       translator = createDocumentTranslator({
         rows: state.rows,
+        engineLabel: isPlamo ? "PLaMo" : "Gemini",
         getBlocks: getPageBlocks,
         getCached: (b) =>
           fresh
             ? undefined
-            : b.geminiTranslation?.key === cacheKey
-              ? b.geminiTranslation.text
+            : b[cacheField]?.key === cacheKey
+              ? b[cacheField].text
               : savedText(saved, cacheKey, b),
         savedOnly,
         onCommit: (entries) => {
           if (translator !== state.translator) return;
           for (const { block: b, row, text } of entries)
             if (typeof text === "string") {
-              b.geminiTranslation = { key: cacheKey, text };
+              b[cacheField] = { key: cacheKey, text };
               b.ja = text;
               (row.previousTranslations ??= new Map()).set(b, text);
             }
@@ -1534,14 +1575,22 @@ async function start(
           if (translator === state.translator) clearTranslationPreviews();
         },
         signal: controller.signal,
-        translator: createGeminiTranslator({
-          apiKey: geminiKey,
-          model: geminiModel,
-          sourceLanguage,
-          targetLanguage,
-          onWait: onProgress,
-          signal: controller.signal,
-        }),
+        translator: isPlamo
+          ? createPlamoTranslator({
+              model: state.settings.plamoModel,
+              sourceLanguage,
+              targetLanguage,
+              onWait: onProgress,
+              signal: controller.signal,
+            })
+          : createGeminiTranslator({
+              apiKey: geminiKey,
+              model: geminiModel,
+              sourceLanguage,
+              targetLanguage,
+              onWait: onProgress,
+              signal: controller.signal,
+            }),
       });
       // 全文がそろったら、次に開いたときAPIを呼ばずに表示できるよう記録する
       translator.saveCompletion = () =>
@@ -2215,7 +2264,10 @@ async function showSettings() {
   });
   if (!next) return;
   cancelBlockGemini();
+  if (state.engine === "plamo" && state.settings.plamoModel !== next.plamoModel)
+    stopTranslation(false);
   state.settings = next;
+  updateStartButton();
   if (toolsFor) showTools(toolsFor, toolsOnSource);
 }
 
@@ -2300,6 +2352,7 @@ self.chrome?.runtime?.onMessage?.addListener((message, _sender, reply) => {
 
 $("#startLocal").onclick = () => chooseTranslation("chrome");
 $("#startGemini").onclick = () => chooseTranslation("gemini");
+$("#startPlamo").onclick = () => chooseTranslation("plamo");
 $("#openSettings").onclick = showSettings;
 $("#download").onclick = toggleDownloadMenu;
 $("#downloadOriginal").onclick = () => download("orig");
