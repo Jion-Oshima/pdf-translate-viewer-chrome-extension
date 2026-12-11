@@ -45,7 +45,6 @@
       "matches": ["<all_urls>"]
     }
   ],
-  "version_name": "0.10.0-plamo-browser",
   "minimum_chrome_version": "137",
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
