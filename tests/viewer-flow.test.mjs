@@ -1905,7 +1905,11 @@ test("two-page view lays single-language pages out in pairs at the two-column sc
   // "Both" already uses two columns, so the button is unavailable there. It
   // is not a disabled element, so that hovering it shows the reason.
   assert.equal(button.getAttribute("aria-disabled"), "true");
-  assert.match(button.title, /「原文のみ」「翻訳後のみ」で使えます/);
+  assert.match(
+    button.getAttribute("data-tip"),
+    /「原文のみ」「翻訳後のみ」で使えます/
+  );
+  assert.equal(button.title, ""); // The slow native tooltip is not used here.
   assert.ok(!button.disabled);
   button.onclick();
   assert.equal(api.document.body.dataset.spread, undefined);
@@ -1914,6 +1918,7 @@ test("two-page view lays single-language pages out in pairs at the two-column sc
   api.viewSelect.onchange();
   assert.equal(button.getAttribute("aria-disabled"), "false");
   assert.equal(button.title, "2ページを横に並べて表示");
+  assert.equal(button.getAttribute("data-tip"), undefined);
   assert.equal(button.getAttribute("aria-pressed"), "false");
   const single = api.rendering.viewZoom();
   button.onclick();
