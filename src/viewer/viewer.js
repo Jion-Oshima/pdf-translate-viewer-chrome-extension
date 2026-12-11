@@ -2960,6 +2960,8 @@ $("#startGemini").onclick = () => chooseTranslation("gemini");
 $("#startPlamo").onclick = () => chooseTranslation("plamo");
 for (const [engine, { button }] of Object.entries(MODEL_MENUS))
   $(button).onclick = () => toggleModelMenu(engine);
+// 選んであるモデルを、翻訳を始める前からボタンに出す
+updateStartButton();
 $("#openSettings").onclick = showSettings;
 $("#download").onclick = toggleDownloadMenu;
 $("#downloadOriginal").onclick = () => download("orig");
