@@ -5,7 +5,7 @@ import { cachedModelFile, modelInfo } from "./browser-models.js";
 // M5 (10 cores), 8 threads were 10-20% faster than 4, and 10 were slower than 8.
 export const threadCount = (cores = navigator.hardwareConcurrency || 1) =>
   Math.min(cores, 8, Math.max(4, cores - 2));
-// WebGPU made the 2B model about 20% faster than 8 CPU threads on an M5. If the
+// WebGPU made the 2B model about 16% faster than 8 CPU threads on an M5. If the
 // GPU cannot load or run the model, this page falls back to the CPU for good.
 let gpuFailed = false;
 export const defaultRuntimeOptions = () => ({
