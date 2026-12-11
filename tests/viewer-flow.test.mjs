@@ -20,6 +20,7 @@ import {
 import { createPaperTitle } from "../src/viewer/paper-title.js";
 import { streamFixture, until } from "./helpers/stream.mjs";
 import { toRuns } from "../src/pdf/math.js";
+import { keepTargetLanguage } from "../src/pdf/target-language.js";
 import { createTranslationStore } from "../src/translation/translation-store.js";
 import { memoryBackend } from "./helpers/memory-store.mjs";
 import { createProtectedGeminiTranslator } from "../scripts/evaluation/formats/protected-translator.js";
@@ -217,6 +218,7 @@ async function viewer(
     horizontalZoomShift,
     verticalZoomShift,
     toRuns,
+    keepTargetLanguage,
     createCitationDialog: () => ({ open() {}, position() {} }),
     loadSettings: async () => ({
       engine,
@@ -247,7 +249,7 @@ async function viewer(
     const rendering = { readPagePixels, pixelScale, makeCanvas, renderPage, releasePage, viewZoom, trackSourceHover, renderRuns,
       enable() { renderPage = rendering.renderPage; releasePage = rendering.releasePage; } };
     renderPage = async () => {};
-    getPageBlocks = async (r) => r.blocks;
+    readPageBlocks = async (r) => r.blocks;
     releasePage = () => {};
     placeBlock = (r, b) => {
       const el = elementStub();
@@ -401,6 +403,65 @@ test("viewer preserves Chrome local per-page translation", async (t) => {
   assert.ok(api.state.rows[2].translated);
   await api.translateAll();
   assert.ok(api.state.rows.every((r) => r.translated));
+});
+
+test("Japanese pages are kept as they are while the other pages are translated", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("must not use API")
+  );
+  const api = await viewer("chrome");
+  const [first, second] = api.state.rows;
+  first.blocks = [
+    { text: "Attention Is All You Need", translate: true, colors: {} },
+    {
+      text: "各トークンが他の全トークンを参照する仕組みを説明する",
+      translate: true,
+      colors: {},
+    },
+  ];
+  await api.start("chrome");
+  await idle(api);
+  assert.ok(first.translated);
+  assert.ok(first.blocks.every((b) => b.ja == null && !b.translate));
+  assert.equal(
+    api.createdElements.filter((el) => el.className === "page-msg").length,
+    0
+  );
+  assert.equal(second.blocks[0].ja, "ローカル訳: Paragraph on page 2");
+  assert.match(api.status(), /日本語のページは原文のまま表示/);
+  // Translating from Japanese makes the same blocks targets again, and no
+  // page is reported as kept, including pages that were not read again.
+  api.state.rows[2].keptLanguage = true;
+  api.state.rows[2].languagePair = "en:ja";
+  api.element("#src").value = "ja";
+  api.element("#dst").value = "en";
+  await api.start("chrome");
+  await idle(api);
+  assert.ok(api.state.rows.every((r) => !r.keptLanguage));
+  assert.doesNotMatch(api.status(), /原文のまま表示/);
+  assert.equal(
+    first.blocks[1].ja,
+    "ローカル訳: 各トークンが他の全トークンを参照する仕組みを説明する"
+  );
+});
+
+test("a PDF written in Japanese sends nothing to Gemini", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("must not use API")
+  );
+  const api = await viewer();
+  for (const row of api.state.rows)
+    row.blocks = [
+      {
+        text: `${row.index}枚目のスライドは日本語で書かれている`,
+        translate: true,
+        colors: {},
+      },
+    ];
+  await api.start("gemini");
+  await idle(api);
+  assert.ok(api.state.rows.every((r) => r.blocks[0].ja == null));
+  assert.equal(api.status(), "日本語のPDFなので、原文のまま表示しています");
 });
 
 test("keyed Gemini viewer maps reordered properties to source blocks and shares the result with export", async (t) => {
