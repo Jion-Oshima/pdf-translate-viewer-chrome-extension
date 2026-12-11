@@ -8,6 +8,7 @@ import {
 } from "../translation/translation-store.js";
 import { extractBlocks } from "../pdf/pdf-layout.js";
 import { loadTranslationBlocks } from "../pdf/translation-scope.js";
+import { keepTargetLanguage } from "../pdf/target-language.js";
 import { createPdfLoadProgress } from "./pdf-load-progress.js";
 import { horizontalZoomShift, verticalZoomShift } from "./zoom-anchor.js";
 import { toRuns } from "../pdf/math.js";
@@ -93,7 +94,7 @@ const setStatus = (t) => {
       t
     );
   status.classList.toggle("error", error);
-  if (!error && /完了しました|翻訳済み|保存しました/.test(t)) {
+  if (!error && /完了しました|翻訳済み|保存しました|原文のまま表示/.test(t)) {
     statusTimer = setTimeout(() => {
       status.hidden = true;
     }, 3000);
@@ -880,7 +881,7 @@ function releasePage(r) {
 }
 
 // ---------- レイアウト解析（文字 → 行 → ブロック） ----------
-function getPageBlocks(r) {
+function readPageBlocks(r) {
   // 全文を先に読む場合も、フォント情報を読み込んでから段落を判定する。
   return loadTranslationBlocks(
     r,
@@ -895,6 +896,21 @@ function getPageBlocks(r) {
         .getTextContent()
         .then((content) => content.items.map((item) => item.str ?? ""))
   );
+}
+
+// 訳文の言語で書かれたブロックは、翻訳の対象から外して原文のまま見せる。
+// 言語の組を変えたら、判定し直す。
+async function getPageBlocks(r) {
+  const blocks = await readPageBlocks(r);
+  const pair = `${srcSel.value}:${dstSel.value}`;
+  if (r.languagePair !== pair) {
+    r.languagePair = pair;
+    r.keptLanguage = keepTargetLanguage(blocks, {
+      sourceLanguage: srcSel.value,
+      targetLanguage: dstSel.value,
+    });
+  }
+  return blocks;
 }
 
 // ---------- 色の推定（背景色と文字色をページ画像から拾う） ----------
@@ -1443,12 +1459,29 @@ function chooseTranslation(engine) {
   return start(engine, { fresh: again });
 }
 
+// 日本語で書かれていて、訳さずにそのまま見せているページ（読み取りが済んだ範囲）
+function keptPages() {
+  return state.rows.filter((r) => r.keptLanguage).length;
+}
+
+// counted: 全ページを読み終えているときだけ、ページ数を添える
+// （ローカルAIは先読みした範囲しか読まないので、数が途中で変わる）
+function keptPagesNote(counted) {
+  const kept = keptPages();
+  if (!kept) return "";
+  return `（日本語の${counted ? kept : ""}ページは原文のまま表示）`;
+}
+
 function completionMessage(translator) {
+  if (keptPages() === state.rows.length)
+    return "日本語のPDFなので、原文のまま表示しています";
   if (translator.savedOnly && !translator.repaired)
-    return "保存した翻訳を表示しました";
-  return translator.originalCount
-    ? `翻訳が完了しました（数式の読み取りが不確かな${translator.originalCount}ブロックは原文で保持）`
-    : "全文の翻訳が完了しました";
+    return "保存した翻訳を表示しました" + keptPagesNote(true);
+  return (
+    (translator.originalCount
+      ? `翻訳が完了しました（数式の読み取りが不確かな${translator.originalCount}ブロックは原文で保持）`
+      : "全文の翻訳が完了しました") + keptPagesNote(true)
+  );
 }
 
 // savedOnly: Geminiでは保存した訳だけを表示し、訳のない段落は不足として残す（送信しない）
@@ -1584,6 +1617,8 @@ async function start(
       r.translated = false;
       r.queued = false;
       r.failed = false;
+      // 言語の組が変わったら、読み直していないページの古い判定を残さない
+      if (r.languagePair !== pair) r.keptLanguage = false;
       r.previewEls = new Map();
       r.previousTranslations = preserve
         ? new Map(
@@ -1784,9 +1819,9 @@ async function pump() {
     setStatus("翻訳エラー: " + error.message);
   else if (!state.exporting)
     setStatus(
-      state.translator.ready
+      state.translator.ready || keptPages() === state.rows.length
         ? completionMessage(state.translator)
-        : "先読み範囲の翻訳が完了しました"
+        : "先読み範囲の翻訳が完了しました" + keptPagesNote(false)
     );
 }
 
@@ -1979,8 +2014,9 @@ async function translatePageInner(r, translator) {
 
   const targets = r.blocks.filter((b) => b.translate);
   if (!targets.length) {
-    // Bibliographies and figure-only pages intentionally keep their originals.
-    if (!r.blocks.some((b) => b.translationSkip)) {
+    // Bibliographies, figure-only pages and pages already in the target
+    // language intentionally keep their originals.
+    if (!r.keptLanguage && !r.blocks.some((b) => b.translationSkip)) {
       const msg = document.createElement("div");
       msg.className = "page-msg";
       msg.textContent =
