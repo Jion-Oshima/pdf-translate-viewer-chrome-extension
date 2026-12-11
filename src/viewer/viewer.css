@@ -446,6 +446,10 @@ button:disabled {
   grid-column: 3;
   justify-self: end;
 }
+/* 説明文（.note）の上の余白を、行の中では付けない（付けると状態の文字だけが下がる） */
+#settings .model-row .note {
+  margin: 0;
+}
 #status {
   position: absolute;
   top: calc(100% + 8px);
