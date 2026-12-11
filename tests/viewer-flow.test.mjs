@@ -86,6 +86,9 @@ async function viewer(
   const placedBlocks = [];
   const nativeZoomCalls = [];
   const sourceTextCalls = [];
+  // The confirmation dialog: tests choose the answer and read what was asked.
+  const confirmation = { answer: true, asked: [] };
+  const exportedPdfs = [];
   const tabs = {
     getCurrent: async () => ({ id: 42 }),
     setZoomSettings: async (id, settings) => {
@@ -129,6 +132,7 @@ async function viewer(
     window,
     createdElements,
     savedFiles,
+    exportedPdfs,
     placedBlocks,
     self: {
       indexedDB: translationStore ? {} : undefined,
@@ -220,6 +224,10 @@ async function viewer(
     toRuns,
     keepsSource,
     createCitationDialog: () => ({ open() {}, position() {} }),
+    confirmDialog: async (_dialog, options) => {
+      confirmation.asked.push(options);
+      return confirmation.answer;
+    },
     loadSettings: async () => ({
       engine,
       geminiKey: "mock-key",
@@ -263,6 +271,10 @@ async function viewer(
     };
     fillBlock = (el, b, text) => { b.ja = text; el.textContent = text; el.classList.remove('pending'); };
     saveFile = (bytes, name) => { savedFiles.push({bytes, name}); };
+    exportPdf = async (mode, original, rows) => {
+      exportedPdfs.push({ mode, texts: rows.map((r) => r.blocks.map((b) => b.ja ?? null)) });
+      return new Uint8Array([9, 9, 9]);
+    };
     return { reloadSaved: () => (savedTranslations = loadSavedTranslations()), flushSavedTranslations, state, buildRows, autoTranslateOnOpen, start, enqueue, enqueueVisiblePages, translateAll, redoBlock, translateBlockWithGemini, cancelBlockGemini, showTools, blockGeminiButton:blockGeminiBtn, redoButton:redoBtn, tools, createdElements, savedFiles, document, element: $, resize: dispatchResize, headerResize: dispatchHeaderResize, scroll: dispatchScroll, key: dispatchKey, wheel: dispatchWheel, flushPageFrames: dispatchPageFrames, scrollCalls, scrollY: () => scrollY, goToPage, updatePageNavigation, status: () => $('#status').textContent, startButton: $('#startGemini'), localButton: $('#startLocal'), settingsButton: $('#openSettings'), beginTranslation, finishZoomGesture, rendering, window, viewSelect: viewSel };
   `
     );
@@ -272,6 +284,8 @@ async function viewer(
     context
   );
   api.placedBlocks = placedBlocks;
+  api.confirmation = confirmation;
+  api.exportedPdfs = exportedPdfs;
   api.nativeZoomCalls = nativeZoomCalls;
   api.sourceTextCalls = sourceTextCalls;
   api.zoomSaves = zoomSaves;
@@ -1328,6 +1342,84 @@ test("download menu offers the original only before translation and saves its ex
   assert.equal(api.savedFiles[0].name, "paper.pdf");
   assert.equal(api.element("#downloadMenu").hidden, true);
   assert.equal(api.state.enabled, false);
+});
+
+test("a translation with paragraphs left untranslated is saved as shown after a confirmation", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    calls++;
+    const request = JSON.parse(init.body),
+      keys = Object.keys(request.response_format.schema.properties);
+    // The second paragraph never arrives.
+    return Response.json({
+      status: "completed",
+      steps: [
+        {
+          type: "model_output",
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({ [keys[0]]: "訳 1", [keys[2]]: "訳 3" }),
+            },
+          ],
+        },
+      ],
+    });
+  });
+  const api = await viewer(
+    "gemini",
+    {},
+    null,
+    1,
+    null,
+    createKeyedGeminiTranslator
+  );
+  api.state.pdf.getData = async () => new Uint8Array([37, 80, 68, 70]);
+  api.state.name = "paper.pdf";
+  await api.start("gemini");
+  await idle(api);
+  assert.equal(api.state.translator.missingCount, 1);
+  api.element("#download").onclick();
+  assert.equal(api.element("#downloadTranslated").disabled, false);
+  assert.equal(api.element("#downloadBoth").disabled, false);
+  // Declining keeps everything as it is.
+  api.confirmation.answer = false;
+  await api.element("#downloadTranslated").onclick();
+  assert.equal(api.confirmation.asked.length, 1);
+  assert.match(api.confirmation.asked[0].message, /1段落が翻訳できていません/);
+  assert.equal(api.exportedPdfs.length, 0);
+  assert.equal(api.savedFiles.length, 0);
+  assert.equal(api.state.exporting, false);
+  // Agreeing saves what is shown: the missing paragraph stays the original.
+  api.confirmation.answer = true;
+  await api.element("#downloadTranslated").onclick();
+  assert.equal(api.confirmation.asked.length, 2);
+  // (Compared as JSON: the rows were collected inside the viewer's context.)
+  assert.equal(
+    JSON.stringify(api.exportedPdfs),
+    JSON.stringify([{ mode: "ja", texts: [["訳 1"], [null], ["訳 3"]] }])
+  );
+  assert.equal(api.savedFiles.length, 1);
+  assert.equal(api.savedFiles[0].name, "paper_ja.pdf");
+  assert.equal(api.status(), "保存しました（1段落は翻訳できていないままです）");
+  // Saving sends nothing and leaves the failure in place for a later repair.
+  assert.equal(calls, 1);
+  assert.equal(api.state.translator.missingCount, 1);
+  assert.equal(api.state.exporting, false);
+  // While the file is being written, the page's repair button sends nothing:
+  // the translation must not change under the save.
+  const retry = api.createdElements.find((el) =>
+    /\d+段落(?:だけ|を)再翻訳$/.test(el.textContent || "")
+  );
+  assert.ok(retry);
+  api.state.exporting = true;
+  await retry.onclick();
+  assert.equal(calls, 1);
+  assert.match(api.status(), /保存が終わってから再翻訳/);
+  api.state.exporting = false;
+  await retry.onclick();
+  await idle(api);
+  assert.equal(calls, 2);
 });
 
 test("translated download choices become available after local translation", async () => {
@@ -3449,6 +3541,51 @@ test("pressing Gemini again after a finished translation translates the whole do
     await new Promise((r) => setTimeout(r, 10));
   }
   assert.equal(texts.get("Paragraph on page 1"), "再訳 1");
+});
+
+test("retrying a failed re-translation sends the document again instead of showing the old translation", async (t) => {
+  const store = createTranslationStore(memoryBackend());
+  const requests = [];
+  let fail = false;
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const request = JSON.parse(init.body);
+    requests.push(Object.keys(request.response_format.schema.properties));
+    if (fail) return Response.json({ status: "incomplete", steps: [] });
+    return keyedReply(request, requests.length === 1 ? "初回" : "再訳");
+  });
+  const api = await savingViewer(t, store);
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(api.state.rows[0].blocks[0].ja, "初回 1");
+  // Translating again fails as a whole.
+  fail = true;
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(requests.length, 2);
+  assert.match(api.status(), /失敗|エラー/);
+  // The saved translation itself is untouched until a new one arrives.
+  api.flushSavedTranslations();
+  await new Promise((r) => setTimeout(r, 20));
+  const [stored] = (await store.load("document-hash")).values();
+  assert.equal(stored.texts.get("Paragraph on page 1"), "初回 1");
+  assert.equal(stored.complete, true);
+  // Both ways to retry send every paragraph again: the translation from
+  // before the failed attempt must not fill them in.
+  await api.start();
+  await idle(api);
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].length, 3);
+  fail = false;
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(requests.length, 4);
+  assert.equal(requests[3].length, 3);
+  await api.translateAll();
+  assert.deepEqual(
+    api.state.rows.map((r) => r.blocks[0].ja),
+    ["再訳 1", "再訳 2", "再訳 3"]
+  );
+  assert.equal(api.status(), "全文の翻訳が完了しました");
 });
 
 test("pressing Gemini on an unfinished saved translation sends only the missing paragraphs", async (t) => {
