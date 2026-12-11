@@ -1483,6 +1483,20 @@ function chooseTranslation(engine) {
   return start(engine, { fresh: again });
 }
 
+// 全文を訳し直すときは、それまでの訳（タブ内の記憶と、読み込んだ保存分）を使わないようにする。
+// 訳し直しが失敗・中断したあとの再試行は、保存を使う普通の開始になる。そこで前の訳が残っていると、
+// 何も送らずに前の訳で「完了」になってしまう。消したあとは、訳し直しで届いた分だけが再利用される。
+// 保存領域の中身は、新しい訳が届くまで書き換えない（開き直せば前の訳を表示できる）
+function forgetGeminiTranslations(saved, cacheKey) {
+  for (const r of state.rows)
+    for (const b of r.blocks || [])
+      if (b.geminiTranslation?.key === cacheKey) b.geminiTranslation = null;
+  const record = saved?.settings.get(cacheKey);
+  if (!record) return;
+  record.texts.clear();
+  record.complete = false;
+}
+
 function completionMessage(translator) {
   if (translator.savedOnly && !translator.repaired)
     return "保存した翻訳を表示しました";
@@ -1544,6 +1558,7 @@ async function start(
       );
       const saved = await savedTranslations;
       if (version !== state.translationVersion) return;
+      if (fresh) forgetGeminiTranslations(saved, cacheKey);
       translator = createDocumentTranslator({
         rows: state.rows,
         getBlocks: getPageBlocks,

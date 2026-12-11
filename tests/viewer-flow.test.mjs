@@ -3449,6 +3449,51 @@ test("pressing Gemini again after a finished translation translates the whole do
   assert.equal(texts.get("Paragraph on page 1"), "再訳 1");
 });
 
+test("retrying a failed re-translation sends the document again instead of showing the old translation", async (t) => {
+  const store = createTranslationStore(memoryBackend());
+  const requests = [];
+  let fail = false;
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const request = JSON.parse(init.body);
+    requests.push(Object.keys(request.response_format.schema.properties));
+    if (fail) return Response.json({ status: "incomplete", steps: [] });
+    return keyedReply(request, requests.length === 1 ? "初回" : "再訳");
+  });
+  const api = await savingViewer(t, store);
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(api.state.rows[0].blocks[0].ja, "初回 1");
+  // Translating again fails as a whole.
+  fail = true;
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(requests.length, 2);
+  assert.match(api.status(), /失敗|エラー/);
+  // The saved translation itself is untouched until a new one arrives.
+  api.flushSavedTranslations();
+  await new Promise((r) => setTimeout(r, 20));
+  const [stored] = (await store.load("document-hash")).values();
+  assert.equal(stored.texts.get("Paragraph on page 1"), "初回 1");
+  assert.equal(stored.complete, true);
+  // Both ways to retry send every paragraph again: the translation from
+  // before the failed attempt must not fill them in.
+  await api.start();
+  await idle(api);
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].length, 3);
+  fail = false;
+  await api.startButton.onclick();
+  await idle(api);
+  assert.equal(requests.length, 4);
+  assert.equal(requests[3].length, 3);
+  await api.translateAll();
+  assert.deepEqual(
+    api.state.rows.map((r) => r.blocks[0].ja),
+    ["再訳 1", "再訳 2", "再訳 3"]
+  );
+  assert.equal(api.status(), "全文の翻訳が完了しました");
+});
+
 test("pressing Gemini on an unfinished saved translation sends only the missing paragraphs", async (t) => {
   const store = createTranslationStore(memoryBackend());
   await store.save(
