@@ -64,7 +64,7 @@ export function buildPlamoPrompt(text, source, target, context = "") {
   );
 }
 
-// Bound requests for a 16K context. Keep Unicode code points intact.
+// Bound requests for the 8K context (n_ctx 8192). Keep Unicode code points intact.
 export function splitPlamoText(text, limit = 1200) {
   const chars = Array.from(text),
     out = [];
@@ -118,9 +118,12 @@ export function createPlamoTranslator({
     return result;
   }
 
-  async function translateText(text, context = "") {
+  // 出力は温度0で決まるので、同じ入力で訳し直しても同じ結果になる。
+  // 一度失敗した段落は、短く区切って入力を変えてから訳し直す
+  const failedBefore = new Set();
+  async function translateText(text, context = "", limit = 900) {
     const out = [];
-    for (const part of splitPlamoText(text, 900))
+    for (const part of splitPlamoText(text, limit))
       out.push(await request(part, context));
     return out.join("\n");
   }
@@ -170,12 +173,14 @@ export function createPlamoTranslator({
                 : await translateText(
                     block.text,
                     // 前後の段落は参考に添えるだけ。予約トークンを含むなら添えない
-                    /<\|plamo:/.test(context) ? "" : context
+                    /<\|plamo:/.test(context) ? "" : context,
+                    failedBefore.has(id) ? 300 : 900
                   );
           } catch (error) {
             signal?.throwIfAborted();
             if (!(error instanceof PlamoBlockError)) throw error;
             // この段落だけを翻訳できなかったものとして残し、次の段落へ進む
+            failedBefore.add(id);
             issues.push({
               id,
               reason: error.reason,

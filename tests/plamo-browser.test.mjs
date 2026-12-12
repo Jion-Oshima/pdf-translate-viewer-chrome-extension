@@ -338,3 +338,35 @@ test("the release includes the browser runtime and its checksum helpers", () => 
     [0, 97, 115, 109]
   );
 });
+
+test("a paragraph that failed is retried in shorter parts, so the deterministic model gets a different input", async () => {
+  const long = Array.from(
+    { length: 12 },
+    (_, i) => `Sentence number ${i} of a long paragraph goes on for a while.`
+  ).join(" ");
+  const docPages = [
+    { page: 1, blocks: [{ id: "x", text: long, translate: true }] },
+  ];
+  const prompts = [];
+  const translator = createPlamoTranslator({
+    model: a,
+    complete: async ({ prompt }) => {
+      prompts.push(prompt);
+      // 段落の全文を一度に渡したときだけ、出力の上限で切れる
+      return prompt.includes(long)
+        ? { choices: [{ text: "cut", finish_reason: "length" }] }
+        : ok("訳");
+    },
+  });
+  await assert.rejects(
+    translator.translateDocument(docPages, ["x"]),
+    MissingTranslationsError
+  );
+  assert.equal(prompts.length, 1);
+  const result = await translator.translateDocument(docPages, ["x"]);
+  assert.ok(prompts.length > 2);
+  assert.ok(
+    prompts.slice(1).every((prompt) => prompt.length < prompts[0].length)
+  );
+  assert.match(result.get("x"), /^訳(\n訳)+$/);
+});

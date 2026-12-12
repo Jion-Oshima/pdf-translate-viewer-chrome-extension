@@ -229,6 +229,9 @@ async function viewer(
     createPlamoTranslator: (options) =>
       createPlamoTranslator({ ...options, complete: plamo.complete }),
     plamoCacheKey,
+    releaseBrowserModel: async () => {
+      plamo.released = (plamo.released || 0) + 1;
+    },
     PLAMO_MODELS,
     modelInfo,
     modelSize,
@@ -4145,6 +4148,62 @@ test("PLaMo translations are saved and reused on reopening without running the m
     ["訳 1", "訳 2", "訳 3"]
   );
   assert.equal(second.status(), "全文の翻訳が完了しました");
+});
+
+test("a fully saved PLaMo translation is shown after its model was deleted, and the model is released when done", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  const store = createTranslationStore(memoryBackend());
+  let calls = 0;
+  const first = await plamoViewer(
+    async () => plamoReply(`訳 ${++calls}`),
+    store
+  );
+  await first.start("plamo");
+  await idle(first);
+  await first.translateAll();
+  await until(() => first.plamo.released);
+  let record;
+  for (let i = 0; i < 100 && !record?.complete; i++) {
+    first.flushSavedTranslations();
+    [record] = (await store.load("document-hash")).values();
+    if (!record?.complete) await new Promise((r) => setTimeout(r, 10));
+  }
+  // The model is deleted afterwards: reopening still shows the saved text
+  // without asking to download it again.
+  const second = await plamoViewer(
+    async () => assert.fail("the saved translation must be reused"),
+    store,
+    { missing: new Set(["plamo-3-translate-0.8b"]), downloads: [] }
+  );
+  second.state.settings.autoTranslate = true;
+  await second.autoTranslateOnOpen();
+  await idle(second);
+  await second.translateAll();
+  assert.deepEqual(
+    second.state.rows.map((r) => r.blocks[0].ja),
+    ["訳 1", "訳 2", "訳 3"]
+  );
+  assert.deepEqual(second.plamo.downloads, []);
+});
+
+test("after choosing the built-in AI from the menu, a language change translates with it, not the last PLaMo model", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    assert.fail("PLaMo must not call any API")
+  );
+  let calls = 0;
+  const api = await plamoViewer(async () => plamoReply(`訳 ${++calls}`));
+  await api.start("plamo");
+  await idle(api);
+  await api.translateAll();
+  const before = calls;
+  await api.element("#localModels").onclick();
+  await api.element("#localMenu").children[0].onclick();
+  await api.element("#dst").onchange();
+  await idle(api);
+  assert.equal(api.state.engine, "chrome");
+  assert.equal(calls, before);
 });
 
 test("the Gemini model is chosen from the list on its button and used by the next translation", async (t) => {
