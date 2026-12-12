@@ -50,6 +50,10 @@ createServer(async (req, res) => {
   const path = decodeURIComponent(url.pathname);
   try {
     if (req.method === "POST" && path.startsWith("/results/")) {
+      // ほかのサイトのページから結果を書き換えられないよう、このサーバーのページからだけ受け付ける
+      const origin = req.headers.origin;
+      if (origin && origin !== `http://127.0.0.1:${values.port}`)
+        throw new Error("origin");
       const name = path.slice("/results/".length);
       if (!/^[\w.-]+\.json$/.test(name)) throw new Error("bad name");
       const chunks = [];
