@@ -208,65 +208,31 @@ APIキーを設定していれば、翻訳前やローカルAIの使用中も、
 - パソコンの負荷: PLaMoは翻訳のあいだGPUやCPUを使い続けます。2Bは0.8Bの約3倍の時間がかかるので、電池の減りも大きくなります。内蔵AIはすぐ終わり、GeminiはGoogleのサーバーで計算します。
 - 準備: PLaMoは、ボタンを押すと初回だけモデルをダウンロードします（0.8Bは約573MB、2Bは約1.81GB）。GeminiはAPIキーの取得が必要で、料金は使った分だけかかります（無料枠あり）。
 
-### ローカルAIとGeminiの訳の違い
+### 訳の違い
 
-同じ論文の1ページ目を、左から原文・ローカルAI・Geminiで並べました（画像を押すと大きく表示します）。
+同じ論文の1ページ目を、左から原文・ブラウザ内蔵AI・PLaMo 0.8B・PLaMo 2B・Gemini 3.5 Flash-Liteで並べました（画像を押すと大きく表示します）。どれも、このビューアで訳して「翻訳後のPDF」として保存したものです。1ページ目だけのPDFで訳したので、Geminiは文書全体ではなく1ページ目を文脈にしています。
 
 **The KL Divergence Is Never Negative, Except in PyTorch（arXiv 2026）**
 
-<table>
-  <tr>
-    <th>原文</th>
-    <th>ローカルAI</th>
-    <th>Gemini</th>
-  </tr>
-  <tr>
-    <td><img src="docs/compare/kl-original.jpg" alt="KLダイバージェンスの論文の原文" width="280"></td>
-    <td><img src="docs/compare/kl-local.jpg" alt="KLダイバージェンスの論文のローカルAIの訳" width="280"></td>
-    <td><img src="docs/compare/kl-gemini.jpg" alt="KLダイバージェンスの論文のGeminiの訳" width="280"></td>
-  </tr>
-</table>
+![KLダイバージェンスの論文の1ページ目を、原文・ブラウザ内蔵AI・PLaMo 0.8B・PLaMo 2B・Geminiで並べた画像](docs/compare/kl.jpg)
 
 **ViT（ICLR 2021）**
 
-<table>
-  <tr>
-    <th>原文</th>
-    <th>ローカルAI</th>
-    <th>Gemini</th>
-  </tr>
-  <tr>
-    <td><img src="docs/compare/vit-original.jpg" alt="ViTの原文" width="280"></td>
-    <td><img src="docs/compare/vit-local.jpg" alt="ViTのローカルAIの訳" width="280"></td>
-    <td><img src="docs/compare/vit-gemini.jpg" alt="ViTのGeminiの訳" width="280"></td>
-  </tr>
-</table>
+![ViTの1ページ目を、原文・ブラウザ内蔵AI・PLaMo 0.8B・PLaMo 2B・Geminiで並べた画像](docs/compare/vit.jpg)
 
 **I-JEPA（CVPR 2023）**
 
-<table>
-  <tr>
-    <th>原文</th>
-    <th>ローカルAI</th>
-    <th>Gemini</th>
-  </tr>
-  <tr>
-    <td><img src="docs/compare/ijepa-original.jpg" alt="I-JEPAの原文" width="280"></td>
-    <td><img src="docs/compare/ijepa-local.jpg" alt="I-JEPAのローカルAIの訳" width="280"></td>
-    <td><img src="docs/compare/ijepa-gemini.jpg" alt="I-JEPAのGeminiの訳" width="280"></td>
-  </tr>
-</table>
+![I-JEPAの1ページ目を、原文・ブラウザ内蔵AI・PLaMo 0.8B・PLaMo 2B・Geminiで並べた画像](docs/compare/ijepa.jpg)
 
-|  | ローカルAI | Gemini |
-|---|---|---|
-| 文体 | です・ます調。直訳に近い | である調。論文らしい訳 |
-| 言い回し | 「This paper」→「このペーパーでは」 | 「This paper」→「本論文では」 |
-| 専門用語 | 「Transformer」→「変圧器」、「attention」→「注意」、「KL divergence」→「KLの発散」、「Abstract」→「抽象」 | 「トランスフォーマー」「アテンション」「KL情報量」と分野の言い方で訳す |
-| 名前・略語 | 図の「CAE」→「ケー」、「MAE」→「前」、「I-JEPA」→「ジェパ」。著者名の一部がカタカナになる | 手法名・著者名は原文のまま |
-| 崩れ | 同じ句の繰り返し（「16 A100 GPUを使用して」が2回）、行末のハイフンが残る（「tar-get」）、数式が崩れる（「KL(P ‖ Q) = O(δ²)」→「Kl(p ∕∕ q) = o(Δ2)」、「10⁻⁸」→「10-8」） | ほぼなし。数式の記号が言葉になることがある（「‖」→「parallel」） |
-| 費用・送信 | 無料。文章は外に送らない | APIキーが必要。文章をGoogleに送る |
+|  | ブラウザ内蔵AI | PLaMo | Gemini |
+|---|---|---|---|
+| 文体 | です・ます調。直訳に近い | である調。論文らしい訳 | である調。論文らしい訳 |
+| 専門用語 | 「Transformer」→「変圧器」、「attention」→「注意」、「KL divergence」→「KLの発散」、「Abstract」→「抽象」 | 「KLダイバージェンス」「セルフアテンション」「自己教師あり学習」と分野の言い方で訳す。「Transformer」は原文のままか「トランスフォーマー」 | 「Transformer」「KLダイバージェンス」「KL情報量」と分野の言い方で訳す |
+| 名前・略語 | 図の「CAE」→「ケー」、「MAE」→「前」、「I-JEPA」→「ジェパ」。著者名の一部がカタカナになる | 手法名・著者名はおおむね原文のまま。0.8Bは著者名を漢字の名前にすることがある（「Zhen Yang」→「姓陽」） | 手法名・著者名は原文のまま |
+| 崩れ | 同じ句の繰り返し、行末のハイフンが残る（「tar-get」）、数式が崩れる（「KL(P ‖ Q) = O(δ²)」→「Kl(p ∕∕ q) = o(Δ2)」） | 数式を含む段落は訳さず、英語のまま残す | ほぼなし。数式の記号が言葉になることがある（「‖」→「parallel」） |
+| 費用・送信 | 無料。文章は外に送らない | 無料。文章は外に送らない（初回にモデルをダウンロード） | APIキーが必要。文章をGoogleに送る |
 
-ローカルAIの訳は、ブラウザ（ChromeとEdge）で変わります。
+ブラウザ内蔵AIの訳は、ブラウザ（ChromeとEdge）で変わります。
 
 ### 翻訳結果の再利用
 
