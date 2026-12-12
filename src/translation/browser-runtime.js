@@ -6,7 +6,7 @@ import { cachedModelFile, modelInfo } from "./browser-models.js";
 export const threadCount = (cores = navigator.hardwareConcurrency || 1) =>
   Math.min(cores, 8, Math.max(4, cores - 2));
 // WebGPU made the 2B model about 16% faster than 8 CPU threads on an M5. If the
-// GPU cannot load or run the model, this page falls back to the CPU for good.
+// GPU cannot load or run the model but the CPU can, this page keeps to the CPU.
 let gpuFailed = false;
 export const defaultRuntimeOptions = () => ({
   threads: threadCount(),
@@ -15,6 +15,7 @@ export const defaultRuntimeOptions = () => ({
 
 let runtime = null,
   selected = null,
+  exiting = null,
   queue = Promise.resolve();
 function exclusive(task) {
   const job = queue.then(task, task);
@@ -22,10 +23,13 @@ function exclusive(task) {
   return job;
 }
 
+// 中断のときは終了を待たずに次へ進むことがあるので、終了の処理を覚えておき、
+// 次の読み込みの前に待つ（2Bが2つ同時にメモリに載らないように）
 async function dispose() {
   const previous = runtime;
   runtime = selected = null;
-  await previous?.exit().catch(() => {});
+  if (previous) exiting = previous.exit().catch(() => {});
+  await exiting;
 }
 
 async function withAbort(promise, signal, cancel) {
@@ -60,60 +64,77 @@ export function browserCompletion({
   return exclusive(async () => {
     signal?.throwIfAborted();
     modelInfo(model); // 0.8Bか2Bでなければ、ここで止める
-    const key = `${model}:${options.threads}:${options.gpu}`;
-    if (selected !== key || !runtime) {
+    try {
+      return await run(model, prompt, options, signal, onWait);
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!options.gpu || error.notGpu) throw error;
+      // GPUで読み込めない・動かないときは、CPUで読み込み直して同じ段落をもう一度訳す
+      let result;
       try {
-        await load(model, options, key, signal, onWait);
-      } catch (error) {
-        signal?.throwIfAborted();
-        if (!options.gpu || !error.loadFailed) throw error;
-        // GPUで読み込めないときは、CPUで読み込み直す
-        gpuFailed = true;
-        options = { ...options, gpu: false };
-        await load(
+        result = await run(
           model,
-          options,
-          `${model}:${options.threads}:false`,
+          prompt,
+          { ...options, gpu: false },
           signal,
           onWait
         );
+      } catch (cpuError) {
+        signal?.throwIfAborted();
+        throw new Error(
+          `${cpuError.message}（GPUでも失敗: ${error.message}）`,
+          {
+            cause: cpuError,
+          }
+        );
       }
-    }
-    try {
-      return await withAbort(
-        runtime.createCompletion({
-          prompt,
-          temperature: 0,
-          max_tokens: 2048,
-          stream: false,
-          stop: ["<|plamo:tag|>", "<|plamo:bos|>"],
-          abortSignal: signal,
-        }),
-        signal,
-        () => {
-          void dispose();
-        }
-      );
-    } catch (error) {
-      await dispose();
-      signal?.throwIfAborted();
-      // GPUで動かして落ちたなら、次からはCPUで動かす
-      if (options.gpu) gpuFailed = true;
-      throw error;
+      gpuFailed = true; // CPUでは動いたので、このタブでは以後CPUを使う
+      return result;
     }
   });
+}
+
+async function run(model, prompt, options, signal, onWait) {
+  const key = `${model}:${options.threads}:${options.gpu}`;
+  if (selected !== key || !runtime)
+    await load(model, options, key, signal, onWait);
+  try {
+    return await withAbort(
+      runtime.createCompletion({
+        prompt,
+        temperature: 0,
+        max_tokens: 2048,
+        stream: false,
+        stop: ["<|plamo:tag|>", "<|plamo:bos|>"],
+        abortSignal: signal,
+      }),
+      signal,
+      () => {
+        void dispose();
+      }
+    );
+  } catch (error) {
+    await dispose();
+    throw error;
+  }
 }
 
 async function load(model, options, key, signal, onWait) {
   const info = modelInfo(model);
   await dispose();
-  const file = await cachedModelFile(model);
+  // モデルがない・JSPIがないなどは、GPUを使うかどうかと関係ない
+  const notGpu = (error) => Object.assign(error, { notGpu: true });
+  const file = await cachedModelFile(model).catch((error) => {
+    throw notGpu(error);
+  });
   signal?.throwIfAborted();
   onWait(`${info.label}をブラウザ内に読み込み中…`);
   const { Wllama } = await import("../lib/wllama/index.js");
   if (!WebAssembly.Suspending)
-    throw new Error(
-      "この版はWebAssembly JSPI対応のChromeが必要です。Chromeを最新版に更新してください"
+    throw notGpu(
+      new Error(
+        "この版はWebAssembly JSPI対応のChromeが必要です。Chromeを最新版に更新してください"
+      )
     );
   const loadLog = [];
   let collecting = true;
@@ -156,11 +177,9 @@ async function load(model, options, key, signal, onWait) {
   } catch (error) {
     await dispose();
     signal?.throwIfAborted();
-    const failure = new Error(
+    throw new Error(
       `モデルを読み込めませんでした。${error.message} ${loadLog.slice(-4).join(" / ")}`,
       { cause: error }
     );
-    failure.loadFailed = true; // モデルはあったが、実行環境に載せられなかった
-    throw failure;
   }
 }

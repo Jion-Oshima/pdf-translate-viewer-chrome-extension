@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 // Load browser-runtime.js with its model store and wllama replaced by stubs.
 // Each call gives a fresh module, so the GPU fallback state does not leak.
 let loads = 0;
-async function runtime({ loadModel, createCompletion, missing = false }) {
+async function runtime({ loadModel, createCompletion, missing = false, exit }) {
   const calls = [];
   globalThis.__plamoDeps = {
     modelInfo: (model) => ({ label: model }),
@@ -26,7 +26,9 @@ async function runtime({ loadModel, createCompletion, missing = false }) {
             }
           );
         }
-        async exit() {}
+        async exit() {
+          await exit?.(calls);
+        }
       },
     },
   };
@@ -102,14 +104,57 @@ test("a missing model is not blamed on the GPU", () =>
     assert.equal(module.defaultRuntimeOptions().gpu, true);
   }));
 
-test("after the GPU fails while translating, the next paragraph runs on the CPU", () =>
+test("when the GPU fails while translating, the same paragraph is translated again on the CPU", () =>
   withGlobals(async () => {
     const { module, calls } = await runtime({
       createCompletion: (device) => {
         if (device === "gpu") throw new Error("WebGPU device lost");
       },
     });
-    await assert.rejects(ask(module), /device lost/);
+    const body = await ask(module);
+    assert.equal(body.choices[0].text, "訳");
     await ask(module);
     assert.deepEqual(calls, ["gpu", "cpu"]);
+    assert.equal(module.defaultRuntimeOptions().gpu, false);
+  }));
+
+test("if the CPU fails too, both reasons are reported and the GPU stays in use", () =>
+  withGlobals(async () => {
+    const { module, calls } = await runtime({
+      loadModel: (options) => {
+        throw new Error(options.n_gpu_layers > 0 ? "GPU OOM" : "CPU OOM");
+      },
+    });
+    await assert.rejects(ask(module), /CPU OOM.*GPUでも失敗.*GPU OOM/);
+    assert.deepEqual(calls, ["gpu", "cpu"]);
+    assert.equal(module.defaultRuntimeOptions().gpu, true);
+  }));
+
+test("a model being released is fully closed before the next one loads", () =>
+  withGlobals(async () => {
+    const events = [];
+    let finishExit;
+    const { module, calls } = await runtime({
+      exit: async () => {
+        events.push("exit started");
+        await new Promise((resolve) => (finishExit = resolve));
+        events.push("exit finished");
+      },
+      loadModel: () => {
+        events.push(`load ${calls.length}`);
+      },
+    });
+    await ask(module);
+    const release = module.releaseBrowserModel();
+    const next = ask(module);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(events, ["load 1", "exit started"]);
+    finishExit();
+    await Promise.all([release, next]);
+    assert.deepEqual(events, [
+      "load 1",
+      "exit started",
+      "exit finished",
+      "load 2",
+    ]);
   }));
