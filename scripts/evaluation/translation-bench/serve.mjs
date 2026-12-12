@@ -11,6 +11,9 @@ const { values } = parseArgs({
     data: { type: "string" },
     out: { type: "string" },
     port: { type: "string", default: "8766" },
+    // 拡張機能はPDFのページの中の枠として動くので、分離されず、wllamaは1スレッドになる。
+    // その状態で測るときに付ける
+    "no-isolation": { type: "boolean", default: false },
   },
 });
 if (!values.data || !values.out)
@@ -33,12 +36,14 @@ const types = {
   ".ttf": "font/ttf",
   ".woff2": "font/woff2",
 };
-const isolation = {
-  "Cross-Origin-Opener-Policy": "same-origin",
-  "Cross-Origin-Embedder-Policy": "require-corp",
-  "Cross-Origin-Resource-Policy": "same-origin",
-  "Cache-Control": "no-store",
-};
+const isolation = values["no-isolation"]
+  ? { "Cache-Control": "no-store" }
+  : {
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp",
+      "Cross-Origin-Resource-Policy": "same-origin",
+      "Cache-Control": "no-store",
+    };
 
 function inside(base, path) {
   const full = normalize(join(base, path));
